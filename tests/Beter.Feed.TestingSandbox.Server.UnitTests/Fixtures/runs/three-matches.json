@@ -1,0 +1,17 @@
+{
+  "version": "1.0.0",
+  "description": "Test fixture: three matches on trading as the initial state, and one update twenty seconds in that keeps the run playing.",
+  "class": "connect-state",
+  "tags": ["fixture", "connect-state"],
+  "terminal": "Finished",
+  "initialState": {
+    "matches": [
+      { "trading": { "id": "match-1", "sportId": 101, "markets": [], "timestamp": 1720799400100, "msgType": 1, "offset": 601 } },
+      { "trading": { "id": "match-2", "sportId": 102, "markets": [], "timestamp": 1720799400200, "msgType": 1, "offset": 602 } },
+      { "trading": { "id": "match-3", "sportId": 103, "markets": [], "timestamp": 1720799400300, "msgType": 1, "offset": 603 } }
+    ]
+  },
+  "script": [
+    { "at": 20000, "channel": "trading", "messageType": "trading", "value": [ { "id": "match-1", "sportId": 0, "markets": [], "timestamp": 1720799420100, "msgType": 1, "offset": 604 } ] }
+  ]
+}

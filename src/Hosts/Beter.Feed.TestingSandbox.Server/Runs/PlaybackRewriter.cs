@@ -28,6 +28,7 @@ internal sealed class PlaybackRewriter
     private readonly IReadOnlyDictionary<(string matchId, string channel), long> _bases;
     private readonly Dictionary<string, string> _matchIds = new(StringComparer.Ordinal);
     private readonly Dictionary<(string matchId, string channel), long> _lastOffsets = new();
+    private readonly Dictionary<(string recordedId, string channel, long recordedOffset), long> _byRecordedOffset = new();
 
     /// <summary>Initializes a new instance of the <see cref="PlaybackRewriter"/> class.</summary>
     /// <param name="startedAt">The instant the run's script clock started.</param>
@@ -69,21 +70,53 @@ internal sealed class PlaybackRewriter
         };
     }
 
+    /// <summary>
+    /// Rewrites the state of one match on one channel at offset 0 of the case. Every item
+    /// takes its offset here, once, and goes out as a <c>BookingSnapshot</c>.
+    /// </summary>
+    /// <param name="state">The state, from <see cref="CaseScript.InitialState"/>.</param>
+    /// <returns>What the hub of the channel sends to the connections open when the clock starts.</returns>
+    /// <exception cref="InvalidDataException">An item cannot be played: it does not deserialize, or lacks its id or time.</exception>
+    public PlaybackMessage RewriteInitial(InitialChannelState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        try
+        {
+            return state.Channel switch
+            {
+                ChannelNames.Timetable => Initial<TimeTableItemModel>(state, TimeTable),
+                ChannelNames.Trading => Initial<TradingInfoModel>(state, Trading),
+                ChannelNames.Scoreboard => Initial<ScoreBoardModel>(state, Scoreboard),
+                ChannelNames.Incident => Initial<IncidentModel>(state, Incident),
+                _ => throw new InvalidDataException($"no channel '{state.Channel}'"),
+            };
+        }
+        catch (InvalidDataException exception)
+        {
+            throw new InvalidDataException(
+                string.Create(CultureInfo.InvariantCulture, $"initialState, {state.Channel} of match {state.Match}: {exception.Message}"),
+                exception);
+        }
+    }
+
     private static T Read<T>(ScriptEntry entry)
+        where T : class => Read<T>(entry.Value, entry.MessageType!);
+
+    private static T Read<T>(JsonElement value, string kind)
         where T : class
     {
         try
         {
-            return JsonHubSerializer.Deserialize<T>(entry.Value)
-                ?? throw new InvalidDataException($"the value of a {entry.MessageType} entry is null");
+            return JsonHubSerializer.Deserialize<T>(value)
+                ?? throw new InvalidDataException($"the value of a {kind} entry is null");
         }
         catch (JsonException exception)
         {
-            throw new InvalidDataException($"the value does not deserialize as {entry.MessageType}: {exception.Message}", exception);
+            throw new InvalidDataException($"the value does not deserialize as {kind}: {exception.Message}", exception);
         }
         catch (NotSupportedException exception)
         {
-            throw new InvalidDataException($"the value does not deserialize as {entry.MessageType}: {exception.Message}", exception);
+            throw new InvalidDataException($"the value does not deserialize as {kind}: {exception.Message}", exception);
         }
     }
 
@@ -91,10 +124,10 @@ internal sealed class PlaybackRewriter
     /// Checks that every item carries an <c>id</c> and the field its time is read from: a
     /// missing one would otherwise read as 0, or as the first instant of the calendar.
     /// </summary>
-    private static void RequireFields(JsonElement items, string timeField)
+    private static void RequireFields(IEnumerable<JsonElement> items, string timeField)
     {
         var index = 0;
-        foreach (var item in items.EnumerateArray())
+        foreach (var item in items)
         {
             if (!item.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.String)
             {
@@ -122,7 +155,7 @@ internal sealed class PlaybackRewriter
             throw new InvalidDataException($"messageType '{entry.MessageType}' is not sent on channel '{channel}'");
         }
 
-        RequireFields(entry.Value, channel == ChannelNames.Incident ? "date" : "timestamp");
+        RequireFields(entry.Value.EnumerateArray(), channel == ChannelNames.Incident ? "date" : "timestamp");
         foreach (var item in items)
         {
             if (item is null)
@@ -133,10 +166,27 @@ internal sealed class PlaybackRewriter
             var recordedId = item.Id;
             rewrite(item, recordedId);
             item.Id = NewId(recordedId);
-            item.Offset = OffsetOf(item.Id, channel, item.MsgType);
+            item.Offset = OffsetOf(recordedId, item.Id, channel, item.MsgType, item.Offset);
         }
 
         return new PlaybackMessage(channel, HubMethods.OnUpdate, items);
+    }
+
+    private PlaybackMessage Initial<T>(InitialChannelState state, Action<T, string> rewrite)
+        where T : class, IFeedMessage
+    {
+        RequireFields(state.Items, state.Channel == ChannelNames.Incident ? "date" : "timestamp");
+        var items = state.Items.Select(item => Read<T>(item, state.Channel)).ToArray();
+        foreach (var item in items)
+        {
+            var recordedId = item.Id;
+            rewrite(item, recordedId);
+            item.Id = NewId(recordedId);
+            item.Offset = OffsetOf(recordedId, item.Id, state.Channel, (int)MessageType.Update, item.Offset);
+            item.MsgType = (int)MessageType.BookingSnapshot;
+        }
+
+        return new PlaybackMessage(state.Channel, HubMethods.OnUpdate, items);
     }
 
     private void TimeTable(TimeTableItemModel item, string recordedId)
@@ -206,19 +256,32 @@ internal sealed class PlaybackRewriter
     }
 
     /// <summary>
-    /// An <c>Update</c> takes the next number and keeps it for the match on the channel; any
-    /// other <c>msgType</c> repeats the kept number, or takes the next one when none is kept.
+    /// An <c>Update</c> takes the next number and keeps it for the match on the channel. Any
+    /// other <c>msgType</c> issues no number when it can repeat one: the number an earlier item
+    /// of the match on the channel took under the same recorded offset, the same State sent
+    /// again, which may be lower than the kept one; else the kept number; else the next one.
     /// </summary>
-    private long OffsetOf(string matchId, string channel, int msgType)
+    private long OffsetOf(string recordedId, string matchId, string channel, int msgType, long recordedOffset)
     {
         var key = (matchId ?? string.Empty, channel);
-        if (msgType != (int)MessageType.Update && _lastOffsets.TryGetValue(key, out var kept))
+        var recorded = (recordedId ?? string.Empty, channel, recordedOffset);
+        if (msgType != (int)MessageType.Update)
         {
-            return kept;
+            if (_byRecordedOffset.TryGetValue(recorded, out var sameState))
+            {
+                return sameState;
+            }
+
+            if (_lastOffsets.TryGetValue(key, out var kept))
+            {
+                _byRecordedOffset[recorded] = kept;
+                return kept;
+            }
         }
 
         var next = _offsets.Next();
         _lastOffsets[key] = next;
+        _byRecordedOffset[recorded] = next;
         return next;
     }
 

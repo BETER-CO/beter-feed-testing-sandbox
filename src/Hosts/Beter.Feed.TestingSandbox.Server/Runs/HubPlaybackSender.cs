@@ -54,4 +54,18 @@ internal sealed class HubPlaybackSender : IPlaybackSender
             _ => throw new InvalidOperationException($"No hub method sends a {message.Payload.GetType().Name}."),
         };
     }
+
+    /// <inheritdoc />
+    public Task SendToConnectionAsync(string connectionId, PlaybackMessage message, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        return message.Payload switch
+        {
+            TimeTableItemModel[] items => _timeTable.ConnectionPublish(connectionId, items, cancellationToken),
+            TradingInfoModel[] items => _trading.ConnectionPublish(connectionId, items, cancellationToken),
+            ScoreBoardModel[] items => _scoreboard.ConnectionPublish(connectionId, items, cancellationToken),
+            IncidentModel[] items => _incident.ConnectionPublish(connectionId, items, cancellationToken),
+            _ => throw new InvalidOperationException($"No snapshot carries a {message.Payload.GetType().Name}."),
+        };
+    }
 }

@@ -46,6 +46,7 @@ public static class SandboxApi
         services.AddHostedService<CaseSetLoader>();
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton(_ => new OffsetSequence());
+        services.AddSingleton<RunGates>();
         services.AddSingleton<IPlaybackSender>(provider => new HubPlaybackSender(
             provider.GetRequiredService<Publishers.IMessagePublisher<Models.TimeTableItems.TimeTableItemModel>>(),
             provider.GetRequiredService<Publishers.IMessagePublisher<Models.TradingInfos.TradingInfoModel>>(),
@@ -56,14 +57,21 @@ public static class SandboxApi
             provider.GetRequiredService<TimeProvider>(),
             provider.GetRequiredService<IPlaybackSender>(),
             provider.GetRequiredService<OffsetSequence>(),
+            provider.GetRequiredService<RunGates>(),
             provider.GetRequiredService<ILoggerFactory>().CreateLogger<RunPlayer>()));
         services.AddSingleton(provider => new RunRegistry(
             provider.GetRequiredService<TimeProvider>(),
             provider.GetRequiredService<RunPlayer>(),
             provider.GetRequiredService<SandboxVersion>().Value));
         services.AddHostedService(provider => provider.GetRequiredService<RunRegistry>());
+        services.AddSingleton(provider => new SnapshotServer(
+            provider.GetRequiredService<TimeProvider>(),
+            provider.GetRequiredService<RunRegistry>(),
+            provider.GetRequiredService<RunGates>(),
+            provider.GetRequiredService<IPlaybackSender>(),
+            provider.GetRequiredService<OffsetSequence>()));
         services.AddOptions<HubOptions>()
-            .Configure<RunRegistry>((options, runs) => options.AddFilter(new RunBindingFilter(runs)));
+            .Configure<RunRegistry, SnapshotServer>((options, runs, snapshots) => options.AddFilter(new RunBindingFilter(runs, snapshots)));
         return services;
     }
 

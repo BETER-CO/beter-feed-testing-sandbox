@@ -19,6 +19,7 @@ internal sealed class Run : IDisposable
     private readonly object _gate = new();
     private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly CancellationTokenSource _stopping = new();
+    private readonly TaskCompletionSource<Task<CaseScript>> _script = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly CaseSummary _summary;
     private string _status = RunStatus.Waiting;
     private string? _error;
@@ -87,6 +88,18 @@ internal sealed class Run : IDisposable
     /// <summary>Gets the task that completes when the script clock starts.</summary>
     public Task Started => _started.Task;
 
+    /// <summary>
+    /// Gets the read of the run's script: it is known once the playback has begun, and the
+    /// read itself completes, or fails, when the case file is parsed.
+    /// </summary>
+    public Task<Task<CaseScript>> Script => _script.Task;
+
+    /// <summary>
+    /// Gets or sets what the run has sent so far; null until the script clock has started and
+    /// the script is read. It is read and set under the gate of the run's key only.
+    /// </summary>
+    public RunFeed? Feed { get; set; }
+
     /// <summary>Gets the token that is cancelled when the run is stopped.</summary>
     public CancellationToken Stopping => _stopping.Token;
 
@@ -116,6 +129,10 @@ internal sealed class Run : IDisposable
 
     /// <summary>Gets a value indicating whether the run is <c>waiting</c> or <c>playing</c>.</summary>
     public bool IsLive => !RunStatus.IsTerminal(Status);
+
+    /// <summary>Makes the read of the run's script known; the playback calls it as it begins.</summary>
+    /// <param name="reading">The read.</param>
+    public void AttachScript(Task<CaseScript> reading) => _script.TrySetResult(reading);
 
     /// <summary>Starts the script clock of a <c>waiting</c> run.</summary>
     /// <param name="at">The instant the clock starts at.</param>

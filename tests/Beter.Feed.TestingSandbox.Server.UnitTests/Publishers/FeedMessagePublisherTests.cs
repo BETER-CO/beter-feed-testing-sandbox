@@ -13,6 +13,7 @@ namespace Beter.Feed.TestingSandbox.Server.UnitTests.Publishers
     public class FeedMessagePublisherTests
     {
         private static readonly string GroupId = "testGroup";
+        private static readonly string ConnectionId = "testConnection";
         private static readonly Fixture Fixture = new();
 
         public class TestModel
@@ -21,8 +22,8 @@ namespace Beter.Feed.TestingSandbox.Server.UnitTests.Publishers
 
         public class TestHub : BaseHub<TestModel, IFeedHub<TestModel>>
         {
-            public TestHub(IMessagePublisher<TestModel> publisher, IConnectionManager connectionManager, ILogger<BaseHub<TestModel, IFeedHub<TestModel>>> logger)
-                : base(publisher, connectionManager, logger)
+            public TestHub(IConnectionManager connectionManager, ILogger<BaseHub<TestModel, IFeedHub<TestModel>>> logger)
+                : base(connectionManager, logger)
             {
             }
         }
@@ -35,6 +36,8 @@ namespace Beter.Feed.TestingSandbox.Server.UnitTests.Publishers
             _hub = new Mock<IFeedHub<TestModel>>();
             var hubClients = new Mock<IHubCallerClients<IFeedHub<TestModel>>>();
             hubClients.Setup(m => m.Group(GroupId))
+                .Returns(_hub.Object);
+            hubClients.Setup(m => m.Client(ConnectionId))
                 .Returns(_hub.Object);
 
             var hubContext = new Mock<IHubContext<TestHub, IFeedHub<TestModel>>>();
@@ -96,13 +99,16 @@ namespace Beter.Feed.TestingSandbox.Server.UnitTests.Publishers
         }
 
         [Fact]
-        public async Task GroupPublishEmptyArray_SendsEmptyArrayToGroup()
+        public async Task ConnectionPublish_SendsModelsToTheOneConnection()
         {
+            // Arrange
+            var models = new[] { new TestModel() };
+
             // Act
-            await _publisher.GroupPublishEmptyArray(GroupId, CancellationToken.None);
+            await _publisher.ConnectionPublish(ConnectionId, models, CancellationToken.None);
 
             // Assert
-            _hub.Verify(hub => hub.OnUpdate(Array.Empty<TestModel>(), CancellationToken.None), Times.Once);
+            _hub.Verify(hub => hub.OnUpdate(models, CancellationToken.None), Times.Once);
         }
     }
 }

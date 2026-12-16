@@ -14,5 +14,5 @@ public interface IMessagePublisher
 public interface IMessagePublisher<T> : IMessagePublisher
 {
     Task GroupPublish(string defaultGroupName, T[] models, CancellationToken cancellationToken);
-    Task GroupPublishEmptyArray(string defaultGroupName, CancellationToken cancellationToken);
+    Task ConnectionPublish(string connectionId, T[] models, CancellationToken cancellationToken);
 }

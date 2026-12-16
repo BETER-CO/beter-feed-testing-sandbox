@@ -1,10 +1,12 @@
-﻿using Microsoft.AspNetCore.SignalR;
+﻿using System.Globalization;
+using Microsoft.AspNetCore.SignalR;
 
 namespace Beter.Feed.TestingSandbox.Server.SignalR.Helpers;
 
 public static class ContextInfoHelper
 {
     private static string API_KEY_PARAMETER_NAME = "ApiKey";
+    private static string SNAPSHOT_BATCH_SIZE_PARAMETER_NAME = "snapshotBatchSize";
 
     private static Guid GetGuidParameter(HubCallerContext hubCallerContext, string parameterKey)
     {
@@ -36,6 +38,20 @@ public static class ContextInfoHelper
     }
 
     public static Guid GetKey(this HubCallerContext hubCallerContext) => GetGuidParameter(hubCallerContext, API_KEY_PARAMETER_NAME);
+
+    /// <summary>
+    /// The connection's <c>snapshotBatchSize</c>: the largest number of messages one
+    /// <c>OnUpdate</c> event of its snapshot carries. 0 when the connection sets none, sets 0
+    /// or sets no whole number from 1 up: the snapshot then comes in one event.
+    /// </summary>
+    /// <param name="hubCallerContext">The connection.</param>
+    /// <returns>The batch size, or 0 for one event.</returns>
+    public static int GetSnapshotBatchSize(this HubCallerContext hubCallerContext)
+    {
+        var param = GetParamImpl(hubCallerContext, SNAPSHOT_BATCH_SIZE_PARAMETER_NAME);
+
+        return int.TryParse(param, NumberStyles.None, CultureInfo.InvariantCulture, out var size) ? size : 0;
+    }
 
     public const string ForwardedHeader = "X-Forwarded-For";
     public const string RealIpHeader = "X-Real-IP";

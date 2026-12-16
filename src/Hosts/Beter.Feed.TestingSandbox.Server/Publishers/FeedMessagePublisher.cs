@@ -49,8 +49,10 @@ public class FeedMessagePublisher<THub, TModel, THubInterface> : IMessagePublish
         return _hub.Clients.Group(defaultGroupName).OnHeartbeat(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), cancellationToken);
     }
 
-    public Task GroupPublishEmptyArray(string defaultGroupName, CancellationToken cancellationToken)
+    public Task ConnectionPublish(string connectionId, TModel[] model, CancellationToken cancellationToken)
     {
-        return GroupPublish(defaultGroupName, Array.Empty<TModel>(), cancellationToken);
+        _logger.LogInformation("Publishing {ModelCount} models to connection {ConnectionId}", model.Length, connectionId);
+
+        return _hub.Clients.Client(connectionId).OnUpdate(model, cancellationToken);
     }
 }

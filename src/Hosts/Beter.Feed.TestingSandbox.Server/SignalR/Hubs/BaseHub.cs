@@ -1,7 +1,6 @@
 ﻿using Beter.Feed.TestingSandbox.Common.Constants;
 using Beter.Feed.TestingSandbox.Common.Enums;
 using Beter.Feed.TestingSandbox.Common.Models;
-using Beter.Feed.TestingSandbox.Server.Publishers;
 using Beter.Feed.TestingSandbox.Server.Services.Connections;
 using Beter.Feed.TestingSandbox.Server.SignalR.Helpers;
 using Microsoft.AspNetCore.Connections.Features;
@@ -13,15 +12,13 @@ namespace Beter.Feed.TestingSandbox.Server.SignalR.Hubs;
 public class BaseHub<T, THubInterface> : Hub<THubInterface>, IHubIdentity where T : class, new()
     where THubInterface : class
 {
-    private readonly IMessagePublisher<T> _publisher;
     private readonly IConnectionManager _connectionManager;
     private readonly ILogger<BaseHub<T, THubInterface>> _logger;
     private readonly HubKind _hubKind;
 
-    public BaseHub(IMessagePublisher<T> publisher, IConnectionManager connectionManager, ILogger<BaseHub<T, THubInterface>> logger)
+    public BaseHub(IConnectionManager connectionManager, ILogger<BaseHub<T, THubInterface>> logger)
     {
         _hubKind = HubHelper.ToHub<T>();
-        _publisher = publisher ?? throw new ArgumentNullException(nameof(publisher));
         _connectionManager = connectionManager ?? throw new ArgumentNullException(nameof(connectionManager));
         _logger = logger ?? NullLogger<BaseHub<T, THubInterface>>.Instance;
     }
@@ -41,8 +38,6 @@ public class BaseHub<T, THubInterface> : Hub<THubInterface>, IHubIdentity where 
             await HeartbeatAsync();
 
             _logger.LogInformation("Connected to hub {ConnectionId}", Context.ConnectionId);
-
-            await _publisher.GroupPublishEmptyArray(GroupNames.DefaultGroupName, default);
         }
         catch (Exception ex)
         {

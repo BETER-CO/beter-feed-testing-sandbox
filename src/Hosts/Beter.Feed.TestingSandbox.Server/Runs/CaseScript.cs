@@ -14,12 +14,19 @@ namespace Beter.Feed.TestingSandbox.Server.Runs;
 /// </summary>
 internal sealed class CaseScript : IDisposable
 {
+    private static readonly string[] Channels = [ChannelNames.Timetable, ChannelNames.Trading, ChannelNames.Scoreboard, ChannelNames.Incident];
+
     private readonly JsonDocument _document;
 
-    private CaseScript(JsonDocument document, IReadOnlyList<ScriptEntry> timeline, IReadOnlyDictionary<(string matchId, string channel), long> bases)
+    private CaseScript(
+        JsonDocument document,
+        IReadOnlyList<ScriptEntry> timeline,
+        IReadOnlyList<InitialChannelState> initialState,
+        IReadOnlyDictionary<(string matchId, string channel), long> bases)
     {
         _document = document;
         Timeline = timeline;
+        InitialState = initialState;
         Bases = bases;
     }
 
@@ -30,8 +37,15 @@ internal sealed class CaseScript : IDisposable
     public IReadOnlyList<ScriptEntry> Timeline { get; }
 
     /// <summary>
+    /// Gets the case's state at offset 0, <c>initialState</c>: per match, in file order, the
+    /// state of each channel the match carries one for. Empty for a case without one.
+    /// </summary>
+    public IReadOnlyList<InitialChannelState> InitialState { get; }
+
+    /// <summary>
     /// Gets the recorded timestamp, in Unix milliseconds, of the first item of each recorded
     /// match on each channel, in script order: <c>timestamp</c>, or <c>date</c> on incident.
+    /// A match the script never sends on a channel starts from its <c>initialState</c> item.
     /// </summary>
     public IReadOnlyDictionary<(string matchId, string channel), long> Bases { get; }
 
@@ -78,7 +92,14 @@ internal sealed class CaseScript : IDisposable
 
             var entries = script.EnumerateArray().Select(EntryOf).ToArray();
             var timeline = entries.Where(entry => entry is not null).Select(entry => entry!).OrderBy(entry => entry.At).ToArray();
-            return new CaseScript(document, timeline, BasesOf(entries));
+            var initialState = InitialStateOf(document.RootElement);
+            var bases = BasesOf(entries);
+            foreach (var state in initialState)
+            {
+                AddBases(bases, state.Channel, state.Items);
+            }
+
+            return new CaseScript(document, timeline, initialState, bases);
         }
         catch
         {
@@ -119,6 +140,56 @@ internal sealed class CaseScript : IDisposable
         return new ScriptEntry(index, at.GetInt64(), channel.GetString(), messageType.GetString(), null, value);
     }
 
+    /// <summary>
+    /// Reads <c>initialState.matches</c>: every match is an object with a state per channel,
+    /// one item or an array of items, as the feed carries them.
+    /// </summary>
+    private static InitialChannelState[] InitialStateOf(JsonElement root)
+    {
+        if (!root.TryGetProperty("initialState", out var initialState) || initialState.ValueKind == JsonValueKind.Null)
+        {
+            return [];
+        }
+
+        if (initialState.ValueKind != JsonValueKind.Object
+            || !initialState.TryGetProperty("matches", out var matches) || matches.ValueKind != JsonValueKind.Array)
+        {
+            throw new InvalidDataException("initialState: matches is not an array.");
+        }
+
+        var states = new List<InitialChannelState>();
+        var index = 0;
+        foreach (var match in matches.EnumerateArray())
+        {
+            if (match.ValueKind != JsonValueKind.Object)
+            {
+                throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"initialState: match {index} is not an object."));
+            }
+
+            foreach (var channel in Channels)
+            {
+                if (!match.TryGetProperty(channel, out var state) || state.ValueKind == JsonValueKind.Null)
+                {
+                    continue;
+                }
+
+                var items = state.ValueKind == JsonValueKind.Array ? state.EnumerateArray().ToArray() : [state];
+                if (Array.Exists(items, item => item.ValueKind != JsonValueKind.Object))
+                {
+                    throw new InvalidDataException(string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"initialState: {channel} of match {index} is not an item or an array of items."));
+                }
+
+                states.Add(new InitialChannelState(index, channel, items));
+            }
+
+            index++;
+        }
+
+        return [.. states];
+    }
+
     private static Dictionary<(string matchId, string channel), long> BasesOf(IEnumerable<ScriptEntry?> inScriptOrder)
     {
         var bases = new Dictionary<(string matchId, string channel), long>();
@@ -130,18 +201,23 @@ internal sealed class CaseScript : IDisposable
                 continue;
             }
 
-            foreach (var item in entry.Value.EnumerateArray())
-            {
-                if (item.ValueKind == JsonValueKind.Object
-                    && item.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String
-                    && RecordedTimeOf(item, entry.MessageType) is { } recorded)
-                {
-                    bases.TryAdd((id.GetString()!, entry.MessageType), recorded);
-                }
-            }
+            AddBases(bases, entry.MessageType, entry.Value.EnumerateArray());
         }
 
         return bases;
+    }
+
+    private static void AddBases(Dictionary<(string matchId, string channel), long> bases, string channel, IEnumerable<JsonElement> items)
+    {
+        foreach (var item in items)
+        {
+            if (item.ValueKind == JsonValueKind.Object
+                && item.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String
+                && RecordedTimeOf(item, channel) is { } recorded)
+            {
+                bases.TryAdd((id.GetString()!, channel), recorded);
+            }
+        }
     }
 
     private static long? RecordedTimeOf(JsonElement item, string channel)

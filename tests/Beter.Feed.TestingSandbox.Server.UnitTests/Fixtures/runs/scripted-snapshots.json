@@ -1,0 +1,14 @@
+{
+  "version": "1.0.0",
+  "description": "Test fixture: a BookingSnapshot on scoreboard, and on trading a RecoverySnapshot of the first State sent after a fresher Update. The sportId of every item is the script index of its entry.",
+  "class": "offsets",
+  "tags": ["fixture", "offsets"],
+  "terminal": "Finished",
+  "script": [
+    { "at": 0, "channel": "trading", "messageType": "trading", "value": [ { "id": "match-r", "sportId": 0, "markets": [], "timestamp": 1720799400100, "msgType": 1, "offset": 10 } ] },
+    { "at": 0, "channel": "scoreboard", "messageType": "scoreboard", "value": [ { "id": "match-r", "sportId": 1, "stage": 1, "timer": { "timeStamp": 1, "timerValue": 0, "accelerationFactor": 1.0, "enabled": true, "direction": 1 }, "timestamp": 1720799400200, "msgType": 3, "offset": 20 } ] },
+    { "at": 2000, "channel": "trading", "messageType": "trading", "value": [ { "id": "match-r", "sportId": 2, "markets": [], "timestamp": 1720799402100, "msgType": 1, "offset": 11 } ] },
+    { "at": 2000, "channel": "trading", "messageType": "trading", "value": [ { "id": "match-r", "sportId": 3, "markets": [], "timestamp": 1720799400100, "msgType": 5, "offset": 10 } ] },
+    { "at": 8000, "channel": "trading", "messageType": "trading", "value": [ { "id": "match-r", "sportId": 4, "markets": [], "timestamp": 1720799408100, "msgType": 1, "offset": 12 } ] }
+  ]
+}
