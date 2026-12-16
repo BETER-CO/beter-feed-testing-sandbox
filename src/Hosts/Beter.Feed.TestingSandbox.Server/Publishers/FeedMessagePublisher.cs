@@ -43,10 +43,10 @@ public class FeedMessagePublisher<THub, TModel, THubInterface> : IMessagePublish
         return _hub.Clients.Group(defaultGroupName).OnSubscriptionsRemove(ids, cancellationToken);
     }
 
-    public Task SendGroupOnHeartbeatAsync(string defaultGroupName, CancellationToken cancellationToken)
+    public Task SendGroupOnHeartbeatAsync(string defaultGroupName, IReadOnlyList<string> exceptConnectionIds, CancellationToken cancellationToken)
     {
         _logger.LogInformation("Sending heartbeat to group {GroupName}", defaultGroupName);
-        return _hub.Clients.Group(defaultGroupName).OnHeartbeat(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), cancellationToken);
+        return _hub.Clients.GroupExcept(defaultGroupName, exceptConnectionIds).OnHeartbeat(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), cancellationToken);
     }
 
     public Task ConnectionPublish(string connectionId, TModel[] model, CancellationToken cancellationToken)

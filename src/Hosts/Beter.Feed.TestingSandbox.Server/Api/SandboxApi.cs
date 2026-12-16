@@ -47,6 +47,10 @@ public static class SandboxApi
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton(_ => new OffsetSequence());
         services.AddSingleton<RunGates>();
+        services.AddSingleton<HubConnections>();
+        services.AddSingleton(typeof(HubLifetimeManager<>), typeof(RunHubLifetimeManager<>));
+        services.AddSingleton(provider => new RunFaults(provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<HubConnections>().DropAsync));
+        services.AddSingleton<Services.Heartbeats.IHeartbeatSilence>(provider => provider.GetRequiredService<RunFaults>());
         services.AddSingleton<IPlaybackSender>(provider => new HubPlaybackSender(
             provider.GetRequiredService<Publishers.IMessagePublisher<Models.TimeTableItems.TimeTableItemModel>>(),
             provider.GetRequiredService<Publishers.IMessagePublisher<Models.TradingInfos.TradingInfoModel>>(),
@@ -58,6 +62,7 @@ public static class SandboxApi
             provider.GetRequiredService<IPlaybackSender>(),
             provider.GetRequiredService<OffsetSequence>(),
             provider.GetRequiredService<RunGates>(),
+            provider.GetRequiredService<RunFaults>(),
             provider.GetRequiredService<ILoggerFactory>().CreateLogger<RunPlayer>()));
         services.AddSingleton(provider => new RunRegistry(
             provider.GetRequiredService<TimeProvider>(),
@@ -69,9 +74,10 @@ public static class SandboxApi
             provider.GetRequiredService<RunRegistry>(),
             provider.GetRequiredService<RunGates>(),
             provider.GetRequiredService<IPlaybackSender>(),
-            provider.GetRequiredService<OffsetSequence>()));
+            provider.GetRequiredService<OffsetSequence>(),
+            provider.GetRequiredService<RunFaults>()));
         services.AddOptions<HubOptions>()
-            .Configure<RunRegistry, SnapshotServer>((options, runs, snapshots) => options.AddFilter(new RunBindingFilter(runs, snapshots)));
+            .Configure<RunRegistry, SnapshotServer, RunFaults>((options, runs, snapshots, faults) => options.AddFilter(new RunBindingFilter(runs, snapshots, faults)));
         return services;
     }
 

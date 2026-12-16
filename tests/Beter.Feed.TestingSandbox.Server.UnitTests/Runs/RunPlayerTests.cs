@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
+using Beter.Feed.TestingSandbox.Common.Enums;
 using Beter.Feed.TestingSandbox.Server.Cases;
 using Beter.Feed.TestingSandbox.Server.Runs;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -17,13 +18,20 @@ public sealed class RunPlayerTests : IDisposable
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 11, 12, 10, 0, 0, TimeSpan.Zero));
     private readonly RecordingSender _sender;
     private readonly RunGates _gates = new();
+    private readonly RunFaults _faults;
+    private readonly ConcurrentQueue<string> _dropped = new();
     private readonly RunPlayer _player;
     private readonly List<Run> _runs = [];
 
     public RunPlayerTests()
     {
         _sender = new RecordingSender(_time);
-        _player = new RunPlayer(_time, _sender, new OffsetSequence(), _gates, NullLogger.Instance);
+        _faults = new RunFaults(_time, connectionId =>
+        {
+            _dropped.Enqueue(connectionId);
+            return Task.CompletedTask;
+        });
+        _player = new RunPlayer(_time, _sender, new OffsetSequence(), _gates, _faults, NullLogger.Instance);
     }
 
     public void Dispose()
@@ -97,19 +105,49 @@ public sealed class RunPlayerTests : IDisposable
     }
 
     [Fact]
-    public async Task Player_PassesOverADirective_WithNoEffect()
+    public async Task Player_FiresADirectiveWhenItIsDue_WritesItToTheTimeline_AndSendsTheEntriesAroundIt()
     {
-        var run = NewRun(acceleration: 1, start: RunStart.Now);
+        var run = NewRun(acceleration: 2, start: RunStart.Now);
+        Bind("trading-1", run.ApiKey, "trading");
+        Bind("incident-1", run.ApiKey, "incident");
+        Bind("trading-other", Guid.NewGuid(), "trading");
         var playback = _player.PlayAsync(run, Script(
-            Trading(0, 0), """{ "at": 500, "directive": "connectionDrop", "channels": ["trading"] }""", Trading(2, 1000)));
+            Trading(0, 0), """{ "at": 1000, "directive": "connectionDrop", "channels": ["trading", "scoreboard"] }""", Trading(2, 2000)));
         await _sender.WaitForCountAsync(1);
 
-        _time.Advance(TimeSpan.FromMilliseconds(1000));
+        _time.Advance(TimeSpan.FromMilliseconds(499));
+        await AssertStaysAsync(1);
+        Assert.Empty(_dropped);
+        _time.Advance(TimeSpan.FromMilliseconds(1));
+        await WaitForAsync(() => !_dropped.IsEmpty);
+        _time.Advance(TimeSpan.FromMilliseconds(500));
         await playback.WaitAsync(Patience);
 
         int[] sent = [0, 2];
         Assert.Equal(sent, _sender.Sent.Select(sent => SportId(sent.message)));
+        Assert.Equal(new[] { "trading-1" }, _dropped);
         Assert.Equal(RunStatus.Completed, run.Status);
+        var fired = Assert.Single(run.ToManifest()["summary"]!["directives"]!.AsArray())!;
+        Assert.Equal(1, fired["scriptIndex"]!.GetValue<int>());
+        Assert.Equal("connectionDrop", fired["directive"]!.GetValue<string>());
+        Assert.Equal(new[] { "trading", "scoreboard" }, fired["channels"]!.AsArray().Select(channel => channel!.GetValue<string>()));
+        Assert.Equal(run.CreatedAt + TimeSpan.FromMilliseconds(500), DateTimeOffset.Parse(fired["at"]!.GetValue<string>(), System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public async Task Player_EndsTheSilenceARunLeftOpen_WhenTheRunIsOver()
+    {
+        var run = NewRun(acceleration: 1, start: RunStart.Now);
+        Bind("trading-1", run.ApiKey, "trading");
+        var playback = _player.PlayAsync(run, Script(
+            """{ "at": 0, "directive": "heartbeatStop", "channels": ["trading"] }""", Trading(1, 1000)));
+        await WaitForAsync(() => _faults.SilentConnections(HubKind.Trading).Count == 1);
+
+        _time.Advance(TimeSpan.FromMilliseconds(1000));
+        await playback.WaitAsync(Patience);
+
+        Assert.Equal(RunStatus.Completed, run.Status);
+        Assert.Empty(_faults.SilentConnections(HubKind.Trading));
     }
 
     [Fact]
@@ -178,6 +216,16 @@ public sealed class RunPlayerTests : IDisposable
         Assert.Equal(6_000_000_000, (long)(_sender.Sent[1].at - run.CreatedAt).TotalMilliseconds);
     }
 
+    private static async Task WaitForAsync(Func<bool> met)
+    {
+        var watch = Stopwatch.StartNew();
+        while (!met())
+        {
+            Assert.True(watch.Elapsed < Patience, "The condition was not met.");
+            await Task.Delay(TimeSpan.FromMilliseconds(5));
+        }
+    }
+
     private static string Trading(int sportId, long at) =>
         $$"""{ "at": {{at}}, "channel": "trading", "messageType": "trading", "value": [ { "id": "m1", "sportId": {{sportId}}, "timestamp": 1720000000000, "msgType": 1 } ] }""";
 
@@ -189,6 +237,12 @@ public sealed class RunPlayerTests : IDisposable
 
     private static DateTimeOffset Instant(Run run, string field) =>
         DateTimeOffset.Parse(run.ToManifest()[field]!.GetValue<string>(), System.Globalization.CultureInfo.InvariantCulture);
+
+    private void Bind(string connectionId, Guid apiKey, string channel)
+    {
+        _faults.Opened(connectionId, apiKey, channel);
+        _faults.Bound(connectionId);
+    }
 
     private Run NewRun(double acceleration, string start, TimeSpan? waitTimeout = null)
     {

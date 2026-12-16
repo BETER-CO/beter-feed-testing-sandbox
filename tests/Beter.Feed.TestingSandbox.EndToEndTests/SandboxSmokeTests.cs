@@ -187,6 +187,58 @@ public partial class SandboxSmokeTests : IClassFixture<SandboxContainer>
         }
     }
 
+    [Fact]
+    public async Task SampleConsumer_DroppedAfterItsSecondSnapshotBatch_Reconnects_AndReceivesTheWholeSnapshot()
+    {
+        const string droppingCase = """
+            {
+              "version": "1.0.0",
+              "description": "End-to-end test: three matches on trading as the initial state, and a connectionDrop that waits for the second snapshot batch of a trading connection.",
+              "class": "transport-faults",
+              "tags": ["transport-faults"],
+              "terminal": "Finished",
+              "initialState": {
+                "matches": [
+                  { "trading": { "id": "match-1", "sportId": 101, "markets": [], "timestamp": 1720799400100, "msgType": 1, "offset": 601 } },
+                  { "trading": { "id": "match-2", "sportId": 102, "markets": [], "timestamp": 1720799400200, "msgType": 1, "offset": 602 } },
+                  { "trading": { "id": "match-3", "sportId": 103, "markets": [], "timestamp": 1720799400300, "msgType": 1, "offset": 603 } }
+                ]
+              },
+              "script": [
+                { "after": { "event": "snapshotServed", "batch": 2 }, "directive": "connectionDrop", "channels": ["trading"] },
+                { "at": 120000, "channel": "trading", "messageType": "trading", "value": [ { "id": "match-1", "sportId": 1, "markets": [], "timestamp": 1720799520100, "msgType": 1, "offset": 604 } ] }
+              ]
+            }
+            """;
+        using var loaded = await PostJson("/api/cases", droppingCase);
+        var apiKey = Guid.NewGuid();
+        using var created = await PostJson("/api/runs", $$"""{"caseId":{{loaded.RootElement.GetProperty("caseId").GetInt32()}},"apiKey":"{{apiKey}}"}""");
+        var runId = created.RootElement.GetProperty("runId").GetString()!;
+        var sink = new RecordingSink();
+        await using var services = ConsumerServices(sink, apiKey, snapshotBatchSize: 1);
+        var clients = ClientsOf(services);
+        using var timeout = new CancellationTokenSource(Patience);
+
+        try
+        {
+            await Task.WhenAll(clients.Select(client => client.ConnectAsync(timeout.Token)));
+
+            // Two batches, the drop, then the three batches of the reconnect's snapshot.
+            await WaitUntilAsync(() => sink.UpdateCounts(ChannelNames.Trading).Count >= 5, Patience);
+            using var run = await GetJson($"/api/runs/{runId}");
+
+            Assert.Equal(new[] { 1, 1, 1, 1, 1 }, sink.UpdateCounts(ChannelNames.Trading));
+            var fired = Assert.Single(run.RootElement.GetProperty("summary").GetProperty("directives").EnumerateArray());
+            Assert.Equal("connectionDrop", fired.GetProperty("directive").GetString());
+            Assert.Equal(0, fired.GetProperty("scriptIndex").GetInt32());
+        }
+        finally
+        {
+            await Task.WhenAll(clients.Select(client => client.DisconnectAsync(CancellationToken.None)));
+            using var stop = await _sandbox.Client.PostAsync(new Uri($"/api/runs/{runId}/stop", UriKind.Relative), null);
+        }
+    }
+
     [GeneratedRegex(@"^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$")]
     private static partial Regex SemVer();
 
@@ -211,13 +263,14 @@ public partial class SandboxSmokeTests : IClassFixture<SandboxContainer>
         }
     }
 
-    private ServiceProvider ConsumerServices(RecordingSink sink, Guid apiKey) => new ServiceCollection()
+    private ServiceProvider ConsumerServices(RecordingSink sink, Guid apiKey, int snapshotBatchSize = 0) => new ServiceCollection()
         .AddSingleton<IFeedMessageSink>(sink)
         .AddFeedServiceClients(new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["FeedService:Host"] = _sandbox.BaseAddress.ToString().TrimEnd('/'),
                 ["FeedService:ApiKey"] = apiKey.ToString(),
+                ["FeedService:SnapshotBatchSize"] = snapshotBatchSize.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 ["FeedService:ReconnectionWaitSeconds"] = "0.5",
                 ["FeedService:Protocol"] = FeedServiceOptions.JsonProtocol,
             })

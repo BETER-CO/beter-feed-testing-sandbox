@@ -17,14 +17,16 @@ namespace Beter.Feed.TestingSandbox.Server.Host.HostedServices
         private readonly IEnumerable<IMessagePublisher> _publishers;
         private readonly ILogger<HeartbeatRunnerHostedService> _logger;
         private readonly IHeartbeatControlService _heartbeatControlService;
+        private readonly IHeartbeatSilence _heartbeatSilence;
 
-        public HeartbeatRunnerHostedService(IOptions<HeartbeatOptions> heartbeatOptions, IEnumerable<IMessagePublisher> publishers, ILogger<HeartbeatRunnerHostedService> logger, IHeartbeatControlService heartbeatControlService)
+        public HeartbeatRunnerHostedService(IOptions<HeartbeatOptions> heartbeatOptions, IEnumerable<IMessagePublisher> publishers, ILogger<HeartbeatRunnerHostedService> logger, IHeartbeatControlService heartbeatControlService, IHeartbeatSilence heartbeatSilence)
         {
             var seconds = heartbeatOptions?.Value?.IntervalInSeconds ?? 0;
             _timerInterval = seconds > 0 ? TimeSpan.FromSeconds(seconds) : _defaultTimerInterval;
             _publishers = publishers ?? throw new ArgumentNullException(nameof(publishers));
             _logger = logger ?? NullLogger<HeartbeatRunnerHostedService>.Instance;
             _heartbeatControlService = heartbeatControlService ?? throw new ArgumentNullException(nameof(heartbeatControlService));
+            _heartbeatSilence = heartbeatSilence ?? throw new ArgumentNullException(nameof(heartbeatSilence));
         }
 
         protected async override Task ExecuteAsync(CancellationToken stoppingToken)
@@ -61,7 +63,7 @@ namespace Beter.Feed.TestingSandbox.Server.Host.HostedServices
 
             var tasks = _publishers
                .AsParallel()
-               .Select(s => s.SendGroupOnHeartbeatAsync(GroupNames.DefaultGroupName, cancellationToken))
+               .Select(s => s.SendGroupOnHeartbeatAsync(GroupNames.DefaultGroupName, _heartbeatSilence.SilentConnections(s.Hub), cancellationToken))
                .Select(s =>  s.ExecuteWithTimeout(_timerInterval, () => _logger.LogError("Timeout {Timeout} seconds while sending 'HeartBeat'", _timerInterval.Seconds)))
                .ToArray();
 

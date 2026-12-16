@@ -1,4 +1,5 @@
 using Beter.Feed.TestingSandbox.Common.Constants;
+using Beter.Feed.TestingSandbox.Server.Cases;
 using Beter.Feed.TestingSandbox.Server.Runs;
 using Beter.Feed.TestingSandbox.Server.SignalR.Hubs;
 using Beter.Feed.TestingSandbox.Common.Enums;
@@ -17,14 +18,21 @@ public class SnapshotServerTests
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 16, 10, 0, 0, TimeSpan.Zero));
     private readonly StallingSender _sender = new();
     private readonly RunGates _gates = new();
+    private readonly RunFaults _faults;
+    private readonly List<string> _dropped = [];
     private readonly RunRegistry _registry;
     private readonly SnapshotServer _server;
 
     public SnapshotServerTests()
     {
         var offsets = new OffsetSequence();
-        _registry = new RunRegistry(_time, new RunPlayer(_time, _sender, offsets, _gates, NullLogger.Instance), "3.0.0");
-        _server = new SnapshotServer(_time, _registry, _gates, _sender, offsets);
+        _faults = new RunFaults(_time, connectionId =>
+        {
+            _dropped.Add(connectionId);
+            return Task.CompletedTask;
+        });
+        _registry = new RunRegistry(_time, new RunPlayer(_time, _sender, offsets, _gates, _faults, NullLogger.Instance), "3.0.0");
+        _server = new SnapshotServer(_time, _registry, _gates, _sender, offsets, _faults);
     }
 
     [Fact]
@@ -84,7 +92,7 @@ public class SnapshotServerTests
         groups.Setup(manager => manager.AddToGroupAsync("c1", RunGroups.Of(apiKey), It.IsAny<CancellationToken>())).Returns(() => Join(steps));
         hub.Groups = groups.Object;
         _sender.Sent = message => steps.Add($"{message.Channel} {((Array)message.Payload).Length}");
-        var filter = new RunBindingFilter(_registry, _server);
+        var filter = new RunBindingFilter(_registry, _server, _faults);
         var context = Context(apiKey, hub, CancellationToken.None);
 
         await filter.OnConnectedAsync(context, _ => Join(steps, "hub"));
@@ -103,7 +111,7 @@ public class SnapshotServerTests
         var apiKey = Guid.NewGuid();
         var steps = new List<string>();
         var hub = new TradingHub(steps);
-        var filter = new RunBindingFilter(_registry, _server);
+        var filter = new RunBindingFilter(_registry, _server, _faults);
         var context = Context(apiKey, hub, new CancellationToken(canceled: true));
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => filter.OnConnectedAsync(context, _ => Join(steps, "hub")));
@@ -113,6 +121,63 @@ public class SnapshotServerTests
         await filter.OnDisconnectedAsync(context, null, (_, _) => Task.CompletedTask);
         Assert.Equal(0, _registry.ConnectedKeys);
     }
+
+    [Fact]
+    public async Task Serve_FiresADirectiveThatWaitsForABatch_Once_OnTheFirstConnectionOfItsChannelThatIsSentIt()
+    {
+        var apiKey = Guid.NewGuid();
+        var run = _registry.Create(
+            Case("""
+                {
+                  "initialState": { "matches": [
+                    { "trading": { "id": "m1", "sportId": 1, "timestamp": 1720000000000, "msgType": 1, "offset": 1 } },
+                    { "trading": { "id": "m2", "sportId": 2, "timestamp": 1720000000000, "msgType": 1, "offset": 2 } },
+                    { "trading": { "id": "m3", "sportId": 3, "timestamp": 1720000000000, "msgType": 1, "offset": 3 } } ] },
+                  "script": [
+                    { "after": { "event": "snapshotServed", "batch": 1 }, "directive": "heartbeatStop", "channels": ["trading"] },
+                    { "after": { "event": "snapshotServed", "batch": 2 }, "directive": "connectionDrop", "channels": ["trading", "incident"] },
+                    { "at": 60000, "channel": "trading", "messageType": "trading", "value": [] } ] }
+                """),
+            apiKey,
+            acceleration: 1,
+            RunStart.OnConnect,
+            TimeSpan.FromSeconds(60));
+        var steps = new List<string>();
+        _sender.Sent = message => steps.Add($"{message.Channel} {((Array)message.Payload).Length}");
+        foreach (var connectionId in new[] { "wide", "c1", "c2" })
+        {
+            _faults.Opened(connectionId, apiKey, ChannelNames.Trading);
+        }
+
+        // One batch only: the heartbeat stop fires, the drop keeps waiting.
+        Assert.True(await _server.ServeAsync(apiKey, ChannelNames.Trading, "wide", 0, _ => Join(steps), CancellationToken.None));
+        Assert.Equal(3, _faults.SilentConnections(HubKind.Trading).Count);
+        Assert.Empty(_dropped);
+
+        // The second batch of the next connection: it is dropped, receives no more and is not bound.
+        steps.Clear();
+        Assert.False(await _server.ServeAsync(apiKey, ChannelNames.Trading, "c1", 1, _ => Join(steps), CancellationToken.None));
+        Assert.Equal(new[] { "trading 1", "trading 1" }, steps);
+        Assert.Equal(new[] { "c1" }, _dropped);
+        Assert.Equal(1, _gates.Of(apiKey).CurrentCount);
+
+        // Both fired once: the next connection takes its snapshot whole.
+        steps.Clear();
+        Assert.True(await _server.ServeAsync(apiKey, ChannelNames.Trading, "c2", 1, _ => Join(steps), CancellationToken.None));
+        Assert.Equal(new[] { "trading 1", "trading 1", "trading 1", "trading 0", "join" }, steps);
+        Assert.Equal(new[] { "c1" }, _dropped);
+        Assert.Equal(
+            new[] { "0 heartbeatStop", "1 connectionDrop" },
+            run.ToManifest()["summary"]!["directives"]!.AsArray().Select(fired => $"{fired!["scriptIndex"]} {fired["directive"]}"));
+        await _registry.StopAsync(CancellationToken.None);
+    }
+
+    private static CaseEntry Case(string file) => new()
+    {
+        CaseId = 1,
+        Summary = new CaseSummary("1.0.0", "transport-faults", null, [], "Snapshot test.", "Finished", [], 3),
+        Content = System.Text.Encoding.UTF8.GetBytes(file),
+    };
 
     private static Task Join(List<string> steps, string step = "join")
     {

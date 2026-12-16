@@ -21,6 +21,7 @@ internal sealed class Run : IDisposable
     private readonly CancellationTokenSource _stopping = new();
     private readonly TaskCompletionSource<Task<CaseScript>> _script = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly CaseSummary _summary;
+    private readonly List<(ScriptEntry directive, DateTimeOffset at)> _directives = [];
     private string _status = RunStatus.Waiting;
     private string? _error;
     private DateTimeOffset? _startedAt;
@@ -184,9 +185,29 @@ internal sealed class Run : IDisposable
         }
     }
 
+    /// <summary>Writes a directive that fires to the timeline of a <c>playing</c> run.</summary>
+    /// <param name="directive">The directive entry.</param>
+    /// <param name="at">The instant it fires.</param>
+    /// <returns>True when the run plays and the directive is on its timeline.</returns>
+    public bool TryRecordDirective(ScriptEntry directive, DateTimeOffset at)
+    {
+        ArgumentNullException.ThrowIfNull(directive);
+        lock (_gate)
+        {
+            if (_status != RunStatus.Playing)
+            {
+                return false;
+            }
+
+            _directives.Add((directive, at));
+            return true;
+        }
+    }
+
     /// <summary>
     /// The manifest, <c>run.json</c> of <c>schemas/run-output/v1/run.schema.json</c>. Its
-    /// <c>summary</c> is the empty block: the figures arrive with the run output.
+    /// <c>summary</c> carries the directives fired so far; the other figures arrive with the
+    /// run output.
     /// </summary>
     /// <returns>The manifest.</returns>
     public JsonObject ToManifest()
@@ -224,7 +245,7 @@ internal sealed class Run : IDisposable
                 ["createdAt"] = Timestamp(CreatedAt),
                 ["startedAt"] = _startedAt is { } startedAt ? Timestamp(startedAt) : null,
                 ["finishedAt"] = _finishedAt is { } finishedAt ? Timestamp(finishedAt) : null,
-                ["summary"] = EmptySummary(),
+                ["summary"] = Summary(),
                 ["expected"] = new JsonArray(_summary.Expected.Select(id => (JsonNode?)id).ToArray()),
             };
         }
@@ -247,15 +268,22 @@ internal sealed class Run : IDisposable
         instant.UtcDateTime.ToString(TimestampFormat, CultureInfo.InvariantCulture);
 
     /// <summary>
-    /// The <c>summary</c> block with no figures. The run output (the transcript and the
-    /// timeline) is what fills it; until it is built, every run reports this block.
+    /// The <c>summary</c> block: the directives fired, in the order they fired, and no other
+    /// figure. The run output (the transcript) is what fills the rest; until it is built,
+    /// every run reports the other figures empty. The caller holds the gate of the run.
     /// </summary>
-    private static JsonObject EmptySummary() => new()
+    private JsonObject Summary() => new()
     {
         ["messages"] = new JsonObject(),
         ["offsets"] = new JsonObject(),
         ["matches"] = new JsonArray(),
-        ["directives"] = new JsonArray(),
+        ["directives"] = new JsonArray(_directives.Select(fired => (JsonNode?)new JsonObject
+        {
+            ["scriptIndex"] = fired.directive.Index,
+            ["directive"] = fired.directive.Directive,
+            ["channels"] = new JsonArray(fired.directive.Channels.Select(channel => (JsonNode?)channel).ToArray()),
+            ["at"] = Timestamp(fired.at),
+        }).ToArray()),
         ["connections"] = 0,
         ["snapshots"] = new JsonObject { ["connection"] = 0, ["recovery"] = 0, ["booking"] = 0 },
     };

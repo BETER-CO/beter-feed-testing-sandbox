@@ -1,0 +1,18 @@
+{
+  "version": "1.0.0",
+  "description": "Test fixture: three matches on trading as the initial state, a connectionDrop that waits for the second snapshot batch of a trading connection, and one update twenty seconds in that keeps the run playing.",
+  "class": "transport-faults",
+  "tags": ["fixture", "transport-faults"],
+  "terminal": "Finished",
+  "initialState": {
+    "matches": [
+      { "trading": { "id": "match-1", "sportId": 101, "markets": [], "timestamp": 1720799400100, "msgType": 1, "offset": 601 } },
+      { "trading": { "id": "match-2", "sportId": 102, "markets": [], "timestamp": 1720799400200, "msgType": 1, "offset": 602 } },
+      { "trading": { "id": "match-3", "sportId": 103, "markets": [], "timestamp": 1720799400300, "msgType": 1, "offset": 603 } }
+    ]
+  },
+  "script": [
+    { "after": { "event": "snapshotServed", "batch": 2 }, "directive": "connectionDrop", "channels": ["trading"] },
+    { "at": 20000, "channel": "trading", "messageType": "trading", "value": [ { "id": "match-1", "sportId": 1, "markets": [], "timestamp": 1720799420100, "msgType": 1, "offset": 604 } ] }
+  ]
+}

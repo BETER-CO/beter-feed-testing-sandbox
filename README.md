@@ -11,8 +11,10 @@ four hubs and logs every message it receives. It is a testing client for develop
 State of this branch: the server accepts hub connections, sends each its snapshot and heartbeats, and answers the
 version, health and API description operations. It loads the case files of [`cases/`](cases) and serves the case
 catalogue, and takes a custom case at runtime. A run plays a case to the hub connections that present the run's
-`ApiKey`, and a connection receives the state of the run at the moment it connects as its snapshot. The run output is not built yet: the transcript and timeline operations answer `501`, and the run summary is
-empty. The former Generator host, Kafka, Kafka UI and the docker-compose files are removed.
+`ApiKey`, and a connection receives the state of the run at the moment it connects as its snapshot. The fault
+directives of a case script act: a heartbeat stop and resume per hub, and a connection drop. The run output is not
+built yet: the transcript and timeline operations answer `501`, and the run summary lists the directives fired and
+nothing else. The former Generator host, Kafka, Kafka UI and the docker-compose files are removed.
 
 ## Documentation
 

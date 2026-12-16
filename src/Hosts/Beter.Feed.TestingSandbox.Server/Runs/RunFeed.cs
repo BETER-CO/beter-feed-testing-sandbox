@@ -9,9 +9,10 @@ namespace Beter.Feed.TestingSandbox.Server.Runs;
 /// </summary>
 internal sealed class RunFeed
 {
-    private RunFeed(PlaybackRewriter rewriter)
+    private RunFeed(PlaybackRewriter rewriter, IEnumerable<ScriptEntry> waiting)
     {
         Rewriter = rewriter;
+        Waiting = [.. waiting];
     }
 
     /// <summary>Gets the rewrite of the run.</summary>
@@ -19,6 +20,12 @@ internal sealed class RunFeed
 
     /// <summary>Gets the state of the run's matches per channel.</summary>
     public RunFeedState State { get; } = new();
+
+    /// <summary>
+    /// Gets the directives of the run that wait for a snapshot batch and have not fired. One
+    /// that fires is taken off, so it fires once per run.
+    /// </summary>
+    public List<ScriptEntry> Waiting { get; }
 
     /// <summary>
     /// The feed of a run, made on the first call: the case's <c>initialState</c> becomes the
@@ -44,7 +51,7 @@ internal sealed class RunFeed
         }
 
         var startedAt = run.StartedAt ?? throw new InvalidOperationException("The script clock has not started.");
-        var feed = new RunFeed(new PlaybackRewriter(startedAt, run.Acceleration, offsets, script.Bases));
+        var feed = new RunFeed(new PlaybackRewriter(startedAt, run.Acceleration, offsets, script.Bases), script.Waiting);
         var initial = script.InitialState.Select(feed.Rewriter.RewriteInitial).ToArray();
         foreach (var message in initial)
         {

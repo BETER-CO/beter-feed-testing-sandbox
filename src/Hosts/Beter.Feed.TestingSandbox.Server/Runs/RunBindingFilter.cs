@@ -1,7 +1,5 @@
 #nullable enable
 
-using Beter.Feed.TestingSandbox.Common.Constants;
-using Beter.Feed.TestingSandbox.Common.Enums;
 using Beter.Feed.TestingSandbox.Server.SignalR.Helpers;
 using Beter.Feed.TestingSandbox.Server.SignalR.Hubs;
 using Microsoft.AspNetCore.SignalR;
@@ -14,7 +12,8 @@ namespace Beter.Feed.TestingSandbox.Server.Runs;
 /// channel, and joins the group of its key in the same step, so a client that has the
 /// snapshot receives every later message of the key and none twice; then the registry counts
 /// it. A connection that closes before it has its snapshot, or does not take it in time, is
-/// taken off the hub and closed. A closed connection is counted off; no run closes one.
+/// taken off the hub and closed. A closed connection is counted off. Every connection is made
+/// known to <see cref="RunFaults"/>, through which a <c>connectionDrop</c> directive closes it.
 /// </summary>
 internal sealed class RunBindingFilter : IHubFilter
 {
@@ -22,14 +21,17 @@ internal sealed class RunBindingFilter : IHubFilter
 
     private readonly RunRegistry _registry;
     private readonly SnapshotServer _snapshots;
+    private readonly RunFaults _faults;
 
     /// <summary>Initializes a new instance of the <see cref="RunBindingFilter"/> class.</summary>
     /// <param name="registry">The runs.</param>
     /// <param name="snapshots">Serves the snapshot of a connection.</param>
-    public RunBindingFilter(RunRegistry registry, SnapshotServer snapshots)
+    /// <param name="faults">Knows the connections a directive acts on.</param>
+    public RunBindingFilter(RunRegistry registry, SnapshotServer snapshots, RunFaults faults)
     {
         _registry = registry ?? throw new ArgumentNullException(nameof(registry));
         _snapshots = snapshots ?? throw new ArgumentNullException(nameof(snapshots));
+        _faults = faults ?? throw new ArgumentNullException(nameof(faults));
     }
 
     /// <inheritdoc />
@@ -38,28 +40,54 @@ internal sealed class RunBindingFilter : IHubFilter
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(next);
         var apiKey = context.Context.GetKey();
-        await next(context);
         if (apiKey == Guid.Empty || ChannelOf(context.Hub) is not { } channel)
         {
+            await next(context);
             return;
         }
 
+        // Known before the hub adds the connection to its heartbeat group, so a connection of
+        // a key under a heartbeat stop receives no heartbeat from its first moment.
         var connectionId = context.Context.ConnectionId;
+        _faults.Opened(connectionId, apiKey, channel);
         try
         {
-            await _snapshots.ServeAsync(
+            await next(context);
+        }
+        catch
+        {
+            _faults.Closed(connectionId);
+            throw;
+        }
+
+        bool bound;
+        try
+        {
+            bound = await _snapshots.ServeAsync(
                 apiKey,
                 channel,
                 connectionId,
                 context.Context.GetSnapshotBatchSize(),
-                token => context.Hub.Groups.AddToGroupAsync(connectionId, RunGroups.Of(apiKey), token),
+                async token =>
+                {
+                    await context.Hub.Groups.AddToGroupAsync(connectionId, RunGroups.Of(apiKey), token);
+                    _faults.Bound(connectionId);
+                },
                 context.Context.ConnectionAborted);
         }
         catch (Exception defect)
         {
             // SignalR closes a connection whose connect failed without the hub's disconnect.
+            _faults.Closed(connectionId);
             await context.Hub.OnDisconnectedAsync(defect);
             throw;
+        }
+
+        if (!bound)
+        {
+            // A connectionDrop closed the connection during its snapshot. The connect does not
+            // fail here: SignalR tells a client whose connect failed not to reconnect.
+            return;
         }
 
         context.Context.Items[KeyItem] = apiKey;
@@ -71,6 +99,7 @@ internal sealed class RunBindingFilter : IHubFilter
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(next);
+        _faults.Closed(context.Context.ConnectionId);
         if (context.Context.Items.Remove(KeyItem, out var apiKey) && apiKey is Guid key)
         {
             _registry.ConnectionLeft(key);
@@ -79,12 +108,5 @@ internal sealed class RunBindingFilter : IHubFilter
         return next(context, exception);
     }
 
-    private static string? ChannelOf(Hub hub) => (hub as IHubIdentity)?.Hub switch
-    {
-        HubKind.TimeTable => ChannelNames.Timetable,
-        HubKind.Trading => ChannelNames.Trading,
-        HubKind.Scoreboard => ChannelNames.Scoreboard,
-        HubKind.Incident => ChannelNames.Incident,
-        _ => null,
-    };
+    private static string? ChannelOf(Hub hub) => hub is IHubIdentity identity ? RunChannels.Of(identity.Hub) : null;
 }
