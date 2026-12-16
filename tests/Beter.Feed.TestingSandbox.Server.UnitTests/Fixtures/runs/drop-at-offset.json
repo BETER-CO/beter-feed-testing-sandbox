@@ -1,11 +1,11 @@
 {
   "version": "1.0.0",
-  "description": "Test fixture: a connectionDrop on trading and scoreboard one second in, and one update twenty seconds in that keeps the run playing.",
+  "description": "Test fixture: a connectionDrop on trading and scoreboard five seconds in, late enough for a slow client to have its four snapshots, and one update twenty seconds in that keeps the run playing.",
   "class": "transport-faults",
   "tags": ["fixture", "transport-faults"],
   "terminal": "Finished",
   "script": [
-    { "at": 1000, "directive": "connectionDrop", "channels": ["trading", "scoreboard"] },
+    { "at": 5000, "directive": "connectionDrop", "channels": ["trading", "scoreboard"] },
     { "at": 20000, "channel": "trading", "messageType": "trading", "value": [ { "id": "match-d", "sportId": 1, "markets": [], "timestamp": 1720799420000, "msgType": 1, "offset": 800 } ] }
   ]
 }

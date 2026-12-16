@@ -145,7 +145,7 @@ public class FaultDirectiveTests : IClassFixture<SandboxHost>
         Assert.Equal(0, fired.GetProperty("scriptIndex").GetInt32());
         Assert.Equal("connectionDrop", fired.GetProperty("directive").GetString());
         Assert.Equal(new[] { "trading", "scoreboard" }, fired.GetProperty("channels").EnumerateArray().Select(channel => channel.GetString()));
-        Assert.InRange(FiredAt(manifest, 0) - RunsClient.Instant(manifest, "startedAt").ToUnixTimeMilliseconds(), 1000 - 2, 1000 + 1500);
+        Assert.InRange(FiredAt(manifest, 0) - RunsClient.Instant(manifest, "startedAt").ToUnixTimeMilliseconds(), 5000 - 2, 5000 + 1500);
     }
 
     /// <summary>The instant, in Unix milliseconds, a directive of the timeline fired at.</summary>
