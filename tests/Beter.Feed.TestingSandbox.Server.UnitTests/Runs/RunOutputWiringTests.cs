@@ -3,6 +3,7 @@ using System.Text.Json;
 using Beter.Feed.TestingSandbox.Common.Constants;
 using Beter.Feed.TestingSandbox.Server.Cases;
 using Beter.Feed.TestingSandbox.Server.Runs;
+using Beter.Feed.TestingSandbox.Server.UnitTests.Hosting;
 using Beter.Feed.TestingSandbox.Server.SignalR.Hubs;
 using Beter.Feed.TestingSandbox.Common.Enums;
 using Microsoft.AspNetCore.Http;
@@ -18,6 +19,7 @@ namespace Beter.Feed.TestingSandbox.Server.UnitTests.Runs;
 /// What the registry does with the output of its runs: a run whose directory cannot be made
 /// fails before it plays, and a closed connection is named by who closed it.
 /// </summary>
+[Collection(SmallHosts.Name)]
 public sealed class RunOutputWiringTests : IDisposable
 {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "run-wiring-" + Guid.NewGuid().ToString("N"));

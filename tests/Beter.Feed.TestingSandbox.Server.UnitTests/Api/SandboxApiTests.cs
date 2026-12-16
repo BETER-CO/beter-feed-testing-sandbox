@@ -5,6 +5,7 @@ using Beter.Feed.TestingSandbox.Server.UnitTests.Hosting;
 
 namespace Beter.Feed.TestingSandbox.Server.UnitTests.Api;
 
+[Collection(SmallHosts.Name)]
 public class SandboxApiTests : IClassFixture<SandboxHost>
 {
     private readonly SandboxHost _host;

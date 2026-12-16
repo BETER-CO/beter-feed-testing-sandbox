@@ -7,6 +7,7 @@ using Beter.Feed.TestingSandbox.Models.TimeTableItems;
 using Beter.Feed.TestingSandbox.Models.TradingInfos;
 using Beter.Feed.TestingSandbox.Server.Description;
 using Beter.Feed.TestingSandbox.Server.Runs;
+using Beter.Feed.TestingSandbox.Server.UnitTests.Hosting;
 using Beter.Feed.TestingSandbox.Server.UnitTests.Api;
 using LateApexEarlySpeed.Json.Schema;
 
@@ -16,6 +17,7 @@ namespace Beter.Feed.TestingSandbox.Server.UnitTests.Runs;
 /// The output of one run on its own: the lines it writes, the figures it keeps, the seal of
 /// its terminal event, and what it does when its directory cannot be written.
 /// </summary>
+[Collection(SmallHosts.Name)]
 public sealed class RunOutputTests : IDisposable
 {
     private static readonly IReadOnlyDictionary<string, JsonObject> Schemas = ContractResources.LoadSchemas();

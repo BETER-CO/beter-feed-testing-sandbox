@@ -17,6 +17,7 @@ namespace Beter.Feed.TestingSandbox.Server.UnitTests.Runs;
 /// bytes over the run operations, while the run plays and after it ended. The cases are those
 /// of <c>Fixtures/runs</c>.
 /// </summary>
+[Collection(SmallHosts.Name)]
 public class RunOutputFilesTests : IClassFixture<SandboxHost>
 {
     private static readonly IReadOnlyDictionary<string, JsonObject> Schemas = ContractResources.LoadSchemas();
