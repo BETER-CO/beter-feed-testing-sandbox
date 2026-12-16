@@ -9,14 +9,19 @@ namespace Beter.Feed.TestingSandbox.Server.Runs;
 /// Plays the script of a run on its clock: entry i is due at <c>startedAt + at / acceleration</c>.
 /// The case's <c>initialState</c> goes out first, when the clock has started and the script
 /// is read. Every send happens under the gate of the run's key, and the run keeps the state
-/// its messages leave. A directive entry due at an offset fires then, under the same gate; a
-/// silence a run leaves open ends with the run. A case that cannot be played ends the run
-/// <c>failed</c>; the playback itself never throws.
+/// its messages leave and writes each message it sends to its transcript, once per
+/// connection that receives it. A directive entry due at an offset fires then, under the
+/// same gate; a silence a run leaves open ends with the run. A case that cannot be played,
+/// or an output that cannot be written, ends the run <c>failed</c>; the playback itself
+/// never throws.
 /// </summary>
 internal sealed partial class RunPlayer
 {
     /// <summary>The error of an <c>onConnect</c> run no connection joined in time.</summary>
     public const string NoConnectionJoined = "no connection joined";
+
+    /// <summary>The start of the error of a run whose output cannot be written.</summary>
+    public const string OutputNotWrittenPrefix = "the run output cannot be written: ";
 
     /// <summary>The longest single delay; a longer wait is taken in slices of it.</summary>
     private static readonly TimeSpan Slice = TimeSpan.FromDays(1);
@@ -45,6 +50,11 @@ internal sealed partial class RunPlayer
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
+    /// <summary>The error of a run whose output cannot be written.</summary>
+    /// <param name="fault">What the file system answered.</param>
+    /// <returns>The error.</returns>
+    public static string OutputNotWritten(string fault) => OutputNotWrittenPrefix + fault;
+
     /// <summary>
     /// Plays a run to its end: waits for the clock to start, reads the script, sends every
     /// entry when due and ends the run <c>completed</c>, or <c>failed</c> with the cause.
@@ -69,7 +79,10 @@ internal sealed partial class RunPlayer
 
             var script = await loading;
             await PlayEntriesAsync(run, script, token);
-            run.TryComplete(_time.GetUtcNow());
+            var now = _time.GetUtcNow();
+            run.Output.Connected(_faults.BoundOf(run.ApiKey), now);
+            ThrowIfNotWritten(run);
+            run.TryComplete(now);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -101,6 +114,15 @@ internal sealed partial class RunPlayer
         milliseconds < (DateTimeOffset.MaxValue - instant).TotalMilliseconds
             ? instant + TimeSpan.FromMilliseconds(milliseconds)
             : DateTimeOffset.MaxValue;
+
+    /// <summary>Ends the playback of a run whose output cannot be written.</summary>
+    private static void ThrowIfNotWritten(Run run)
+    {
+        if (run.Output.Fault is { } fault)
+        {
+            throw new IOException(OutputNotWritten(fault));
+        }
+    }
 
     /// <summary>
     /// Disposes the script under the gate of the run's key: a connect that reads the
@@ -174,12 +196,14 @@ internal sealed partial class RunPlayer
         await gate.WaitAsync(token);
         try
         {
-            feed = await RunFeed.OfAsync(run, script, _offsets, _sender, token);
+            feed = await RunFeed.OfAsync(run, script, _offsets, _sender, _faults, _time, token);
         }
         finally
         {
             gate.Release();
         }
+
+        ThrowIfNotWritten(run);
 
         foreach (var entry in script.Timeline)
         {
@@ -191,13 +215,21 @@ internal sealed partial class RunPlayer
             {
                 if (entry.IsDirective)
                 {
+                    // A connection the directive closes is on the timeline before its close.
+                    run.Output.Connected(_faults.BoundOf(run.ApiKey), _time.GetUtcNow());
                     await _faults.FireAsync(run, entry);
                     continue;
                 }
 
                 var message = feed.Rewriter.Rewrite(entry);
-                feed.State.Apply(message);
+                feed.State.Apply(message, entry.Index);
+                run.Output.Played(message);
+
+                // The receivers are those bound when the send began: one that closes meanwhile is on the timeline first.
+                var bound = _faults.BoundOf(run.ApiKey);
+                run.Output.Connected(bound, _time.GetUtcNow());
                 await _sender.SendAsync(run.ApiKey, message, token);
+                run.Output.Sent(_time.GetUtcNow(), bound, entry.Index, message);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -209,6 +241,8 @@ internal sealed partial class RunPlayer
             {
                 gate.Release();
             }
+
+            ThrowIfNotWritten(run);
         }
     }
 }

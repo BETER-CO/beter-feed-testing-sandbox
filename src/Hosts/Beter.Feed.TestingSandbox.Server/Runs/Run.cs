@@ -1,6 +1,5 @@
 #nullable enable
 
-using System.Globalization;
 using System.Text.Json.Nodes;
 using Beter.Feed.TestingSandbox.Server.Api;
 using Beter.Feed.TestingSandbox.Server.Cases;
@@ -8,14 +7,14 @@ using Beter.Feed.TestingSandbox.Server.Cases;
 namespace Beter.Feed.TestingSandbox.Server.Runs;
 
 /// <summary>
-/// One run of one case: what it was started with, its status and its manifest. The status
-/// moves <c>waiting</c>, <c>playing</c>, then one of <c>completed</c>, <c>stopped</c> and
-/// <c>failed</c>, and never leaves a terminal status.
+/// One run of one case: what it was started with, its status, its manifest and its output.
+/// The status moves <c>waiting</c>, <c>playing</c>, then one of <c>completed</c>,
+/// <c>stopped</c> and <c>failed</c>, and never leaves a terminal status. Every status change
+/// writes its line to the timeline and rewrites <c>run.json</c> before a reader of the run
+/// sees the new status.
 /// </summary>
 internal sealed class Run : IDisposable
 {
-    private const string TimestampFormat = "yyyy-MM-dd'T'HH:mm:ss.fff'Z'";
-
     private readonly object _gate = new();
     private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly CancellationTokenSource _stopping = new();
@@ -37,6 +36,7 @@ internal sealed class Run : IDisposable
     /// <param name="waitTimeout">How long an <c>onConnect</c> run waits for a first connection.</param>
     /// <param name="sandboxVersion">The sandbox version the manifest names.</param>
     /// <param name="createdAt">The creation instant.</param>
+    /// <param name="output">The output of the run; null for one that keeps the figures and writes no file.</param>
     public Run(
         string runId,
         Guid apiKey,
@@ -45,7 +45,8 @@ internal sealed class Run : IDisposable
         string start,
         TimeSpan waitTimeout,
         string sandboxVersion,
-        DateTimeOffset createdAt)
+        DateTimeOffset createdAt,
+        RunOutput? output = null)
     {
         ArgumentNullException.ThrowIfNull(playedCase);
         RunId = runId;
@@ -57,6 +58,7 @@ internal sealed class Run : IDisposable
         WaitTimeout = waitTimeout;
         SandboxVersion = sandboxVersion;
         CreatedAt = createdAt;
+        Output = output ?? new RunOutput(null);
     }
 
     /// <summary>Gets the run id.</summary>
@@ -82,6 +84,9 @@ internal sealed class Run : IDisposable
 
     /// <summary>Gets the creation instant.</summary>
     public DateTimeOffset CreatedAt { get; }
+
+    /// <summary>Gets the output of the run: the transcript, the timeline and the figures of the summary.</summary>
+    public RunOutput Output { get; }
 
     /// <summary>Gets or sets the playback of the run; it never fails.</summary>
     public Task Playback { get; set; } = Task.CompletedTask;
@@ -149,6 +154,8 @@ internal sealed class Run : IDisposable
 
             _status = RunStatus.Playing;
             _startedAt = at;
+            Output.Started(at);
+            Output.WriteManifest(ToManifest());
         }
 
         _started.TrySetResult();
@@ -200,14 +207,14 @@ internal sealed class Run : IDisposable
             }
 
             _directives.Add((directive, at));
+            Output.Directive(directive, at);
             return true;
         }
     }
 
     /// <summary>
-    /// The manifest, <c>run.json</c> of <c>schemas/run-output/v1/run.schema.json</c>. Its
-    /// <c>summary</c> carries the directives fired so far; the other figures arrive with the
-    /// run output.
+    /// The manifest, <c>run.json</c> of <c>schemas/run-output/v1/run.schema.json</c>, with
+    /// the figures of its <c>summary</c> as they stand.
     /// </summary>
     /// <returns>The manifest.</returns>
     public JsonObject ToManifest()
@@ -251,6 +258,15 @@ internal sealed class Run : IDisposable
         }
     }
 
+    /// <summary>Writes <c>run.json</c> with the manifest as it stands; the registry calls it at creation.</summary>
+    public void WriteManifest()
+    {
+        lock (_gate)
+        {
+            Output.WriteManifest(ToManifest());
+        }
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {
@@ -260,33 +276,24 @@ internal sealed class Run : IDisposable
             {
                 _disposed = true;
                 _stopping.Dispose();
+                Output.Dispose();
             }
         }
     }
 
-    private static string Timestamp(DateTimeOffset instant) =>
-        instant.UtcDateTime.ToString(TimestampFormat, CultureInfo.InvariantCulture);
+    private static string Timestamp(DateTimeOffset instant) => RunOutput.Timestamp(instant);
 
     /// <summary>
-    /// The <c>summary</c> block: the directives fired, in the order they fired, and no other
-    /// figure. The run output (the transcript) is what fills the rest; until it is built,
-    /// every run reports the other figures empty. The caller holds the gate of the run.
+    /// The <c>summary</c> block: the figures the output keeps, and the directives fired, in
+    /// the order they fired. The caller holds the gate of the run.
     /// </summary>
-    private JsonObject Summary() => new()
+    private JsonObject Summary() => Output.Summary(new JsonArray(_directives.Select(fired => (JsonNode?)new JsonObject
     {
-        ["messages"] = new JsonObject(),
-        ["offsets"] = new JsonObject(),
-        ["matches"] = new JsonArray(),
-        ["directives"] = new JsonArray(_directives.Select(fired => (JsonNode?)new JsonObject
-        {
-            ["scriptIndex"] = fired.directive.Index,
-            ["directive"] = fired.directive.Directive,
-            ["channels"] = new JsonArray(fired.directive.Channels.Select(channel => (JsonNode?)channel).ToArray()),
-            ["at"] = Timestamp(fired.at),
-        }).ToArray()),
-        ["connections"] = 0,
-        ["snapshots"] = new JsonObject { ["connection"] = 0, ["recovery"] = 0, ["booking"] = 0 },
-    };
+        ["scriptIndex"] = fired.directive.Index,
+        ["directive"] = fired.directive.Directive,
+        ["channels"] = new JsonArray(fired.directive.Channels.Select(channel => (JsonNode?)channel).ToArray()),
+        ["at"] = Timestamp(fired.at),
+    }).ToArray()));
 
     private bool TryFinish(string status, string? error, DateTimeOffset at, string? from)
     {
@@ -300,6 +307,10 @@ internal sealed class Run : IDisposable
             _status = status;
             _error = error;
             _finishedAt = at;
+
+            // Under the gate: a reader that finds the run terminal finds its output final.
+            Output.Finished(status, at);
+            Output.WriteManifest(ToManifest(), last: true);
             return true;
         }
     }

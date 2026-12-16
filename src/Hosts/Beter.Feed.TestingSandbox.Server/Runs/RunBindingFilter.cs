@@ -12,8 +12,9 @@ namespace Beter.Feed.TestingSandbox.Server.Runs;
 /// channel, and joins the group of its key in the same step, so a client that has the
 /// snapshot receives every later message of the key and none twice; then the registry counts
 /// it. A connection that closes before it has its snapshot, or does not take it in time, is
-/// taken off the hub and closed. A closed connection is counted off. Every connection is made
-/// known to <see cref="RunFaults"/>, through which a <c>connectionDrop</c> directive closes it.
+/// taken off the hub and closed. A closed connection is counted off and written to the
+/// timeline of the runs that name it. Every connection is made known to
+/// <see cref="RunFaults"/>, through which a <c>connectionDrop</c> directive closes it.
 /// </summary>
 internal sealed class RunBindingFilter : IHubFilter
 {
@@ -22,13 +23,16 @@ internal sealed class RunBindingFilter : IHubFilter
     private readonly RunRegistry _registry;
     private readonly SnapshotServer _snapshots;
     private readonly RunFaults _faults;
+    private readonly Func<string, string> _protocolOf;
 
     /// <summary>Initializes a new instance of the <see cref="RunBindingFilter"/> class.</summary>
     /// <param name="registry">The runs.</param>
     /// <param name="snapshots">Serves the snapshot of a connection.</param>
     /// <param name="faults">Knows the connections a directive acts on.</param>
-    public RunBindingFilter(RunRegistry registry, SnapshotServer snapshots, RunFaults faults)
+    /// <param name="protocolOf">Names the hub protocol of a connection, by its id; null for <c>json</c>.</param>
+    public RunBindingFilter(RunRegistry registry, SnapshotServer snapshots, RunFaults faults, Func<string, string>? protocolOf = null)
     {
+        _protocolOf = protocolOf ?? (static _ => "json");
         _registry = registry ?? throw new ArgumentNullException(nameof(registry));
         _snapshots = snapshots ?? throw new ArgumentNullException(nameof(snapshots));
         _faults = faults ?? throw new ArgumentNullException(nameof(faults));
@@ -49,14 +53,14 @@ internal sealed class RunBindingFilter : IHubFilter
         // Known before the hub adds the connection to its heartbeat group, so a connection of
         // a key under a heartbeat stop receives no heartbeat from its first moment.
         var connectionId = context.Context.ConnectionId;
-        _faults.Opened(connectionId, apiKey, channel);
+        _faults.Opened(connectionId, apiKey, channel, _protocolOf(connectionId), context.Context.GetSnapshotBatchSize());
         try
         {
             await next(context);
         }
         catch
         {
-            _faults.Closed(connectionId);
+            Closed(connectionId);
             throw;
         }
 
@@ -78,7 +82,8 @@ internal sealed class RunBindingFilter : IHubFilter
         catch (Exception defect)
         {
             // SignalR closes a connection whose connect failed without the hub's disconnect.
-            _faults.Closed(connectionId);
+            // A serve cancelled while the client is still there is the sandbox giving up on it.
+            Closed(connectionId, defect is OperationCanceledException && !context.Context.ConnectionAborted.IsCancellationRequested);
             await context.Hub.OnDisconnectedAsync(defect);
             throw;
         }
@@ -99,7 +104,7 @@ internal sealed class RunBindingFilter : IHubFilter
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(next);
-        _faults.Closed(context.Context.ConnectionId);
+        Closed(context.Context.ConnectionId);
         if (context.Context.Items.Remove(KeyItem, out var apiKey) && apiKey is Guid key)
         {
             _registry.ConnectionLeft(key);
@@ -109,4 +114,13 @@ internal sealed class RunBindingFilter : IHubFilter
     }
 
     private static string? ChannelOf(Hub hub) => hub is IHubIdentity identity ? RunChannels.Of(identity.Hub) : null;
+
+    private void Closed(string connectionId, bool byTheSandbox = false)
+    {
+        if (_faults.Closed(connectionId) is { } connection)
+        {
+            connection.Dropped |= byTheSandbox;
+            _registry.ConnectionClosed(connection);
+        }
+    }
 }

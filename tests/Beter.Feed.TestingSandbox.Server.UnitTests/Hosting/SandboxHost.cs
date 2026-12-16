@@ -10,8 +10,9 @@ namespace Beter.Feed.TestingSandbox.Server.UnitTests.Hosting;
 
 /// <summary>
 /// The host as <c>Program</c> starts it, on an in-memory server: the same configuration
-/// file, the same <see cref="Startup"/>, the heartbeat shortened to one second, and the
-/// small case set of <c>Fixtures/cases</c> in place of the case set of the image.
+/// file, the same <see cref="Startup"/>, the heartbeat shortened to one second, the small
+/// case set of <c>Fixtures/cases</c> in place of the case set of the image, and an output
+/// directory of its own, removed with the host.
 /// </summary>
 public class SandboxHost : IAsyncLifetime
 {
@@ -28,6 +29,9 @@ public class SandboxHost : IAsyncLifetime
 
     public CaseCatalogue Catalogue => Services.GetRequiredService<CaseCatalogue>();
 
+    /// <summary>Gets the output directory of the host: a run writes to <c>runs/&lt;runId&gt;/</c> under it.</summary>
+    public string OutputDirectory { get; } = Path.Combine(Path.GetTempPath(), "sandbox-output-" + Guid.NewGuid().ToString("N"));
+
     /// <summary>Gets the directory of the case set; null keeps the one the host is configured with.</summary>
     protected virtual string CaseDirectory => FixtureCases;
 
@@ -39,7 +43,11 @@ public class SandboxHost : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        var settings = new Dictionary<string, string> { ["Heartbeat:IntervalInSeconds"] = "1" };
+        var settings = new Dictionary<string, string>
+        {
+            ["Heartbeat:IntervalInSeconds"] = "1",
+            ["Output:Directory"] = OutputDirectory,
+        };
         if (CaseDirectory is not null)
         {
             settings["Cases:Directory"] = CaseDirectory;
@@ -74,5 +82,9 @@ public class SandboxHost : IAsyncLifetime
         Client.Dispose();
         await _host.StopAsync();
         _host.Dispose();
+        if (Directory.Exists(OutputDirectory))
+        {
+            Directory.Delete(OutputDirectory, recursive: true);
+        }
     }
 }

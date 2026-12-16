@@ -397,3 +397,6 @@ FodyWeavers.xsd
 
 # JetBrains Rider
 *.sln.iml
+
+# Run output of a sandbox started from the sources
+/src/Hosts/Beter.Feed.TestingSandbox.Server/output/

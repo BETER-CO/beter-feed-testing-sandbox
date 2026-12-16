@@ -32,8 +32,8 @@
       "minLength": 1
     },
     "scriptIndex": {
-      "description": "The case script entry the message came from, its zero-based position in script; a snapshot message carries the index of the entry whose state it reflects.",
-      "type": "integer",
+      "description": "The case script entry the message came from, its zero-based position in script; a snapshot message carries the index of the entry whose state it reflects. Null for a message of the case's initialState, which no script entry sends.",
+      "type": ["integer", "null"],
       "minimum": 0
     },
     "payload": {

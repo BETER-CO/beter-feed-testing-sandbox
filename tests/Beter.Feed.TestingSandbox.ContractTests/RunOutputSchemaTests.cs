@@ -31,7 +31,7 @@ public class RunOutputSchemaTests
     {
         var lines = Lines("events.jsonl");
 
-        Assert.Equal(7, lines.Length);
+        Assert.Equal(9, lines.Length);
         Assert.All(lines, line => Assert.Null(EventSchema.Failure(line)));
     }
 
@@ -78,6 +78,35 @@ public class RunOutputSchemaTests
         connected.AsObject().Remove("connectionId");
 
         Assert.NotNull(EventSchema.Failure(connected));
+    }
+
+    [Fact]
+    public void Message_line_of_the_initial_state_has_no_script_index()
+    {
+        var line = Lines("messages.jsonl")[0];
+        line["scriptIndex"] = null;
+
+        Assert.Null(MessageSchema.Failure(line));
+    }
+
+    [Fact]
+    public void Connected_event_of_a_connection_that_named_no_batch_size_validates()
+    {
+        var connected = Lines("events.jsonl").First(line => line["kind"]!.GetValue<string>() == "connected");
+        connected["snapshotBatchSize"] = null;
+
+        Assert.Null(EventSchema.Failure(connected));
+    }
+
+    [Theory]
+    [InlineData("heartbeatStopped")]
+    [InlineData("heartbeatResumed")]
+    public void Heartbeat_event_without_its_channels_is_rejected(string kind)
+    {
+        var heartbeat = Lines("events.jsonl").First(line => line["kind"]!.GetValue<string>() == kind);
+        heartbeat.AsObject().Remove("channels");
+
+        Assert.NotNull(EventSchema.Failure(heartbeat));
     }
 
     private static JsonNode[] Lines(string name) =>
