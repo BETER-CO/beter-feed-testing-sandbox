@@ -1,0 +1,14 @@
+{
+  "version": "1.0.0",
+  "description": "Test fixture: the trading heartbeat stops 1.5 s in and resumes at 5.5 s, with a trading update before, during and after the silence. The sportId of a script item is the script index of its entry.",
+  "class": "transport-faults",
+  "tags": ["fixture", "transport-faults"],
+  "terminal": "Finished",
+  "script": [
+    { "at": 0, "channel": "trading", "messageType": "trading", "value": [ { "id": "match-h", "sportId": 0, "markets": [], "timestamp": 1720799400000, "msgType": 1, "offset": 700 } ] },
+    { "at": 1500, "directive": "heartbeatStop", "channels": ["trading"] },
+    { "at": 3000, "channel": "trading", "messageType": "trading", "value": [ { "id": "match-h", "sportId": 2, "markets": [], "timestamp": 1720799403000, "msgType": 1, "offset": 701 } ] },
+    { "at": 5500, "directive": "heartbeatResume", "channels": ["trading"] },
+    { "at": 8000, "channel": "trading", "messageType": "trading", "value": [ { "id": "match-h", "sportId": 4, "markets": [], "timestamp": 1720799408000, "msgType": 1, "offset": 702 } ] }
+  ]
+}

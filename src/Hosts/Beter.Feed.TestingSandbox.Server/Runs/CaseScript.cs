@@ -21,11 +21,13 @@ internal sealed class CaseScript : IDisposable
     private CaseScript(
         JsonDocument document,
         IReadOnlyList<ScriptEntry> timeline,
+        IReadOnlyList<ScriptEntry> waiting,
         IReadOnlyList<InitialChannelState> initialState,
         IReadOnlyDictionary<(string matchId, string channel), long> bases)
     {
         _document = document;
         Timeline = timeline;
+        Waiting = waiting;
         InitialState = initialState;
         Bases = bases;
     }
@@ -35,6 +37,12 @@ internal sealed class CaseScript : IDisposable
     /// <c>at</c>. A directive that waits for an event in place of an offset is left out.
     /// </summary>
     public IReadOnlyList<ScriptEntry> Timeline { get; }
+
+    /// <summary>
+    /// Gets the directives that wait for a snapshot batch in place of an offset, in script
+    /// order.
+    /// </summary>
+    public IReadOnlyList<ScriptEntry> Waiting { get; }
 
     /// <summary>
     /// Gets the case's state at offset 0, <c>initialState</c>: per match, in file order, the
@@ -91,7 +99,8 @@ internal sealed class CaseScript : IDisposable
             }
 
             var entries = script.EnumerateArray().Select(EntryOf).ToArray();
-            var timeline = entries.Where(entry => entry is not null).Select(entry => entry!).OrderBy(entry => entry.At).ToArray();
+            var timeline = entries.Where(entry => entry.AfterBatch is null).OrderBy(entry => entry.At).ToArray();
+            var waiting = entries.Where(entry => entry.AfterBatch is not null).ToArray();
             var initialState = InitialStateOf(document.RootElement);
             var bases = BasesOf(entries);
             foreach (var state in initialState)
@@ -99,7 +108,7 @@ internal sealed class CaseScript : IDisposable
                 AddBases(bases, state.Channel, state.Items);
             }
 
-            return new CaseScript(document, timeline, initialState, bases);
+            return new CaseScript(document, timeline, waiting, initialState, bases);
         }
         catch
         {
@@ -111,7 +120,7 @@ internal sealed class CaseScript : IDisposable
     /// <inheritdoc />
     public void Dispose() => _document.Dispose();
 
-    private static ScriptEntry? EntryOf(JsonElement entry, int index)
+    private static ScriptEntry EntryOf(JsonElement entry, int index)
     {
         if (entry.ValueKind != JsonValueKind.Object)
         {
@@ -126,7 +135,7 @@ internal sealed class CaseScript : IDisposable
 
         if (entry.TryGetProperty("directive", out var directive))
         {
-            return hasAt ? new ScriptEntry(index, at.GetInt64(), null, null, directive.GetString() ?? string.Empty, default) : null;
+            return DirectiveOf(entry, index, directive, hasAt ? at.GetInt64() : null);
         }
 
         if (!hasAt
@@ -138,6 +147,52 @@ internal sealed class CaseScript : IDisposable
         }
 
         return new ScriptEntry(index, at.GetInt64(), channel.GetString(), messageType.GetString(), null, value);
+    }
+
+    /// <summary>
+    /// Reads a directive entry: one of the three directives, the channels it applies to, and
+    /// either <c>at</c> or <c>after</c>, the snapshot batch it waits for.
+    /// </summary>
+    private static ScriptEntry DirectiveOf(JsonElement entry, int index, JsonElement directive, long? at)
+    {
+        if (directive.ValueKind != JsonValueKind.String || !Directives.IsKnown(directive.GetString()))
+        {
+            throw Defect(index, "directive is not connectionDrop, heartbeatStop or heartbeatResume");
+        }
+
+        if (!entry.TryGetProperty("channels", out var named) || named.ValueKind != JsonValueKind.Array
+            || named.GetArrayLength() == 0
+            || named.EnumerateArray().Any(channel => channel.ValueKind != JsonValueKind.String || !Channels.Contains(channel.GetString())))
+        {
+            throw Defect(index, "a directive names at least one of the channels time_table, trading, scoreboard and incident");
+        }
+
+        var hasAfter = entry.TryGetProperty("after", out var after);
+        if (hasAfter == at.HasValue)
+        {
+            throw Defect(index, "a directive carries either at or after");
+        }
+
+        int? batch = null;
+        if (hasAfter)
+        {
+            if (after.ValueKind != JsonValueKind.Object
+                || !after.TryGetProperty("event", out var waited) || waited.ValueKind != JsonValueKind.String
+                || waited.GetString() != Directives.SnapshotServed
+                || !after.TryGetProperty("batch", out var number) || number.ValueKind != JsonValueKind.Number
+                || !number.TryGetInt32(out var value) || value < 1)
+            {
+                throw Defect(index, "after names the event snapshotServed and a batch from 1 up");
+            }
+
+            batch = value;
+        }
+
+        return new ScriptEntry(index, at ?? 0, null, null, directive.GetString(), default)
+        {
+            Channels = named.EnumerateArray().Select(channel => channel.GetString()!).Distinct(StringComparer.Ordinal).ToArray(),
+            AfterBatch = batch,
+        };
     }
 
     /// <summary>
@@ -190,12 +245,12 @@ internal sealed class CaseScript : IDisposable
         return [.. states];
     }
 
-    private static Dictionary<(string matchId, string channel), long> BasesOf(IEnumerable<ScriptEntry?> inScriptOrder)
+    private static Dictionary<(string matchId, string channel), long> BasesOf(IEnumerable<ScriptEntry> inScriptOrder)
     {
         var bases = new Dictionary<(string matchId, string channel), long>();
         foreach (var entry in inScriptOrder)
         {
-            if (entry is null || entry.IsDirective || entry.Value.ValueKind != JsonValueKind.Array
+            if (entry.IsDirective || entry.Value.ValueKind != JsonValueKind.Array
                 || entry.MessageType is not (ChannelNames.Timetable or ChannelNames.Trading or ChannelNames.Scoreboard or ChannelNames.Incident))
             {
                 continue;

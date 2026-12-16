@@ -76,6 +76,26 @@ public class PlaybackRewriterTests
         int[] order = [2, 3, 0];
         Assert.Equal(order, script.Timeline.Select(entry => entry.Index));
         Assert.True(script.Timeline[0].IsDirective);
+        Assert.Equal(new[] { "trading" }, script.Timeline[0].Channels);
+        var waiting = Assert.Single(script.Waiting);
+        Assert.Equal((1, "connectionDrop", 1), (waiting.Index, waiting.Directive, waiting.AfterBatch));
+        Assert.Equal(new[] { "trading" }, waiting.Channels);
+    }
+
+    [Theory]
+    [InlineData("""{ "at": 0, "directive": "reconnect", "channels": ["trading"] }""", "directive is not connectionDrop, heartbeatStop or heartbeatResume")]
+    [InlineData("""{ "at": 0, "directive": "heartbeatStop" }""", "a directive names at least one of the channels")]
+    [InlineData("""{ "at": 0, "directive": "heartbeatStop", "channels": [] }""", "a directive names at least one of the channels")]
+    [InlineData("""{ "at": 0, "directive": "heartbeatStop", "channels": ["odds"] }""", "a directive names at least one of the channels")]
+    [InlineData("""{ "directive": "connectionDrop", "channels": ["trading"] }""", "a directive carries either at or after")]
+    [InlineData("""{ "at": 0, "after": { "event": "snapshotServed", "batch": 1 }, "directive": "connectionDrop", "channels": ["trading"] }""", "a directive carries either at or after")]
+    [InlineData("""{ "after": { "event": "connected", "batch": 1 }, "directive": "connectionDrop", "channels": ["trading"] }""", "after names the event snapshotServed and a batch from 1 up")]
+    [InlineData("""{ "after": { "event": "snapshotServed", "batch": 0 }, "directive": "connectionDrop", "channels": ["trading"] }""", "after names the event snapshotServed and a batch from 1 up")]
+    public void Script_RefusesADirectiveItCannotFire_NamingTheScriptIndex(string entry, string cause)
+    {
+        var defect = Assert.Throws<InvalidDataException>(() => CaseScript.Parse(JsonDocument.Parse($"{{ \"script\": [ {entry} ] }}")));
+
+        Assert.StartsWith("script entry 0: " + cause, defect.Message, StringComparison.Ordinal);
     }
 
     [Fact]

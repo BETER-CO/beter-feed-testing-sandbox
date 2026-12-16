@@ -29,13 +29,16 @@ namespace Beter.Feed.TestingSandbox.Server.UnitTests.Publishers
         }
 
         private readonly Mock<IFeedHub<TestModel>> _hub;
+        private readonly Mock<IHubCallerClients<IFeedHub<TestModel>>> _hubClients;
         private readonly FeedMessagePublisher<TestHub, TestModel, IFeedHub<TestModel>> _publisher;
 
         public FeedMessagePublisherTests()
         {
             _hub = new Mock<IFeedHub<TestModel>>();
-            var hubClients = new Mock<IHubCallerClients<IFeedHub<TestModel>>>();
+            var hubClients = _hubClients = new Mock<IHubCallerClients<IFeedHub<TestModel>>>();
             hubClients.Setup(m => m.Group(GroupId))
+                .Returns(_hub.Object);
+            hubClients.Setup(m => m.GroupExcept(GroupId, It.IsAny<IReadOnlyList<string>>()))
                 .Returns(_hub.Object);
             hubClients.Setup(m => m.Client(ConnectionId))
                 .Returns(_hub.Object);
@@ -88,12 +91,13 @@ namespace Beter.Feed.TestingSandbox.Server.UnitTests.Publishers
         }
 
         [Fact]
-        public async Task SendGroupOnHeartbeatAsync_SendsHeartbeatToGroup()
+        public async Task SendGroupOnHeartbeatAsync_SendsHeartbeatToGroup_ExceptTheConnectionsNamed()
         {
             // Act
-            await _publisher.SendGroupOnHeartbeatAsync(GroupId, CancellationToken.None);
+            await _publisher.SendGroupOnHeartbeatAsync(GroupId, new[] { "silent" }, CancellationToken.None);
 
             // Assert
+            _hubClients.Verify(clients => clients.GroupExcept(GroupId, new[] { "silent" }), Times.Once);
             _hub.Verify(hub => hub.OnHeartbeat(
                 It.IsAny<long>(), CancellationToken.None), Times.Once);
         }

@@ -17,7 +17,8 @@ Query parameters:
 
 On connect the server sends the connection its snapshot: the state of the playing runs of its `ApiKey` on the hub's
 channel, as `OnUpdate` events with `msgType` `2`, then `OnUpdate` with an empty array, which ends the snapshot
-([Connect state](#connect-state)). It sends `OnHeartbeat` every 5 seconds. A connection whose `ApiKey` matches no
+([Connect state](#connect-state)). It sends `OnHeartbeat` every 5 seconds, unless a directive of a run of the
+connection's key has stopped it ([Fault directives](#fault-directives)). A connection whose `ApiKey` matches no
 playing run receives the empty array and the heartbeats and nothing else; the feed data of a case reaches the
 connections of a run's key ([Runs](#runs)).
 
@@ -112,8 +113,7 @@ the messages sent after it ([Connect state](#connect-state)).
 | `system_event`                                    | `OnSystemEvent` on the hub of the entry's `channel`             |
 | `subscriptions_removed`                           | `OnSubscriptionsRemove` with the `ids` of the entry's value, on the hub of its `channel` |
 
-Directive entries (`connectionDrop`, `heartbeatStop`, `heartbeatResume`) are not acted on yet: the run passes over
-them.
+A directive entry sends nothing; it produces a fault ([Fault directives](#fault-directives)).
 
 Each run rewrites the recorded content:
 
@@ -165,11 +165,48 @@ Where the public feed documentation leaves the behaviour open, the sandbox does 
 - A reconnect is a connect: the connection receives a snapshot. Nothing sent while it was away is sent again, an
   `OnSubscriptionsRemove` included.
 
+### Fault directives
+
+A script entry with `directive` in place of a message produces a fault the feed itself can produce, on the
+connections of the run's `ApiKey` on the hubs its `channels` name. Connections of another key are never touched, and
+no directive holds data back.
+
+| `directive`       | Effect                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------ |
+| `heartbeatStop`   | The named hubs send no `OnHeartbeat` to the connections of the key, from the hub's next 5 second tick. A connection of the key that opens during the silence receives none either, from the tick after it opened. |
+| `heartbeatResume` | Ends the silence the same run began on the named hubs. The next heartbeat arrives with the hub's next 5 second tick. |
+| `connectionDrop`  | The server closes the connections of the key on the named hubs that have their snapshot. The sandbox reconnects nothing. |
+
+- When it fires. A directive with `at` fires at `startedAt + at / acceleration`, in script order with the message
+  entries. A directive with `after: { "event": "snapshotServed", "batch": n }` waits for a snapshot instead: it fires
+  once per run, when the first connection on one of its channels has been sent batch `n` of its snapshot. The empty
+  array that ends a snapshot is no batch. A snapshot with fewer than `n` batches does not fire it, so whether it
+  fires depends on the `snapshotBatchSize` of the connections.
+- `connectionDrop` at `at` closes every connection of the key on the named hubs that has received its snapshot. With
+  `after` it closes the one connection whose batch it waited for, right after that batch: the connection receives
+  no further batch and no empty array.
+- How a connection is closed. The client receives the SignalR close message with `allowReconnect` set, the one a
+  feed host sends when it shuts down, and the connection ends. A client with automatic reconnect reconnects; a
+  client without one sees its connection closed with no error. The reconnect is a connect and receives a whole
+  snapshot ([Connect state](#connect-state)).
+- A heartbeat the hub is sending at the moment a `heartbeatStop` fires, or a connection opens during a silence,
+  can still arrive; the one after it does not.
+- A silence ends with its run. A run that completes, fails or is stopped with a `heartbeatStop` not yet resumed
+  ends that silence. Where two runs of one key have stopped the heartbeat of a hub, it resumes once each of them
+  has resumed it or ended.
+- The heartbeat interval is real time; `acceleration` moves only the moment a directive fires.
+- A directive that names no known directive or channel, or carries neither or both of `at` and `after`, ends the
+  run `failed` with the script index in `error`.
+
+Every directive that fires is listed in `summary.directives` of the manifest, in the order they fired:
+`scriptIndex`, `directive`, `channels` and `at`, the instant it fired. A directive that did not fire is not listed.
+
 ### Manifest
 
 The run operations return the run manifest of
-[`schemas/run-output/v1/run.schema.json`](../schemas/run-output/v1/run.schema.json). Its `summary` is the empty
-block, and the two stream operations answer `501`, until the run output is built.
+[`schemas/run-output/v1/run.schema.json`](../schemas/run-output/v1/run.schema.json). Its `summary` carries the
+directives fired so far ([Fault directives](#fault-directives)); its other figures are empty, and the two stream
+operations answer `501`, until the run output is built.
 
 ## Version
 

@@ -9,8 +9,9 @@ namespace Beter.Feed.TestingSandbox.Server.Runs;
 /// Plays the script of a run on its clock: entry i is due at <c>startedAt + at / acceleration</c>.
 /// The case's <c>initialState</c> goes out first, when the clock has started and the script
 /// is read. Every send happens under the gate of the run's key, and the run keeps the state
-/// its messages leave. Directive entries are passed over. A case that cannot be played ends
-/// the run <c>failed</c>; the playback itself never throws.
+/// its messages leave. A directive entry due at an offset fires then, under the same gate; a
+/// silence a run leaves open ends with the run. A case that cannot be played ends the run
+/// <c>failed</c>; the playback itself never throws.
 /// </summary>
 internal sealed partial class RunPlayer
 {
@@ -24,6 +25,7 @@ internal sealed partial class RunPlayer
     private readonly IPlaybackSender _sender;
     private readonly OffsetSequence _offsets;
     private readonly RunGates _gates;
+    private readonly RunFaults _faults;
     private readonly ILogger _logger;
 
     /// <summary>Initializes a new instance of the <see cref="RunPlayer"/> class.</summary>
@@ -31,13 +33,15 @@ internal sealed partial class RunPlayer
     /// <param name="sender">Sends the rewritten entries.</param>
     /// <param name="offsets">The offset counter of the container.</param>
     /// <param name="gates">The gates of the keys.</param>
+    /// <param name="faults">Fires the directives.</param>
     /// <param name="logger">The logger.</param>
-    public RunPlayer(TimeProvider time, IPlaybackSender sender, OffsetSequence offsets, RunGates gates, ILogger logger)
+    public RunPlayer(TimeProvider time, IPlaybackSender sender, OffsetSequence offsets, RunGates gates, RunFaults faults, ILogger logger)
     {
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _sender = sender ?? throw new ArgumentNullException(nameof(sender));
         _offsets = offsets ?? throw new ArgumentNullException(nameof(offsets));
         _gates = gates ?? throw new ArgumentNullException(nameof(gates));
+        _faults = faults ?? throw new ArgumentNullException(nameof(faults));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -80,6 +84,8 @@ internal sealed partial class RunPlayer
         }
         finally
         {
+            _faults.Ended(run);
+
             // The script holds the parsed case file; it is released once the run is over, or
             // once a read still under way when the run ended is done.
             // A read that fails after the run ended has its fault observed here.
@@ -180,14 +186,15 @@ internal sealed partial class RunPlayer
             await DelayUntilAsync(Later(startedAt, entry.At / run.Acceleration), token);
 
             token.ThrowIfCancellationRequested();
-            if (entry.IsDirective)
-            {
-                continue;
-            }
-
             await gate.WaitAsync(token);
             try
             {
+                if (entry.IsDirective)
+                {
+                    await _faults.FireAsync(run, entry);
+                    continue;
+                }
+
                 var message = feed.Rewriter.Rewrite(entry);
                 feed.State.Apply(message);
                 await _sender.SendAsync(run.ApiKey, message, token);

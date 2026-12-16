@@ -8,7 +8,7 @@ public interface IMessagePublisher
     HubKind Hub { get; }
     Task SendGroupRemoveSubscriptionsAsync(string defaultGroupName, string[] ids, CancellationToken cancellationToken);
     Task SystemGroupPublish(string groupId, IEnumerable<IGlobalMessageModel> models, CancellationToken cancellationToken);
-    Task SendGroupOnHeartbeatAsync(string defaultGroupName, CancellationToken cancellationToken);
+    Task SendGroupOnHeartbeatAsync(string defaultGroupName, IReadOnlyList<string> exceptConnectionIds, CancellationToken cancellationToken);
 }
 
 public interface IMessagePublisher<T> : IMessagePublisher
