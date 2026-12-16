@@ -28,9 +28,13 @@ internal sealed class FeedConsumer : IAsyncDisposable
     /// <summary>Gets the server send times, in Unix milliseconds, of the heartbeats of the trading hub.</summary>
     public IReadOnlyList<long> TradingHeartbeats => _heartbeats.ToArray();
 
-    /// <summary>Connects on the four hubs and waits for the empty snapshot of each.</summary>
-    public static async Task<FeedConsumer> ConnectAsync(SandboxHost host, Guid apiKey)
+    /// <summary>Connects on the four hubs and waits for the end of the snapshot of each.</summary>
+    /// <param name="host">The host.</param>
+    /// <param name="apiKey">The feed key of the four connections.</param>
+    /// <param name="snapshotBatchSize">The <c>snapshotBatchSize</c> of the four connections; null sets none.</param>
+    public static async Task<FeedConsumer> ConnectAsync(SandboxHost host, Guid apiKey, int? snapshotBatchSize = null)
     {
+        var batch = snapshotBatchSize is { } size ? $"&snapshotBatchSize={size}" : string.Empty;
         var consumer = new FeedConsumer();
         var snapshots = new List<Task>();
         foreach (var channel in Channels)
@@ -38,7 +42,7 @@ internal sealed class FeedConsumer : IAsyncDisposable
             var updates = consumer._updates.GetOrAdd(channel, _ => new ConcurrentQueue<JsonElement>());
             var events = consumer._systemEvents.GetOrAdd(channel, _ => new ConcurrentQueue<JsonElement>());
             var snapshot = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var connection = new HubConnectionBuilder().WithUrl(new Uri(host.Server.BaseAddress, $"/{channel}?ApiKey={apiKey}"), options =>
+            var connection = new HubConnectionBuilder().WithUrl(new Uri(host.Server.BaseAddress, $"/{channel}?ApiKey={apiKey}{batch}"), options =>
             {
                 options.HttpMessageHandlerFactory = _ => host.Server.CreateHandler();
                 options.Transports = HttpTransportType.LongPolling;
@@ -46,7 +50,10 @@ internal sealed class FeedConsumer : IAsyncDisposable
             connection.On<JsonElement>(HubMethods.OnUpdate, items =>
             {
                 updates.Enqueue(items);
-                snapshot.TrySetResult();
+                if (items.GetArrayLength() == 0)
+                {
+                    snapshot.TrySetResult();
+                }
             });
             connection.On<JsonElement>(HubMethods.OnSystemEvent, items => events.Enqueue(items));
             connection.On<long>(HubMethods.OnHeartbeat, sentAt =>
@@ -68,6 +75,29 @@ internal sealed class FeedConsumer : IAsyncDisposable
     /// <summary>The non-empty <c>OnUpdate</c> payloads of a hub, in arrival order.</summary>
     public IReadOnlyList<JsonElement> Updates(string channel) =>
         _updates[channel].Where(items => items.GetArrayLength() > 0).ToArray();
+
+    /// <summary>The <c>OnUpdate</c> payloads of the snapshot of a hub: those before the first empty one.</summary>
+    public IReadOnlyList<JsonElement> SnapshotBatches(string channel) =>
+        _updates[channel].TakeWhile(items => items.GetArrayLength() > 0).ToArray();
+
+    /// <summary>The items of the snapshot of a hub.</summary>
+    public IReadOnlyList<JsonElement> Snapshot(string channel) =>
+        SnapshotBatches(channel).SelectMany(items => items.EnumerateArray()).ToArray();
+
+    /// <summary>The non-empty <c>OnUpdate</c> payloads of a hub after its snapshot ended.</summary>
+    public IReadOnlyList<JsonElement> AfterSnapshot(string channel) =>
+        _updates[channel].SkipWhile(items => items.GetArrayLength() > 0).Where(items => items.GetArrayLength() > 0).ToArray();
+
+    /// <summary>Waits until a hub has delivered a number of non-empty updates after its snapshot.</summary>
+    public async Task WaitForAfterSnapshotAsync(string channel, int count, TimeSpan patience)
+    {
+        var watch = Stopwatch.StartNew();
+        while (AfterSnapshot(channel).Count < count)
+        {
+            Assert.True(watch.Elapsed < patience, $"{channel} delivered {AfterSnapshot(channel).Count} of {count} updates after its snapshot within {patience}.");
+            await Task.Delay(TimeSpan.FromMilliseconds(20));
+        }
+    }
 
     /// <summary>Every <c>OnUpdate</c> payload of a hub, the empty snapshot included.</summary>
     public IReadOnlyList<JsonElement> AllUpdates(string channel) => _updates[channel].ToArray();

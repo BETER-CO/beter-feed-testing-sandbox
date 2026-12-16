@@ -8,10 +8,10 @@ REST API described in [`openapi/sandbox.yaml`](openapi/sandbox.yaml). It is publ
 - **Sample consumer** (`src/Hosts/Beter.Feed.TestingSandbox.Consumer`): a simple Feed consumer that connects to the
 four hubs and logs every message it receives. It is a testing client for development, not for production usage.
 
-State of this branch: the server accepts hub connections, sends an empty snapshot and heartbeats, and answers the
+State of this branch: the server accepts hub connections, sends each its snapshot and heartbeats, and answers the
 version, health and API description operations. It loads the case files of [`cases/`](cases) and serves the case
 catalogue, and takes a custom case at runtime. A run plays a case to the hub connections that present the run's
-`ApiKey`. The run output is not built yet: the transcript and timeline operations answer `501`, and the run summary is
+`ApiKey`, and a connection receives the state of the run at the moment it connects as its snapshot. The run output is not built yet: the transcript and timeline operations answer `501`, and the run summary is
 empty. The former Generator host, Kafka, Kafka UI and the docker-compose files are removed.
 
 ## Documentation

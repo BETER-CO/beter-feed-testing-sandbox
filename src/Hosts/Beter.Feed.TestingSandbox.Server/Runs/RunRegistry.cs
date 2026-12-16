@@ -157,6 +157,27 @@ internal sealed class RunRegistry : IHostedService, IDisposable
         }
     }
 
+    /// <summary>
+    /// A hub connection presenting a key is about to receive its snapshot: every run of the
+    /// key that waits for a first connection starts its script clock.
+    /// </summary>
+    /// <param name="apiKey">The key.</param>
+    /// <returns>The runs of the key that play.</returns>
+    public IReadOnlyList<Run> StartWaiting(Guid apiKey)
+    {
+        lock (_gate)
+        {
+            var now = _time.GetUtcNow();
+            var runs = _runs.Where(run => run.ApiKey == apiKey).ToArray();
+            foreach (var run in runs.Where(run => run.Status == RunStatus.Waiting))
+            {
+                run.TryStart(now);
+            }
+
+            return runs.Where(run => run.Status == RunStatus.Playing).ToArray();
+        }
+    }
+
     /// <summary>A hub connection presenting a key is closed.</summary>
     /// <param name="apiKey">The key.</param>
     public void ConnectionLeft(Guid apiKey)

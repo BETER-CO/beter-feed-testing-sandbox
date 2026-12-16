@@ -22,7 +22,6 @@ namespace Beter.Feed.TestingSandbox.Server.UnitTests.SignalR.Hubs
 
         private readonly string _connectionId;
         private readonly Mock<IConnectionManager> _connectionManager;
-        private readonly Mock<IMessagePublisher<TestModel>> _publisher;
         private readonly BaseHub<TestModel, IFeedHub<TestModel>> _hub;
 
         public BaseHubTests()
@@ -30,8 +29,7 @@ namespace Beter.Feed.TestingSandbox.Server.UnitTests.SignalR.Hubs
             var logger = new NullLogger<BaseHub<TestModel, IFeedHub<TestModel>>>();
             _connectionId = Fixture.Create<string>();
             _connectionManager = new Mock<IConnectionManager>();
-            _publisher = new Mock<IMessagePublisher<TestModel>>();
-            _hub = new BaseHub<TestModel, IFeedHub<TestModel>>(_publisher.Object, _connectionManager.Object, logger);
+            _hub = new BaseHub<TestModel, IFeedHub<TestModel>>(_connectionManager.Object, logger);
 
             var groupManager = new Mock<IGroupManager>();
             groupManager.Setup(x => x.AddToGroupAsync("connectionId", GroupNames.DefaultGroupName, default))
@@ -52,7 +50,7 @@ namespace Beter.Feed.TestingSandbox.Server.UnitTests.SignalR.Hubs
         }
 
         [Fact]
-        public async Task OnConnectedAsync_SetsUpConnection_AddsToDefaultGroup_PublishesEmptyArray()
+        public async Task OnConnectedAsync_SetsUpConnection_AddsToDefaultGroup()
         {
             // Act
             await _hub.OnConnectedAsync();
@@ -60,7 +58,6 @@ namespace Beter.Feed.TestingSandbox.Server.UnitTests.SignalR.Hubs
             // Assert
             _connectionManager.Verify(m => m.Set(It.Is<FeedConnection>(x => x.Id == _connectionId)), Times.Once);
             _connectionManager.Verify(m => m.Remove(_connectionId), Times.Never);
-            _publisher.Verify(m => m.GroupPublishEmptyArray(GroupNames.DefaultGroupName, default), Times.Once);
         }
 
         [Fact]

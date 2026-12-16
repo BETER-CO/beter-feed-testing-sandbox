@@ -7,8 +7,10 @@ namespace Beter.Feed.TestingSandbox.Server.Runs;
 
 /// <summary>
 /// Plays the script of a run on its clock: entry i is due at <c>startedAt + at / acceleration</c>.
-/// Directive entries are passed over. A case that cannot be played ends the run
-/// <c>failed</c>; the playback itself never throws.
+/// The case's <c>initialState</c> goes out first, when the clock has started and the script
+/// is read. Every send happens under the gate of the run's key, and the run keeps the state
+/// its messages leave. Directive entries are passed over. A case that cannot be played ends
+/// the run <c>failed</c>; the playback itself never throws.
 /// </summary>
 internal sealed partial class RunPlayer
 {
@@ -21,18 +23,21 @@ internal sealed partial class RunPlayer
     private readonly TimeProvider _time;
     private readonly IPlaybackSender _sender;
     private readonly OffsetSequence _offsets;
+    private readonly RunGates _gates;
     private readonly ILogger _logger;
 
     /// <summary>Initializes a new instance of the <see cref="RunPlayer"/> class.</summary>
     /// <param name="time">The clock of the delays and timestamps.</param>
     /// <param name="sender">Sends the rewritten entries.</param>
     /// <param name="offsets">The offset counter of the container.</param>
+    /// <param name="gates">The gates of the keys.</param>
     /// <param name="logger">The logger.</param>
-    public RunPlayer(TimeProvider time, IPlaybackSender sender, OffsetSequence offsets, ILogger logger)
+    public RunPlayer(TimeProvider time, IPlaybackSender sender, OffsetSequence offsets, RunGates gates, ILogger logger)
     {
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _sender = sender ?? throw new ArgumentNullException(nameof(sender));
         _offsets = offsets ?? throw new ArgumentNullException(nameof(offsets));
+        _gates = gates ?? throw new ArgumentNullException(nameof(gates));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -50,6 +55,7 @@ internal sealed partial class RunPlayer
         ArgumentNullException.ThrowIfNull(load);
         var token = run.Stopping;
         var loading = Task.Run(() => load(token), CancellationToken.None);
+        run.AttachScript(loading);
         try
         {
             if (!await WaitForStartAsync(run, loading, token))
@@ -77,21 +83,7 @@ internal sealed partial class RunPlayer
             // The script holds the parsed case file; it is released once the run is over, or
             // once a read still under way when the run ended is done.
             // A read that fails after the run ended has its fault observed here.
-            _ = loading.ContinueWith(
-                static loaded =>
-                {
-                    if (loaded.IsCompletedSuccessfully)
-                    {
-                        loaded.Result.Dispose();
-                    }
-                    else
-                    {
-                        _ = loaded.Exception;
-                    }
-                },
-                CancellationToken.None,
-                TaskContinuationOptions.None,
-                TaskScheduler.Default);
+            _ = ReleaseAsync(run, loading);
         }
     }
 
@@ -103,6 +95,35 @@ internal sealed partial class RunPlayer
         milliseconds < (DateTimeOffset.MaxValue - instant).TotalMilliseconds
             ? instant + TimeSpan.FromMilliseconds(milliseconds)
             : DateTimeOffset.MaxValue;
+
+    /// <summary>
+    /// Disposes the script under the gate of the run's key: a connect that reads the
+    /// <c>initialState</c> of a run it found playing holds that gate while it does.
+    /// </summary>
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The fault of a read is the run's failure, reported there; here it is only observed.")]
+    private async Task ReleaseAsync(Run run, Task<CaseScript> loading)
+    {
+        CaseScript script;
+        try
+        {
+            script = await loading.ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            return;
+        }
+
+        var gate = _gates.Of(run.ApiKey);
+        await gate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
+        try
+        {
+            script.Dispose();
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
 
     private async Task<bool> WaitForStartAsync(Run run, Task<CaseScript> loading, CancellationToken token)
     {
@@ -142,7 +163,18 @@ internal sealed partial class RunPlayer
     private async Task PlayEntriesAsync(Run run, CaseScript script, CancellationToken token)
     {
         var startedAt = run.StartedAt ?? throw new InvalidOperationException("The script clock has not started.");
-        var rewriter = new PlaybackRewriter(startedAt, run.Acceleration, _offsets, script.Bases);
+        var gate = _gates.Of(run.ApiKey);
+        RunFeed feed;
+        await gate.WaitAsync(token);
+        try
+        {
+            feed = await RunFeed.OfAsync(run, script, _offsets, _sender, token);
+        }
+        finally
+        {
+            gate.Release();
+        }
+
         foreach (var entry in script.Timeline)
         {
             await DelayUntilAsync(Later(startedAt, entry.At / run.Acceleration), token);
@@ -153,15 +185,22 @@ internal sealed partial class RunPlayer
                 continue;
             }
 
+            await gate.WaitAsync(token);
             try
             {
-                await _sender.SendAsync(run.ApiKey, rewriter.Rewrite(entry), token);
+                var message = feed.Rewriter.Rewrite(entry);
+                feed.State.Apply(message);
+                await _sender.SendAsync(run.ApiKey, message, token);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 throw new InvalidDataException(
                     string.Create(CultureInfo.InvariantCulture, $"script entry {entry.Index}: {exception.Message}"),
                     exception);
+            }
+            finally
+            {
+                gate.Release();
             }
         }
     }

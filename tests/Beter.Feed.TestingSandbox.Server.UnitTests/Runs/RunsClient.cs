@@ -30,6 +30,10 @@ internal static class RunsClient
         return manifest;
     }
 
+    /// <summary>Stops a run, whatever its status.</summary>
+    public static async Task StopAsync(SandboxHost host, string runId) =>
+        await SendAsync(host, HttpMethod.Post, $"/api/runs/{runId}/stop", null);
+
     public static async Task<JsonElement> GetAsync(SandboxHost host, string runId)
     {
         var (status, manifest) = await SendAsync(host, HttpMethod.Get, $"/api/runs/{runId}", null);

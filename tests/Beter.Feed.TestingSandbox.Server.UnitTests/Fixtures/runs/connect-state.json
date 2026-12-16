@@ -1,0 +1,28 @@
+{
+  "version": "1.0.0",
+  "description": "Test fixture: a running match on the four channels as the initial state, then updates at 3 s and 9 s. The sportId of an initial item is 100 and up, of a script item the script index of its entry.",
+  "class": "connect-state",
+  "tags": ["fixture", "connect-state"],
+  "terminal": "Finished",
+  "start": "onConnect",
+  "initialState": {
+    "matches": [
+      {
+        "time_table": { "id": "match-s", "sportId": 100, "startDate": "2024-07-12T15:50:00Z", "status": 2, "timestamp": 1720799400000, "msgType": 1, "offset": 500, "name": { "en": "A vs B" } },
+        "trading": { "id": "match-s", "sportId": 101, "tradingStatus": 1, "lineType": 2, "markets": [ { "id": "market-1", "outcomes": [ { "id": "outcome-1", "price": 1.53, "prices": { "decimal": 1.53, "american": "-188" } } ] } ], "timestamp": 1720799400100, "msgType": 1, "offset": 501 },
+        "scoreboard": { "id": "match-s", "sportId": 102, "stage": 21, "timer": { "timeStamp": 1, "timerValue": 600000, "accelerationFactor": 1.0, "enabled": true, "direction": 1 }, "timestamp": 1720799400200, "msgType": 1, "offset": 502 },
+        "incident": [
+          { "id": "match-s", "sportId": 103, "index": 1, "type": "1029", "date": "2024-07-12T15:50:10.693Z", "params": [], "msgType": 1, "offset": 503 },
+          { "id": "match-s", "sportId": 104, "index": 2, "type": "1", "date": "2024-07-12T15:55:10.693Z", "params": [], "msgType": 1, "offset": 504 }
+        ]
+      }
+    ]
+  },
+  "script": [
+    { "at": 3000, "channel": "trading", "messageType": "trading", "value": [ { "id": "match-s", "sportId": 0, "tradingStatus": 1, "lineType": 2, "markets": [], "timestamp": 1720799403100, "msgType": 1, "offset": 510 } ] },
+    { "at": 3000, "channel": "scoreboard", "messageType": "scoreboard", "value": [ { "id": "match-s", "sportId": 1, "stage": 21, "timer": { "timeStamp": 1, "timerValue": 603000, "accelerationFactor": 1.0, "enabled": true, "direction": 1 }, "timestamp": 1720799403200, "msgType": 1, "offset": 511 } ] },
+    { "at": 9000, "channel": "trading", "messageType": "trading", "value": [ { "id": "match-s", "sportId": 2, "tradingStatus": 1, "lineType": 2, "markets": [], "timestamp": 1720799409100, "msgType": 1, "offset": 512 } ] },
+    { "at": 9000, "channel": "incident", "messageType": "incident", "value": [ { "id": "match-s", "sportId": 3, "index": 3, "type": "2", "date": "2024-07-12T16:00:10.693Z", "params": [], "msgType": 1, "offset": 513 } ] },
+    { "at": 9000, "channel": "time_table", "messageType": "time_table", "value": [ { "id": "match-s", "sportId": 4, "startDate": "2024-07-12T15:50:00Z", "status": 3, "timestamp": 1720799409000, "msgType": 1, "offset": 514, "name": { "en": "A vs B" } } ] }
+  ]
+}

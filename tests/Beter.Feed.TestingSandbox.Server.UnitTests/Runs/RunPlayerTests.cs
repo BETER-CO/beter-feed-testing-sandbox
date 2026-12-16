@@ -16,13 +16,14 @@ public sealed class RunPlayerTests : IDisposable
 
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 11, 12, 10, 0, 0, TimeSpan.Zero));
     private readonly RecordingSender _sender;
+    private readonly RunGates _gates = new();
     private readonly RunPlayer _player;
     private readonly List<Run> _runs = [];
 
     public RunPlayerTests()
     {
         _sender = new RecordingSender(_time);
-        _player = new RunPlayer(_time, _sender, new OffsetSequence(), NullLogger.Instance);
+        _player = new RunPlayer(_time, _sender, new OffsetSequence(), _gates, NullLogger.Instance);
     }
 
     public void Dispose()
@@ -240,6 +241,9 @@ public sealed class RunPlayerTests : IDisposable
             _sent.Enqueue((_time.GetUtcNow(), message));
             return Task.CompletedTask;
         }
+
+        public Task SendToConnectionAsync(string connectionId, PlaybackMessage message, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
 
         public async Task WaitForCountAsync(int count)
         {
