@@ -125,6 +125,20 @@ internal sealed class FeedConsumer : IAsyncDisposable
     /// <summary>How often the connection of a hub reconnected after the server closed it.</summary>
     public int Reconnects(string channel) => _reconnects.GetValueOrDefault(channel);
 
+    /// <summary>
+    /// Waits until the connection of a hub has reconnected a number of times. The client
+    /// reports a reconnect after it has dispatched the first messages of the new connection.
+    /// </summary>
+    public async Task WaitForReconnectsAsync(string channel, int count, TimeSpan patience)
+    {
+        var watch = Stopwatch.StartNew();
+        while (Reconnects(channel) < count)
+        {
+            Assert.True(watch.Elapsed < patience, $"{channel} reconnected {Reconnects(channel)} of {count} times within {patience}.");
+            await Task.Delay(TimeSpan.FromMilliseconds(20));
+        }
+    }
+
     /// <summary>Waits until the connection of a hub is in a state.</summary>
     public async Task WaitForStateAsync(string channel, HubConnectionState state, TimeSpan patience)
     {

@@ -6,7 +6,8 @@ namespace Beter.Feed.TestingSandbox.Server.UnitTests.Runs;
 /// Case <c>5</c> of the image's case set: the heartbeat of the four hubs stops at 228 120 ms
 /// of the script clock and resumes at 248 120 ms, where the script ends.
 /// </summary>
-public class CaseFiveHeartbeatTests : IClassFixture<ImageCaseSetHost>
+[Collection(ImageCaseSet.Name)]
+public class CaseFiveHeartbeatTests
 {
     private const double Acceleration = 10;
     private const long StopAt = 228_120;

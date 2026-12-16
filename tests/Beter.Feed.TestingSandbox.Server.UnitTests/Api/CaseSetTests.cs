@@ -10,7 +10,8 @@ namespace Beter.Feed.TestingSandbox.Server.UnitTests.Api;
 /// The case set of the repository, <c>cases/</c>, loaded as the image loads it. Loading
 /// validates every case file against the case schema.
 /// </summary>
-public class CaseSetTests : IClassFixture<ImageCaseSetHost>
+[Collection(ImageCaseSet.Name)]
+public class CaseSetTests
 {
     private static readonly JsonValidator CatalogueRow = ContractComponent.Validator("CatalogueRow");
     private static readonly JsonValidator CaseDetail = ContractComponent.Validator("CaseDetail");

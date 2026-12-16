@@ -162,6 +162,7 @@ public class RunPlaybackTests : IClassFixture<SandboxHost>
     {
         var caseId = await RunsClient.LoadCaseAsync(_host, "forty-seconds");
         var apiKey = Guid.NewGuid();
+        var connected = System.Diagnostics.Stopwatch.StartNew();
         await using var consumer = await FeedConsumer.ConnectAsync(_host, apiKey);
 
         var run = await RunsClient.StartAsync(_host, new { caseId, apiKey = apiKey.ToString(), acceleration = 20 });
@@ -171,8 +172,11 @@ public class RunPlaybackTests : IClassFixture<SandboxHost>
         var played = RunsClient.Instant(completed, "finishedAt") - RunsClient.Instant(completed, "startedAt");
         Assert.InRange(played, TimeSpan.FromMilliseconds(1950), TimeSpan.FromSeconds(10));
         await consumer.WaitForHeartbeatsAsync(2, RunsClient.Patience);
-        var heartbeats = consumer.TradingHeartbeats.Order().ToArray();
-        Assert.All(heartbeats.Zip(heartbeats.Skip(1), (earlier, later) => later - earlier), gap => Assert.True(gap >= 500, $"Heartbeats {gap} ms apart."));
+
+        // One heartbeat a second of real time since the connect, however late a tick is sent:
+        // scaled by the acceleration there would be twenty a second.
+        var heartbeats = consumer.TradingHeartbeats.Count;
+        Assert.True(heartbeats <= connected.Elapsed.TotalSeconds + 2, $"{heartbeats} heartbeats in {connected.Elapsed}.");
     }
 
     [Fact]

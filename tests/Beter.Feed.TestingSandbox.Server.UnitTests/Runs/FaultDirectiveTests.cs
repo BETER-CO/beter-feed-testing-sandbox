@@ -39,6 +39,7 @@ public class FaultDirectiveTests : IClassFixture<SandboxHost>
 
         // The connect returns once every hub has ended its snapshot: on trading, after the drop and the reconnect.
         await using var consumer = await FeedConsumer.ConnectAsync(_host, apiKey, snapshotBatchSize: 1, reconnects: true);
+        await consumer.WaitForReconnectsAsync(ChannelNames.Trading, 1, RunsClient.Patience);
         await using var byTwo = await FeedConsumer.ConnectAsync(_host, apiKey, snapshotBatchSize: 2);
         await using var byOne = await FeedConsumer.ConnectAsync(_host, apiKey, snapshotBatchSize: 1);
         var manifest = await RunsClient.GetAsync(_host, runId);
@@ -75,6 +76,7 @@ public class FaultDirectiveTests : IClassFixture<SandboxHost>
         var manifest = await RunsClient.WaitForStatusAsync(_host, runId, "completed", RunsClient.Patience);
         var (stop, resume) = (FiredAt(manifest, 0), FiredAt(manifest, 1));
         await WaitForHeartbeatAfterAsync(consumer, ChannelNames.Trading, resume);
+        await consumer.WaitForUpdatesAsync(ChannelNames.Trading, 3, RunsClient.Patience);
 
         // The timeline: both directives, at their offsets on the script clock.
         Assert.Null(RunManifest.Failure(manifest));
@@ -91,9 +93,10 @@ public class FaultDirectiveTests : IClassFixture<SandboxHost>
         Assert.All(
             new[] { ChannelNames.Timetable, ChannelNames.Scoreboard, ChannelNames.Incident },
             channel => Assert.True(Between(consumer.Heartbeats(channel), stop, resume) >= 2, $"{channel} beat {Between(consumer.Heartbeats(channel), stop, resume)} times during the silence of trading."));
+        // The entry at offset 0 is in the snapshot of trading or follows it, as the connect falls.
         Assert.Equal(
-            new[] { 2, 4 },
-            consumer.AfterSnapshot(ChannelNames.Trading).SelectMany(items => items.EnumerateArray()).Select(item => item.GetProperty("sportId").GetInt32()));
+            new[] { 0, 2, 4 },
+            consumer.Updates(ChannelNames.Trading).SelectMany(items => items.EnumerateArray()).Select(item => item.GetProperty("sportId").GetInt32()));
 
         // Another key beats on trading throughout.
         Assert.True(Between(other.Heartbeats(ChannelNames.Trading), stop, resume) >= 2);
