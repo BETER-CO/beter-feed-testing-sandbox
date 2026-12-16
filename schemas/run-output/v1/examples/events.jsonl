@@ -4,4 +4,6 @@
 {"seq": 40, "at": "2026-11-07T09:34:10.004Z", "kind": "directiveFired", "directive": "connectionDrop", "scriptIndex": 118, "channels": ["trading", "scoreboard"]}
 {"seq": 41, "at": "2026-11-07T09:34:10.006Z", "kind": "disconnected", "connectionId": "c-01", "by": "server"}
 {"seq": 42, "at": "2026-11-07T09:34:13.300Z", "kind": "connected", "connectionId": "c-02", "channel": "trading", "protocol": "messagepack", "snapshotBatchSize": 50, "offset": 117}
+{"seq": 60, "at": "2026-11-07T09:35:20.000Z", "kind": "heartbeatStopped", "channels": ["trading"], "scriptIndex": 140}
+{"seq": 61, "at": "2026-11-07T09:35:50.000Z", "kind": "heartbeatResumed", "channels": ["trading"], "scriptIndex": 151}
 {"seq": 97, "at": "2026-11-07T09:38:41.022Z", "kind": "runCompleted"}

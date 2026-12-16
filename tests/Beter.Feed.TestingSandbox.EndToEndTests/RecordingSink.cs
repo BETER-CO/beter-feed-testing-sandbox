@@ -2,17 +2,23 @@ using System.Collections;
 using System.Collections.Concurrent;
 using Beter.Feed.TestingSandbox.Common.Constants;
 using Beter.Feed.TestingSandbox.Consumer.Sinks;
+using Beter.Feed.TestingSandbox.Models.TradingInfos;
 
 namespace Beter.Feed.TestingSandbox.EndToEndTests;
 
 /// <summary>
-/// Keeps the first message the sample consumer received per hub and hub method, and the item
-/// count of every non-empty <c>OnUpdate</c> per hub.
+/// Keeps the first message the sample consumer received per hub and hub method, the item
+/// count of every non-empty <c>OnUpdate</c> per hub, and per match the trading message of the
+/// highest offset.
 /// </summary>
 public sealed class RecordingSink : IFeedMessageSink
 {
     private readonly ConcurrentDictionary<(string Channel, string Method), TaskCompletionSource<object>> _first = new();
     private readonly ConcurrentDictionary<string, ConcurrentQueue<int>> _updates = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, TradingInfoModel> _lastTrading = new(StringComparer.Ordinal);
+
+    /// <summary>Gets the trading message of the highest offset the consumer received, per match.</summary>
+    public IReadOnlyDictionary<string, TradingInfoModel> LastTrading => _lastTrading;
 
     /// <summary>Counts the items of a collection payload.</summary>
     /// <param name="payload">The payload.</param>
@@ -25,6 +31,14 @@ public sealed class RecordingSink : IFeedMessageSink
         if (method == HubMethods.OnUpdate && CountOf(payload) is var count and > 0)
         {
             _updates.GetOrAdd(channel, _ => new ConcurrentQueue<int>()).Enqueue(count);
+        }
+
+        if (method == HubMethods.OnUpdate && channel == ChannelNames.Trading)
+        {
+            foreach (var item in ((IEnumerable)payload).OfType<TradingInfoModel>())
+            {
+                _lastTrading.AddOrUpdate(item.Id, item, (_, kept) => item.Offset >= kept.Offset ? item : kept);
+            }
         }
 
         return Task.CompletedTask;

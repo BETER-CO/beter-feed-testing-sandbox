@@ -33,6 +33,10 @@ RUN set -eu; \
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 COPY --from=build /app/publish .
+
+# The runs write their output under /output; a client mounts a directory there to keep it.
+ENV Output__Directory=/output
+RUN mkdir /output && chown "$APP_UID" /output
 EXPOSE 51858
 USER $APP_UID
 ENTRYPOINT ["dotnet", "Beter.Feed.TestingSandbox.Server.dll"]

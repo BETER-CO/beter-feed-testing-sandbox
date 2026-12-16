@@ -11,6 +11,7 @@ using Beter.Feed.TestingSandbox.Server.Runs;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 namespace Beter.Feed.TestingSandbox.Server.Api;
 
@@ -32,6 +33,11 @@ public static class SandboxApi
 
     private const string Json = "application/json";
     private const string JsonLines = "application/x-ndjson";
+
+    private static readonly Action<ILogger, string, string, Exception?> OutputLeft = LoggerMessage.Define<string, string>(
+        LogLevel.Warning,
+        new EventId(1, nameof(OutputLeft)),
+        "Run {RunId} is removed; part of its output directory is left: {Fault}");
 
     /// <summary>Registers what the operations need.</summary>
     /// <param name="services">The service collection.</param>
@@ -64,10 +70,20 @@ public static class SandboxApi
             provider.GetRequiredService<RunGates>(),
             provider.GetRequiredService<RunFaults>(),
             provider.GetRequiredService<ILoggerFactory>().CreateLogger<RunPlayer>()));
-        services.AddSingleton(provider => new RunRegistry(
-            provider.GetRequiredService<TimeProvider>(),
-            provider.GetRequiredService<RunPlayer>(),
-            provider.GetRequiredService<SandboxVersion>().Value));
+        services.AddOptions<RunOutputOptions>().BindConfiguration(RunOutputOptions.SectionName);
+        services.AddSingleton(provider =>
+        {
+            var directory = Path.Combine(provider.GetRequiredService<IOptions<RunOutputOptions>>().Value.Directory, RunOutputOptions.RunsFolder);
+            var payload = provider.GetRequiredService<IOptions<JsonHubProtocolOptions>>().Value.PayloadSerializerOptions;
+            var lifetime = provider.GetRequiredService<IHostApplicationLifetime>();
+            return new RunRegistry(
+                provider.GetRequiredService<TimeProvider>(),
+                provider.GetRequiredService<RunPlayer>(),
+                provider.GetRequiredService<SandboxVersion>().Value,
+                runId => new RunOutput(Path.Combine(directory, runId), payload),
+                () => lifetime.ApplicationStopping.IsCancellationRequested,
+                runId => Directory.Exists(Path.Combine(directory, runId)));
+        });
         services.AddHostedService(provider => provider.GetRequiredService<RunRegistry>());
         services.AddSingleton(provider => new SnapshotServer(
             provider.GetRequiredService<TimeProvider>(),
@@ -77,7 +93,8 @@ public static class SandboxApi
             provider.GetRequiredService<OffsetSequence>(),
             provider.GetRequiredService<RunFaults>()));
         services.AddOptions<HubOptions>()
-            .Configure<RunRegistry, SnapshotServer, RunFaults>((options, runs, snapshots, faults) => options.AddFilter(new RunBindingFilter(runs, snapshots, faults)));
+            .Configure<RunRegistry, SnapshotServer, RunFaults, HubConnections>((options, runs, snapshots, faults, connections) =>
+                options.AddFilter(new RunBindingFilter(runs, snapshots, faults, connections.ProtocolOf)));
         return services;
     }
 
@@ -312,12 +329,12 @@ public static class SandboxApi
             .Produces<JsonElement>(StatusCodes.Status404NotFound, Json)
             .Produces<JsonElement>(StatusCodes.Status409Conflict, Json);
 
-        api.MapGet("/runs/{runId}/messages", (string runId) => NotImplemented())
+        api.MapGet("/runs/{runId}/messages", (string runId, RunRegistry runs) => GetRunLines(runId, RunOutput.MessagesFile, runs))
             .WithName("getRunMessages")
             .Produces<JsonElement>(StatusCodes.Status200OK, JsonLines)
             .Produces<JsonElement>(StatusCodes.Status404NotFound, Json);
 
-        api.MapGet("/runs/{runId}/events", (string runId) => NotImplemented())
+        api.MapGet("/runs/{runId}/events", (string runId, RunRegistry runs) => GetRunLines(runId, RunOutput.EventsFile, runs))
             .WithName("getRunEvents")
             .Produces<JsonElement>(StatusCodes.Status200OK, JsonLines)
             .Produces<JsonElement>(StatusCodes.Status404NotFound, Json);
@@ -384,7 +401,7 @@ public static class SandboxApi
             acceleration,
             posted.Start ?? entry.Summary.Start ?? RunStart.OnConnect,
             TimeSpan.FromSeconds(posted.WaitTimeoutSeconds));
-        return Results.Json(run.ToManifest(), statusCode: StatusCodes.Status201Created);
+        return Manifest(run, StatusCodes.Status201Created);
     }
 
     private static IResult ListRuns([FromQuery] string? status, RunRegistry runs)
@@ -399,32 +416,95 @@ public static class SandboxApi
         return Results.Json(new JsonArray(runs.List(status).Select(run => (JsonNode?)run.ToManifest()).ToArray()));
     }
 
+    /// <summary>The manifest, in the bytes <c>run.json</c> holds once the run is terminal.</summary>
     private static IResult GetRun(string runId, RunRegistry runs) =>
-        runs.Find(runId) is { } run ? Results.Json(run.ToManifest()) : UnknownRun(runId);
+        runs.Find(runId) is { } run ? Manifest(run) : UnknownRun(runId);
+
+    /// <summary>
+    /// A line file of the run's output as JSON Lines: on a live run the lines written so far,
+    /// then the stream ends.
+    /// </summary>
+    private static IResult GetRunLines(string runId, string file, RunRegistry runs)
+    {
+        if (runs.Find(runId) is not { } run)
+        {
+            return UnknownRun(runId);
+        }
+
+        var opened = run.Output.OpenLines(file);
+        if (opened is null)
+        {
+            // Removed between the lookup and the read: the run is as unknown as after it.
+            return run.Output.IsDeleted ? UnknownRun(runId) : Results.Bytes(Array.Empty<byte>(), JsonLines);
+        }
+
+        var (lines, length) = opened.Value;
+
+        return Results.Stream(
+            async body =>
+            {
+                await using (lines)
+                {
+                    await CopyAsync(lines, body, length);
+                }
+            },
+            JsonLines);
+    }
+
+    private static async Task CopyAsync(Stream source, Stream destination, long length)
+    {
+        var buffer = ArrayPool<byte>.Shared.Rent(64 * 1024);
+        try
+        {
+            while (length > 0)
+            {
+                var read = await source.ReadAsync(buffer.AsMemory(0, (int)Math.Min(buffer.Length, length)));
+                if (read == 0)
+                {
+                    return;
+                }
+
+                await destination.WriteAsync(buffer.AsMemory(0, read));
+                length -= read;
+            }
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+        }
+    }
+
+    private static IResult Manifest(Run run, int statusCode = StatusCodes.Status200OK) =>
+        Results.Text(RunOutput.ManifestBytes(run.ToManifest()), Json, statusCode);
 
     private static IResult StopRun(string runId, RunRegistry runs) => runs.Stop(runId, out var run) switch
     {
-        RunOutcome.Done => Results.Json(run!.ToManifest()),
+        RunOutcome.Done => Manifest(run!),
         RunOutcome.Conflict => Results.Json(
             new ErrorResponse("run_finished", $"Run {runId} is {run!.Status} already."),
             statusCode: StatusCodes.Status409Conflict),
         _ => UnknownRun(runId),
     };
 
-    private static IResult DeleteRun(string runId, RunRegistry runs) => runs.Delete(runId) switch
+    private static IResult DeleteRun(string runId, RunRegistry runs, ILoggerFactory loggers)
     {
-        RunOutcome.Done => Results.NoContent(),
-        RunOutcome.Conflict => Results.Json(
-            new ErrorResponse("run_live", $"Run {runId} is waiting or playing; stop it first."),
-            statusCode: StatusCodes.Status409Conflict),
-        _ => UnknownRun(runId),
-    };
+        var outcome = runs.Delete(runId, out var left);
+        if (left is not null)
+        {
+            OutputLeft(loggers.CreateLogger(typeof(SandboxApi)), runId, left, null);
+        }
+
+        return outcome switch
+        {
+            RunOutcome.Done => Results.NoContent(),
+            RunOutcome.Conflict => Results.Json(
+                new ErrorResponse("run_live", $"Run {runId} is waiting or playing; stop it first."),
+                statusCode: StatusCodes.Status409Conflict),
+            _ => UnknownRun(runId),
+        };
+    }
 
     private static IResult UnknownRun(string runId) => Results.Json(
         new ErrorResponse("not_found", $"No run has the id {runId}."),
         statusCode: StatusCodes.Status404NotFound);
-
-    private static IResult NotImplemented() => Results.Json(
-        new ErrorResponse("not_implemented", "This version of the sandbox does not implement the operation yet."),
-        statusCode: StatusCodes.Status501NotImplemented);
 }

@@ -15,7 +15,7 @@ namespace Beter.Feed.TestingSandbox.Server.Runs;
 internal sealed class RunFaults : IHeartbeatSilence
 {
     private readonly object _gate = new();
-    private readonly Dictionary<string, Connection> _connections = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, RunConnection> _connections = new(StringComparer.Ordinal);
     private readonly Dictionary<(Guid apiKey, string channel), HashSet<string>> _silences = [];
     private readonly TimeProvider _time;
     private readonly Func<string, Task> _drop;
@@ -33,11 +33,35 @@ internal sealed class RunFaults : IHeartbeatSilence
     /// <param name="connectionId">The connection.</param>
     /// <param name="apiKey">The connection's key.</param>
     /// <param name="channel">The connection's channel.</param>
-    public void Opened(string connectionId, Guid apiKey, string channel)
+    /// <param name="protocol">The hub protocol of the connection.</param>
+    /// <param name="snapshotBatchSize">The snapshot batch size the connection named; 0 for none.</param>
+    public void Opened(string connectionId, Guid apiKey, string channel, string protocol = "json", int snapshotBatchSize = 0)
     {
         lock (_gate)
         {
-            _connections[connectionId] = new Connection(apiKey, channel);
+            _connections[connectionId] = new RunConnection(connectionId, apiKey, channel, protocol, snapshotBatchSize > 0 ? snapshotBatchSize : null);
+        }
+    }
+
+    /// <summary>Finds an open connection.</summary>
+    /// <param name="connectionId">The connection.</param>
+    /// <returns>The connection, or null for one that is not open or presents no key.</returns>
+    public RunConnection? Find(string connectionId)
+    {
+        lock (_gate)
+        {
+            return _connections.GetValueOrDefault(connectionId);
+        }
+    }
+
+    /// <summary>The connections of a key that have their snapshot and receive its messages.</summary>
+    /// <param name="apiKey">The key.</param>
+    /// <returns>The connections, on every channel.</returns>
+    public IReadOnlyList<RunConnection> BoundOf(Guid apiKey)
+    {
+        lock (_gate)
+        {
+            return _connections.Values.Where(connection => connection.Bound && connection.ApiKey == apiKey).ToArray();
         }
     }
 
@@ -59,11 +83,18 @@ internal sealed class RunFaults : IHeartbeatSilence
 
     /// <summary>A hub connection is closed.</summary>
     /// <param name="connectionId">The connection.</param>
-    public void Closed(string connectionId)
+    /// <returns>The connection as it was when it closed, or null for one that was not open.</returns>
+    public RunConnection? Closed(string connectionId)
     {
         lock (_gate)
         {
-            _connections.Remove(connectionId);
+            if (!_connections.Remove(connectionId, out var connection))
+            {
+                return null;
+            }
+
+            connection.Close();
+            return connection;
         }
     }
 
@@ -103,6 +134,14 @@ internal sealed class RunFaults : IHeartbeatSilence
                             .Where(connection => connection.Value.Bound && connection.Value.ApiKey == run.ApiKey && directive.Channels.Contains(connection.Value.Channel))
                             .Select(connection => connection.Key)
                             .ToArray();
+                    foreach (var id in dropped)
+                    {
+                        if (_connections.TryGetValue(id, out var closing))
+                        {
+                            closing.Dropped = true;
+                        }
+                    }
+
                     break;
                 case Directives.HeartbeatStop:
                     foreach (var channel in directive.Channels)
@@ -174,20 +213,5 @@ internal sealed class RunFaults : IHeartbeatSilence
         {
             _silences.Remove(silence);
         }
-    }
-
-    private sealed class Connection
-    {
-        public Connection(Guid apiKey, string channel)
-        {
-            ApiKey = apiKey;
-            Channel = channel;
-        }
-
-        public Guid ApiKey { get; }
-
-        public string Channel { get; }
-
-        public bool Bound { get; set; }
     }
 }

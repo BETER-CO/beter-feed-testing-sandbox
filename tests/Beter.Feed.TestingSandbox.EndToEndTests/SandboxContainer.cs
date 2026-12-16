@@ -4,8 +4,9 @@ namespace Beter.Feed.TestingSandbox.EndToEndTests;
 
 /// <summary>
 /// One container of the image under test, started the way the quickstart starts it:
-/// <c>docker run -p &lt;port&gt;:51858 &lt;image&gt;</c>. The image is named by the
-/// <c>SANDBOX_IMAGE</c> environment variable.
+/// <c>docker run -p &lt;port&gt;:51858 -v &lt;directory&gt;:/output &lt;image&gt;</c>. The image is
+/// named by the <c>SANDBOX_IMAGE</c> environment variable. The directory mounted at
+/// <c>/output</c> is a temporary one, removed with the container.
 /// </summary>
 public sealed class SandboxContainer : IAsyncLifetime
 {
@@ -13,6 +14,7 @@ public sealed class SandboxContainer : IAsyncLifetime
     public const string VersionVariable = "SANDBOX_VERSION";
 
     private const int ContainerPort = 51858;
+    private const string ContainerOutput = "/output";
     private static readonly TimeSpan StartPatience = TimeSpan.FromSeconds(90);
 
     private string? _containerId;
@@ -21,6 +23,9 @@ public sealed class SandboxContainer : IAsyncLifetime
     public static string? ExpectedVersion => Environment.GetEnvironmentVariable(VersionVariable) is { Length: > 0 } version
         ? version
         : null;
+
+    /// <summary>Gets the directory of the host mounted at <c>/output</c>: a run writes to <c>runs/&lt;runId&gt;/</c> under it.</summary>
+    public string OutputDirectory { get; } = Path.Combine(Path.GetTempPath(), "sandbox-output-" + Guid.NewGuid().ToString("N"));
 
     public Uri BaseAddress { get; private set; } = null!;
 
@@ -35,7 +40,16 @@ public sealed class SandboxContainer : IAsyncLifetime
                 $"Set {ImageVariable} to the image to test, for example {ImageVariable}=beter-feed-testing-sandbox:local.");
         }
 
-        _containerId = (await Docker("run", "--detach", "--publish", $"127.0.0.1::{ContainerPort}", image)).Trim();
+        Directory.CreateDirectory(OutputDirectory);
+        List<string> run = ["run", "--detach", "--publish", $"127.0.0.1::{ContainerPort}", "--volume", $"{OutputDirectory}:{ContainerOutput}"];
+        if (!OperatingSystem.IsWindows())
+        {
+            // A directory of the host keeps its owner inside the container: the sandbox writes to it as that owner.
+            run.AddRange(["--user", $"{(await Run("id", "-u")).Trim()}:{(await Run("id", "-g")).Trim()}"]);
+        }
+
+        run.Add(image);
+        _containerId = (await Docker([.. run])).Trim();
         var binding = (await Docker("port", _containerId, $"{ContainerPort}/tcp"))
             .Split(Environment.NewLine.ToCharArray(), StringSplitOptions.RemoveEmptyEntries)[0]
             .Trim();
@@ -52,11 +66,18 @@ public sealed class SandboxContainer : IAsyncLifetime
         {
             await Docker("rm", "--force", _containerId);
         }
+
+        if (Directory.Exists(OutputDirectory))
+        {
+            Directory.Delete(OutputDirectory, recursive: true);
+        }
     }
 
-    private static async Task<string> Docker(params string[] arguments)
+    private static Task<string> Docker(params string[] arguments) => Run("docker", arguments);
+
+    private static async Task<string> Run(string program, params string[] arguments)
     {
-        var start = new ProcessStartInfo("docker")
+        var start = new ProcessStartInfo(program)
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -67,14 +88,14 @@ public sealed class SandboxContainer : IAsyncLifetime
             start.ArgumentList.Add(argument);
         }
 
-        using var process = Process.Start(start) ?? throw new InvalidOperationException("docker did not start.");
+        using var process = Process.Start(start) ?? throw new InvalidOperationException($"{program} did not start.");
         var output = process.StandardOutput.ReadToEndAsync();
         var error = process.StandardError.ReadToEndAsync();
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
         await process.WaitForExitAsync(timeout.Token);
         if (process.ExitCode != 0)
         {
-            throw new InvalidOperationException($"docker {string.Join(' ', arguments)} exited {process.ExitCode}: {await error}");
+            throw new InvalidOperationException($"{program} {string.Join(' ', arguments)} exited {process.ExitCode}: {await error}");
         }
 
         return await output;

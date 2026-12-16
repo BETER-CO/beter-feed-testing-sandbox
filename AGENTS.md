@@ -26,8 +26,9 @@ without contacting BETER. It is public. A client reads this repository, pulls th
 - The feed half of the contract, the hubs `/time_table`, `/trading`, `/scoreboard` and
   `/incident`, is the public feed contract. The sandbox plays it unchanged and never
   extends it.
-- The REST half is `openapi/sandbox.yaml`. The host maps every operation of that file; an
-  operation that is not built yet answers `501`.
+- The REST half is `openapi/sandbox.yaml`. The host maps every operation of that file.
+- A run writes its output under `Output:Directory`, `/output` in the image
+  (`Runs/RunOutput.cs`). The output never holds a client's address, header or user agent.
 - The container serves the description at `/openapi.json` as one document with the schemas
   inlined (`Description/OpenApiDocumentBundler.cs`). The files in the repository keep their
   relative references.

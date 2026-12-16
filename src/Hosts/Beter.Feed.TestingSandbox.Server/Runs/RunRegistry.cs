@@ -21,17 +21,35 @@ internal sealed class RunRegistry : IHostedService, IDisposable
     private readonly TimeProvider _time;
     private readonly RunPlayer _player;
     private readonly string _sandboxVersion;
+    private readonly Func<string, RunOutput> _output;
+    private readonly Func<bool> _hostStopping;
+    private readonly Func<string, bool> _outputTaken;
     private bool _shuttingDown;
 
     /// <summary>Initializes a new instance of the <see cref="RunRegistry"/> class.</summary>
     /// <param name="time">The clock of the timestamps.</param>
     /// <param name="player">Plays the runs.</param>
     /// <param name="sandboxVersion">The sandbox version the manifests name.</param>
-    public RunRegistry(TimeProvider time, RunPlayer player, string sandboxVersion)
+    /// <param name="output">Opens the output of a run, named by its id; null for outputs that write no file.</param>
+    /// <param name="hostStopping">Tells whether the host is shutting down; null for a host that never does.</param>
+    /// <param name="outputTaken">
+    /// Tells whether an output directory of an earlier container already has a run id, so the
+    /// id is not issued again; null for outputs that never outlive the registry.
+    /// </param>
+    public RunRegistry(
+        TimeProvider time,
+        RunPlayer player,
+        string sandboxVersion,
+        Func<string, RunOutput>? output = null,
+        Func<bool>? hostStopping = null,
+        Func<string, bool>? outputTaken = null)
     {
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _player = player ?? throw new ArgumentNullException(nameof(player));
         _sandboxVersion = sandboxVersion;
+        _output = output ?? (static _ => new RunOutput(null));
+        _hostStopping = hostStopping ?? (static () => false);
+        _outputTaken = outputTaken ?? (static _ => false);
     }
 
     /// <summary>Gets the number of keys with at least one open hub connection.</summary>
@@ -59,12 +77,21 @@ internal sealed class RunRegistry : IHostedService, IDisposable
         lock (_gate)
         {
             var now = _time.GetUtcNow();
-            run = new Run(NewRunId(now), apiKey, playedCase, acceleration, start, waitTimeout, _sandboxVersion, now);
+            var runId = NewRunId(now);
+            run = new Run(runId, apiKey, playedCase, acceleration, start, waitTimeout, _sandboxVersion, now, _output(runId));
             _runs.Add(run);
+            run.WriteManifest();
             if (_shuttingDown)
             {
                 // The host is stopping: the run is created stopped and never plays.
                 run.TryStop(now);
+                return run;
+            }
+
+            if (run.Output.Fault is { } fault)
+            {
+                // No directory to write to: the run fails before it plays anything.
+                run.TryFail(now, RunPlayer.OutputNotWritten(fault));
                 return run;
             }
 
@@ -116,11 +143,22 @@ internal sealed class RunRegistry : IHostedService, IDisposable
         return run.TryStop(_time.GetUtcNow()) ? RunOutcome.Done : RunOutcome.Conflict;
     }
 
-    /// <summary>Removes a run in a terminal status; its id then answers as unknown.</summary>
+    /// <summary>Removes a run in a terminal status with its output directory; its id then answers as unknown.</summary>
     /// <param name="runId">The run id.</param>
     /// <returns><see cref="RunOutcome.Conflict"/> for a live run.</returns>
-    public RunOutcome Delete(string runId)
+    public RunOutcome Delete(string runId) => Delete(runId, out _);
+
+    /// <summary>Removes a run in a terminal status with its output directory; its id then answers as unknown.</summary>
+    /// <param name="runId">The run id.</param>
+    /// <param name="left">
+    /// What the file system answered when part of the directory could not be removed, for
+    /// example a file another process holds open; null when the directory is gone. The run is
+    /// removed either way.
+    /// </param>
+    /// <returns><see cref="RunOutcome.Conflict"/> for a live run.</returns>
+    public RunOutcome Delete(string runId, out string? left)
     {
+        left = null;
         Run? run;
         lock (_gate)
         {
@@ -138,8 +176,48 @@ internal sealed class RunRegistry : IHostedService, IDisposable
             _runs.Remove(run);
         }
 
-        run.Dispose();
+        try
+        {
+            left = run.Output.Delete();
+        }
+        finally
+        {
+            run.Dispose();
+        }
+
         return RunOutcome.Done;
+    }
+
+    /// <summary>
+    /// A hub connection presenting a key is closed: the timeline of every live run that names
+    /// it takes <c>disconnected</c>, by the <c>server</c> for a connection a directive
+    /// dropped, by the <c>shutdown</c> while the host stops, otherwise by the <c>client</c>.
+    /// </summary>
+    /// <param name="connection">The connection as it was when it closed.</param>
+    public void ConnectionClosed(RunConnection connection)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+        Run[] runs;
+        lock (_gate)
+        {
+            runs = _runs.Where(run => run.ApiKey == connection.ApiKey).ToArray();
+        }
+
+        var by = "client";
+        if (connection.Dropped)
+        {
+            by = "server";
+        }
+        else if (_hostStopping())
+        {
+            by = "shutdown";
+        }
+
+        var now = _time.GetUtcNow();
+        foreach (var run in runs)
+        {
+            run.Output.Disconnected(connection.ConnectionId, by, now);
+        }
     }
 
     /// <summary>A hub connection presenting a key is open: the waiting <c>onConnect</c> runs under it start.</summary>
@@ -278,7 +356,7 @@ internal sealed class RunRegistry : IHostedService, IDisposable
                 CultureInfo.InvariantCulture,
                 $"r-{now.UtcDateTime:yyyyMMdd}-{now.UtcDateTime:HHmm}-{RandomNumberGenerator.GetInt32(0x10000):x4}");
         }
-        while (!_issued.Add(runId));
+        while (_outputTaken(runId) || !_issued.Add(runId));
 
         return runId;
     }

@@ -29,27 +29,29 @@ internal sealed class RunFeedState
     private readonly Dictionary<string, TradingInfoModel> _trading = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ScoreBoardModel> _scoreboard = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<IncidentModel>> _incidents = new(StringComparer.Ordinal);
+    private readonly Dictionary<IFeedMessage, int?> _indexes = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>Takes one sent message into the state.</summary>
     /// <param name="message">The message, rewritten, as the hub sends it.</param>
-    public void Apply(PlaybackMessage message)
+    /// <param name="scriptIndex">The script entry the message came from; null for the case's initial state.</param>
+    public void Apply(PlaybackMessage message, int? scriptIndex = null)
     {
         ArgumentNullException.ThrowIfNull(message);
         switch (message.Payload)
         {
             case TimeTableItemModel[] items:
-                Keep(_timeTable, items);
+                Keep(_timeTable, items, scriptIndex);
                 break;
             case TradingInfoModel[] items:
-                Keep(_trading, items);
+                Keep(_trading, items, scriptIndex);
                 break;
             case ScoreBoardModel[] items:
-                Keep(_scoreboard, items);
+                Keep(_scoreboard, items, scriptIndex);
                 break;
             case IncidentModel[] items:
                 foreach (var item in items.Where(item => item?.Id is not null))
                 {
-                    Keep(item);
+                    Keep(item, scriptIndex);
                 }
 
                 break;
@@ -84,6 +86,11 @@ internal sealed class RunFeedState
         _ => [],
     };
 
+    /// <summary>The script entry whose state a snapshot item reflects.</summary>
+    /// <param name="item">An item <see cref="Snapshot"/> returned.</param>
+    /// <returns>The index of the entry; null for the case's initial state.</returns>
+    public int? IndexOf(IFeedMessage item) => _indexes.GetValueOrDefault(item);
+
     /// <summary>A copy that later changes of the sent item cannot reach, as a snapshot carries it.</summary>
     private static T AsSnapshot<T>(T item)
         where T : class, IFeedMessage
@@ -93,32 +100,44 @@ internal sealed class RunFeedState
         return copy;
     }
 
+    private static bool SameIncident(IncidentModel one, IncidentModel other) =>
+        one.Index == other.Index && one.Date == other.Date && string.Equals(one.Type, other.Type, StringComparison.Ordinal);
+
     /// <summary>
     /// Keeps the latest State of a match. An item with a lower offset than the kept one is a
     /// snapshot of an older State sent again, and changes nothing.
     /// </summary>
-    private static void Keep<T>(Dictionary<string, T> states, T[] items)
+    private void Keep<T>(Dictionary<string, T> states, T[] items, int? scriptIndex)
         where T : class, IFeedMessage
     {
         foreach (var item in items)
         {
-            if (item?.Id is null || (states.TryGetValue(item.Id, out var kept) && item.Offset < kept.Offset))
+            if (item?.Id is null)
             {
                 continue;
             }
 
-            states[item.Id] = AsSnapshot(item);
+            if (states.TryGetValue(item.Id, out var kept))
+            {
+                if (item.Offset < kept.Offset)
+                {
+                    continue;
+                }
+
+                _indexes.Remove(kept);
+            }
+
+            var copy = AsSnapshot(item);
+            states[item.Id] = copy;
+            _indexes[copy] = scriptIndex;
         }
     }
-
-    private static bool SameIncident(IncidentModel one, IncidentModel other) =>
-        one.Index == other.Index && one.Date == other.Date && string.Equals(one.Type, other.Type, StringComparison.Ordinal);
 
     /// <summary>
     /// Keeps every incident of a match once: an incident sent again replaces itself, unless
     /// the copy kept has the higher offset.
     /// </summary>
-    private void Keep(IncidentModel item)
+    private void Keep(IncidentModel item, int? scriptIndex)
     {
         if (!_incidents.TryGetValue(item.Id, out var incidents))
         {
@@ -131,10 +150,13 @@ internal sealed class RunFeedState
         if (at < 0)
         {
             incidents.Add(copy);
+            _indexes[copy] = scriptIndex;
         }
         else if (copy.Offset >= incidents[at].Offset)
         {
+            _indexes.Remove(incidents[at]);
             incidents[at] = copy;
+            _indexes[copy] = scriptIndex;
         }
     }
 
@@ -142,17 +164,21 @@ internal sealed class RunFeedState
     {
         switch (channel)
         {
-            case ChannelNames.Timetable:
-                _timeTable.Remove(id);
+            case ChannelNames.Timetable when _timeTable.Remove(id, out var timeTable):
+                _indexes.Remove(timeTable);
                 break;
-            case ChannelNames.Trading:
-                _trading.Remove(id);
+            case ChannelNames.Trading when _trading.Remove(id, out var trading):
+                _indexes.Remove(trading);
                 break;
-            case ChannelNames.Scoreboard:
-                _scoreboard.Remove(id);
+            case ChannelNames.Scoreboard when _scoreboard.Remove(id, out var scoreboard):
+                _indexes.Remove(scoreboard);
                 break;
-            case ChannelNames.Incident:
-                _incidents.Remove(id);
+            case ChannelNames.Incident when _incidents.Remove(id, out var incidents):
+                foreach (var incident in incidents)
+                {
+                    _indexes.Remove(incident);
+                }
+
                 break;
             default:
                 break;

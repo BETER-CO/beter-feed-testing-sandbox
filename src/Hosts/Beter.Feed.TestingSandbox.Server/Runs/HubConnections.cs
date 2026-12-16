@@ -26,6 +26,12 @@ internal sealed class HubConnections
         _connections[connection.ConnectionId] = connection;
     }
 
+    /// <summary>The hub protocol of an open connection.</summary>
+    /// <param name="connectionId">The connection.</param>
+    /// <returns><c>json</c> or <c>messagepack</c>; <c>json</c> for a connection that is not open.</returns>
+    public string ProtocolOf(string connectionId) =>
+        _connections.TryGetValue(connectionId, out var connection) ? connection.Protocol.Name : "json";
+
     /// <summary>A connection is closed.</summary>
     /// <param name="connectionId">The connection.</param>
     public void Remove(string connectionId) => _connections.TryRemove(connectionId, out _);

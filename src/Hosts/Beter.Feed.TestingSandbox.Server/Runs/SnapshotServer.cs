@@ -76,12 +76,26 @@ internal sealed class SnapshotServer
         {
             var items = new List<IFeedMessage>();
             var playing = new List<(Run run, RunFeed feed)>();
+            var serving = new List<Served>();
+            var owners = new Dictionary<IFeedMessage, Served>(ReferenceEqualityComparer.Instance);
+            var connection = _faults.Find(connectionId);
             foreach (var run in _registry.StartWaiting(apiKey))
             {
                 if (await FeedOfAsync(run, token) is { } feed)
                 {
-                    items.AddRange(feed.State.Snapshot(channel, _time.GetUtcNow(), run.Acceleration));
+                    var ofRun = new Served(run, feed);
+                    serving.Add(ofRun);
+                    foreach (var item in feed.State.Snapshot(channel, _time.GetUtcNow(), run.Acceleration))
+                    {
+                        items.Add(item);
+                        owners.Add(item, ofRun);
+                    }
+
                     playing.Add((run, feed));
+                    if (connection is not null)
+                    {
+                        run.Output.Connected([connection], _time.GetUtcNow());
+                    }
                 }
             }
 
@@ -90,11 +104,23 @@ internal sealed class SnapshotServer
             {
                 await _sender.SendToConnectionAsync(connectionId, batch, token);
                 number++;
+                if (connection is not null)
+                {
+                    Write(connection, (IFeedMessage[])batch.Payload, owners);
+                }
 
                 // The empty array ends the snapshot and is no batch of it.
                 if (((Array)batch.Payload).Length > 0 && await FireWaitingAsync(playing, channel, connectionId, number))
                 {
                     return false;
+                }
+            }
+
+            if (connection is not null)
+            {
+                foreach (var ofRun in serving)
+                {
+                    ofRun.Run.Output.SnapshotServed(_time.GetUtcNow(), connection, ofRun.Batches, ofRun.Messages);
                 }
             }
 
@@ -104,6 +130,26 @@ internal sealed class SnapshotServer
         finally
         {
             gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Writes one batch a connection was sent to the transcripts of the runs its items belong
+    /// to, each item with the script entry whose state it reflects.
+    /// </summary>
+    private void Write(RunConnection connection, IFeedMessage[] batch, Dictionary<IFeedMessage, Served> owners)
+    {
+        var now = _time.GetUtcNow();
+        foreach (var item in batch)
+        {
+            var owner = owners[item];
+            owner.Run.Output.SentInSnapshot(now, connection, owner.Feed.State.IndexOf(item), item);
+            owner.Messages++;
+        }
+
+        foreach (var owner in batch.Select(item => owners[item]).Distinct())
+        {
+            owner.Batches++;
         }
     }
 
@@ -144,12 +190,30 @@ internal sealed class SnapshotServer
             var reading = await run.Script.WaitAsync(waited.Token);
             var script = await reading.WaitAsync(waited.Token);
             return run.Status == RunStatus.Playing
-                ? await RunFeed.OfAsync(run, script, _offsets, _sender, run.Stopping)
+                ? await RunFeed.OfAsync(run, script, _offsets, _sender, _faults, _time, run.Stopping)
                 : null;
         }
         catch (Exception) when (!served.IsCancellationRequested)
         {
             return null;
         }
+    }
+
+    /// <summary>What one snapshot carries of one run.</summary>
+    private sealed class Served
+    {
+        public Served(Run run, RunFeed feed)
+        {
+            Run = run;
+            Feed = feed;
+        }
+
+        public Run Run { get; }
+
+        public RunFeed Feed { get; }
+
+        public int Batches { get; set; }
+
+        public int Messages { get; set; }
     }
 }

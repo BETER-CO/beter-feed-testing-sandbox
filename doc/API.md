@@ -39,16 +39,16 @@ The REST API is described in [`openapi/sandbox.yaml`](../openapi/sandbox.yaml).
 | `POST /api/runs`    | Starts a run of one case: `201` with the run manifest; `400`, `404`, or `410` for a retired case |
 | `GET /api/runs`     | The manifests of every run the container holds, oldest first; `?status=` filters, `400` for an unknown status |
 | `GET /api/runs/{runId}` | The manifest of a run; `404` for an unknown id                                   |
+| `GET /api/runs/{runId}/messages` | The transcript of a run, `messages.jsonl`, as `application/x-ndjson`; `404` for an unknown id |
+| `GET /api/runs/{runId}/events` | The timeline of a run, `events.jsonl`, as `application/x-ndjson`; `404` for an unknown id |
 | `POST /api/runs/{runId}/stop` | Stops a run: `200` with the manifest; `409` for a run in a terminal status   |
-| `DELETE /api/runs/{runId}` | Removes a run in a terminal status: `204`; `409` while it is `waiting` or `playing` |
+| `DELETE /api/runs/{runId}` | Removes a run in a terminal status and its output directory: `204`; `409` while it is `waiting` or `playing` |
 | `GET /openapi.json` | The description of `openapi/sandbox.yaml` as one self-contained JSON document        |
 | `GET /swagger`      | Swagger UI for that description                                                      |
 
 In `GET /openapi.json` the JSON Schemas are inlined and `info.version` is the version of the build.
 
-`GET /api/runs/{runId}/messages` and `GET /api/runs/{runId}/events` are mapped but not built yet. They answer `501`
-with `{"error":"not_implemented","detail":"..."}`. Every other error answers its status code with
-`{"error":"...","detail":"..."}`.
+Every error answers its status code with `{"error":"...","detail":"..."}`.
 
 ## Cases
 
@@ -201,12 +201,109 @@ no directive holds data back.
 Every directive that fires is listed in `summary.directives` of the manifest, in the order they fired:
 `scriptIndex`, `directive`, `channels` and `at`, the instant it fired. A directive that did not fire is not listed.
 
-### Manifest
+## Run output
 
-The run operations return the run manifest of
-[`schemas/run-output/v1/run.schema.json`](../schemas/run-output/v1/run.schema.json). Its `summary` carries the
-directives fired so far ([Fault directives](#fault-directives)); its other figures are empty, and the two stream
-operations answer `501`, until the run output is built.
+A run leaves three files in `/output/runs/<runId>/` of the container, in the formats of
+[`schemas/run-output/v1/`](../schemas/run-output/v1). Each run operation returns the bytes of its file.
+
+| File             | Operation                        | Holds                                                                        |
+| ---------------- | -------------------------------- | ---------------------------------------------------------------------------- |
+| `run.json`       | `GET /api/runs/{runId}`          | The manifest: the run, its case, its status and the `summary`                |
+| `messages.jsonl` | `GET /api/runs/{runId}/messages` | The transcript: one line per message as sent to one connection, in send order |
+| `events.jsonl`   | `GET /api/runs/{runId}/events`   | The timeline: the run, its connections, the snapshots and the directives     |
+
+- A live run can be read. While a run is `waiting` or `playing`, a stream operation returns the whole lines written
+  so far and ends; the full transcript and timeline are read after a terminal status. `run.json` is written when
+  the run is created and rewritten at every status change. Between two status changes `GET /api/runs/{runId}`
+  returns the `summary` as of the request, and the file holds the `summary` as of the last status change. After a
+  terminal status nothing is written to the three files. A `run.json` another process holds open on a file system
+  that then refuses its replacement keeps its earlier content until the next status change; do not hold it open.
+- Keeping the files. Mount a directory at `/output`: `docker run -p 51858:51858 -v "$PWD/output:/output" <image>`.
+  The sandbox runs as a non-root user. On Linux, run it as the owner of the mounted directory:
+  `--user "$(id -u):$(id -g)"`. A run whose output cannot be written ends `failed` with `error`
+  `the run output cannot be written: ...`, at creation when its directory cannot be made.
+- `DELETE /api/runs/{runId}` removes the directory of the run. Nothing else removes one: without a mount the files
+  live as long as the container. A file another process holds open on a file system that then refuses its removal
+  is left on the mount: the run is removed all the same, with `204`, and the container log names what is left.
+- A run never takes a `runId` a directory under `/output/runs/` already has, so a mount kept across containers
+  keeps the runs of each.
+- No client identity. The output holds no address, no header and no user agent of a client. A connection is named
+  by its SignalR connection id, and a run by the `apiKey` it was started with.
+- Outside the image the directory is `Output:Directory` of the configuration, `output` under the working directory
+  when it is not set.
+
+### Transcript
+
+`messages.jsonl` holds one line per item of an `OnUpdate`, per connection it was sent to: an `OnUpdate` of two items
+sent to three connections of its hub is six lines.
+
+- `seq` counts the lines from 1 without a gap. `at` is the instant the send returned.
+- `connectionId` names the receiving connection, as its `connected` line of the timeline does. The receivers of a
+  message are the connections bound to the run when its send began; a connection has no line after its
+  `disconnected`.
+- `payload` is the item in its JSON form, as rewritten for the run ([Playback](#playback)), whatever hub protocol
+  the connection speaks. `matchId`, `msgType` and `offset` repeat what the payload carries.
+- `scriptIndex` is the zero-based position of the script entry the item came from. An item of a connect snapshot
+  carries the index of the entry whose state it reflects. An item of the case's `initialState` carries `null`.
+- A system event, an `OnSubscriptionsRemove`, a heartbeat and the empty array that ends a snapshot are no feed
+  message and leave no line.
+- A message sent while no connection of the key is open on its hub leaves no line.
+
+### Timeline
+
+`events.jsonl` holds one line per event, `seq` from 1 without a gap.
+
+| `kind`             | Written when                                                              | Carries                                          |
+| ------------------ | ------------------------------------------------------------------------- | ------------------------------------------------ |
+| `runStarted`       | The script clock starts                                                   |                                                  |
+| `runCompleted`, `runStopped`, `runFailed` | The run reaches its terminal status; the last line | |
+| `connected`        | A hub connection presenting the key takes part in the run                 | `connectionId`, `channel`, `protocol`, `snapshotBatchSize`, `offset` |
+| `disconnected`     | A connection the timeline names closes before the run ends                | `connectionId`, `by`                             |
+| `snapshotServed`   | A connection was sent a snapshot                                          | `connectionId`, `snapshot`, `batches`, `messages` |
+| `directiveFired`   | A fault directive fires                                                   | `directive`, `scriptIndex`, `channels`           |
+| `heartbeatStopped`, `heartbeatResumed` | A `heartbeatStop` or `heartbeatResume` fires; the line after its `directiveFired` | `channels`, `scriptIndex` |
+
+- `connected`. `protocol` is `json` or `messagepack`. `snapshotBatchSize` is the size the connection named, `null`
+  when it named none. `offset` is `null`: the sandbox reads no offset from a connection. A connection opened while
+  the run plays is written when its snapshot begins. A connection already open when the run starts is written when
+  the run first plays to it, with the instant of the line as `at`. A reconnect is a connection of its own.
+- `disconnected`. `by` is `server` for a connection the sandbox closed: by a `connectionDrop`, or because it did
+  not take its connect snapshot in time. It is `shutdown` for one closed while the container stops, else `client`.
+  A connection that closes after the run ended leaves no line.
+- `snapshotServed` with `ConnectionSnapshot` is written once per connection, after the empty array that ends its
+  connect snapshot: `batches` and `messages` count the non-empty events and the items of this run in it, both `0`
+  for a run that holds no state on that hub. A snapshot a `connectionDrop` cut leaves no line. A script entry
+  whose items carry `msgType` `2`, `3` or `5` is a snapshot the script sends: one line per connection it was sent
+  to, with `ConnectionSnapshot`, `BookingSnapshot` or `RecoverySnapshot`, `batches` `1` and its item count.
+- A silence still open when its run ends is ended with the run ([Fault directives](#fault-directives)) and leaves
+  no `heartbeatResumed`.
+- `rateLimited` is part of the schema and is never written: the sandbox limits no connection attempts.
+
+### Summary
+
+`summary` of the manifest is counted from the transcript and the timeline.
+
+| Figure                     | Counts                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------ |
+| `connections`              | The `connected` lines: one consumer on four hubs counts 4, a reconnect counts again  |
+| `messages.<channel>`       | The transcript lines of the channel, `sent`, and per `msgType`, `byMsgType`           |
+| `offsets.<channel>`        | `first` and `last`, the lowest and the highest offset of the channel's lines; `resent`, the sends that repeated an offset the run had already sent on the channel |
+| `snapshots`                | The `snapshotServed` lines by kind: `connection`, `recovery`, `booking`               |
+| `directives`               | The directives fired ([Fault directives](#fault-directives))                          |
+| `matches`                  | One entry per match the run played, whether or not a connection received it           |
+
+- A channel without a transcript line has no entry in `messages` and `offsets`. A send to several connections
+  counts once in `resent`.
+- `matches[].finalState` is the last `time_table` status of the match by its name in the feed: `Undefined`,
+  `Not Started`, `Started`, `Finished`, `Suspended` or `Canceled`. Any other code is given as its number, and a
+  match without a `time_table` message is `Undefined`.
+- `matches[].marketsByStatus` counts the markets of the match's trading message of the highest offset. The feed
+  gives a market no status of its own, so a market counts as `Opened` when one of its outcomes is Opened, else as
+  `Resulted` when one is Resulted, else as `Removed` when one is Removed, else as `Undefined`. `Opened`, `Removed`
+  and `Resulted` are always present, `Undefined` only when it is not `0`.
+- `matches[].incidentsByType` counts the incidents of the match by `type`, each `index` once as last sent.
+- A run started with `start: now` that no connection joins ends `completed` with `connections` `0`, an empty
+  transcript and the `matches` it played.
 
 ## Version
 

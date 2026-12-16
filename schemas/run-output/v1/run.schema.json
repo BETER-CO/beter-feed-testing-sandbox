@@ -121,7 +121,7 @@
           }
         },
         "offsets": {
-          "description": "The offset range of every channel that carries offsets, with the count of offsets sent again.",
+          "description": "Per channel with a transcript line: the lowest and the highest offset of its lines, and the count of sends that repeated an offset the run had already sent on the channel. A send to several connections counts once.",
           "type": "object",
           "propertyNames": { "$ref": "#/$defs/channel" },
           "additionalProperties": {
@@ -135,6 +135,7 @@
           }
         },
         "matches": {
+          "description": "One entry per match the run played, whether or not a connection received it.",
           "type": "array",
           "items": {
             "type": "object",
@@ -144,12 +145,17 @@
                 "description": "The match id as sent, assigned at playback and unique within the container.",
                 "type": "string"
               },
-              "finalState": { "type": "string" },
+              "finalState": {
+                "description": "The last time_table status of the match by its name in the feed: Undefined, Not Started, Started, Finished, Suspended or Canceled; any other code as its number. Undefined for a match without a time_table message.",
+                "type": "string"
+              },
               "marketsByStatus": {
+                "description": "The markets of the trading message of the highest offset, counted by status. The feed gives a market no status of its own: a market counts as Opened when one of its outcomes is Opened, else as Resulted when one is Resulted, else as Removed when one is Removed, else as Undefined. Opened, Removed and Resulted are always present; Undefined only when it is not 0.",
                 "type": "object",
                 "additionalProperties": { "type": "integer", "minimum": 0 }
               },
               "incidentsByType": {
+                "description": "The incidents of the match counted by type, each index once as last sent.",
                 "type": "object",
                 "additionalProperties": { "type": "integer", "minimum": 0 }
               }
@@ -174,12 +180,12 @@
           }
         },
         "connections": {
-          "description": "Hub connections bound to the run; one consumer on four hubs counts 4.",
+          "description": "Hub connections bound to the run, the connected lines of the timeline; one consumer on four hubs counts 4, and a reconnect is a connection of its own.",
           "type": "integer",
           "minimum": 0
         },
         "snapshots": {
-          "description": "Snapshots served, by kind.",
+          "description": "Snapshots served, the snapshotServed lines of the timeline by kind.",
           "type": "object",
           "required": ["connection", "recovery", "booking"],
           "properties": {

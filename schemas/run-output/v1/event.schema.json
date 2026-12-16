@@ -43,7 +43,11 @@
       "type": "string",
       "enum": ["json", "messagepack"]
     },
-    "snapshotBatchSize": { "type": "integer", "minimum": 1 },
+    "snapshotBatchSize": {
+      "description": "The snapshot batch size the connection named; null for none, when its snapshot comes in one event.",
+      "type": ["integer", "null"],
+      "minimum": 1
+    },
     "offset": {
       "description": "The offset the connection presented; null for none.",
       "type": ["integer", "null"]
@@ -89,6 +93,10 @@
     {
       "if": { "properties": { "kind": { "const": "directiveFired" } } },
       "then": { "required": ["directive", "scriptIndex", "channels"] }
+    },
+    {
+      "if": { "properties": { "kind": { "enum": ["heartbeatStopped", "heartbeatResumed"] } } },
+      "then": { "required": ["channels", "scriptIndex"] }
     }
   ],
   "$defs": {

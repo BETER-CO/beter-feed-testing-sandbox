@@ -13,7 +13,8 @@ namespace Beter.Feed.TestingSandbox.EndToEndTests;
 
 /// <summary>
 /// The end-to-end test through the one container: the version and health operations, the
-/// case set of the image, the served description, and the sample consumer on the four hubs.
+/// case set of the image, the served description, the sample consumer on the four hubs, and
+/// the output a run leaves on the mounted directory and over the run operations.
 /// </summary>
 [Trait("Category", "smoke")]
 public partial class SandboxSmokeTests : IClassFixture<SandboxContainer>
@@ -89,14 +90,13 @@ public partial class SandboxSmokeTests : IClassFixture<SandboxContainer>
     }
 
     [Theory]
-    [InlineData("GET", "/api/runs/run-1/messages")]
-    [InlineData("GET", "/api/runs/run-1/events")]
-    public async Task OperationNotBuiltYet_Returns501(string method, string path)
+    [InlineData("/api/runs/r-20260101-0000-0000/messages")]
+    [InlineData("/api/runs/r-20260101-0000-0000/events")]
+    public async Task OutputOfAnUnknownRun_IsNotFound(string path)
     {
-        using var request = new HttpRequestMessage(new HttpMethod(method), path);
-        using var response = await _sandbox.Client.SendAsync(request);
+        using var response = await _sandbox.Client.GetAsync(new Uri(path, UriKind.Relative));
 
-        Assert.Equal(HttpStatusCode.NotImplemented, response.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
     [Theory]
@@ -263,7 +263,7 @@ public partial class SandboxSmokeTests : IClassFixture<SandboxContainer>
         }
     }
 
-    private ServiceProvider ConsumerServices(RecordingSink sink, Guid apiKey, int snapshotBatchSize = 0) => new ServiceCollection()
+    private ServiceProvider ConsumerServices(RecordingSink sink, Guid apiKey, int snapshotBatchSize = 0, string protocol = FeedServiceOptions.JsonProtocol) => new ServiceCollection()
         .AddSingleton<IFeedMessageSink>(sink)
         .AddFeedServiceClients(new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -272,7 +272,7 @@ public partial class SandboxSmokeTests : IClassFixture<SandboxContainer>
                 ["FeedService:ApiKey"] = apiKey.ToString(),
                 ["FeedService:SnapshotBatchSize"] = snapshotBatchSize.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 ["FeedService:ReconnectionWaitSeconds"] = "0.5",
-                ["FeedService:Protocol"] = FeedServiceOptions.JsonProtocol,
+                ["FeedService:Protocol"] = protocol,
             })
             .Build())
         .BuildServiceProvider();

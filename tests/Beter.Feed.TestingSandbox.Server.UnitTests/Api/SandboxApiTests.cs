@@ -14,12 +14,6 @@ public class SandboxApiTests : IClassFixture<SandboxHost>
         _host = host;
     }
 
-    public static TheoryData<string, string> OperationsNotBuiltYet => new()
-    {
-        { "GET", "/api/runs/run-1/messages" },
-        { "GET", "/api/runs/run-1/events" },
-    };
-
     [Fact]
     public async Task GetVersion_ReturnsTheVersionOfTheBuild()
     {
@@ -39,19 +33,6 @@ public class SandboxApiTests : IClassFixture<SandboxHost>
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("{\"status\":\"ok\"}", await response.Content.ReadAsStringAsync());
-    }
-
-    [Theory]
-    [MemberData(nameof(OperationsNotBuiltYet))]
-    public async Task OperationNotBuiltYet_Returns501WithAnErrorBody(string method, string path)
-    {
-        using var request = new HttpRequestMessage(new HttpMethod(method), path);
-        using var response = await _host.Client.SendAsync(request);
-        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-
-        Assert.Equal(HttpStatusCode.NotImplemented, response.StatusCode);
-        Assert.Equal("not_implemented", body.RootElement.GetProperty("error").GetString());
-        Assert.False(string.IsNullOrWhiteSpace(body.RootElement.GetProperty("detail").GetString()));
     }
 
     [Fact]
