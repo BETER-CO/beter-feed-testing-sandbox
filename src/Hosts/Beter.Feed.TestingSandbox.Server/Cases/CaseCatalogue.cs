@@ -138,9 +138,9 @@ public sealed class CaseCatalogue
         }
     }
 
-    private static Dictionary<int, int?> ReadRetired(string path)
+    private static Dictionary<int, (DateOnly date, int? replacedBy)> ReadRetired(string path)
     {
-        var retired = new Dictionary<int, int?>();
+        var retired = new Dictionary<int, (DateOnly date, int? replacedBy)>();
         if (!File.Exists(path))
         {
             return retired;
@@ -157,7 +157,7 @@ public sealed class CaseCatalogue
             if (item.ValueKind != JsonValueKind.Object
                 || !item.TryGetProperty("caseId", out var caseId) || !caseId.TryGetInt32(out var id) || id < 1
                 || !item.TryGetProperty("date", out var date) || date.ValueKind != JsonValueKind.String
-                || !DateOnly.TryParseExact(date.GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)
+                || !DateOnly.TryParseExact(date.GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
                 || !item.TryGetProperty("replacedBy", out var replacedBy)
                 || !(replacedBy.ValueKind == JsonValueKind.Null || (replacedBy.TryGetInt32(out var replacement) && replacement >= 1)))
             {
@@ -165,7 +165,7 @@ public sealed class CaseCatalogue
                     $"'{RetiredFileName}': an entry carries caseId, date (yyyy-MM-dd) and replacedBy (an id or null); found {item.GetRawText()}.");
             }
 
-            if (!retired.TryAdd(id, replacedBy.ValueKind == JsonValueKind.Null ? null : replacedBy.GetInt32()))
+            if (!retired.TryAdd(id, (day, replacedBy.ValueKind == JsonValueKind.Null ? null : replacedBy.GetInt32())))
             {
                 throw new InvalidDataException($"'{RetiredFileName}' lists the id {id} twice.");
             }
@@ -283,20 +283,21 @@ public sealed class CaseCatalogue
                 throw new InvalidDataException($"'{name}': ids from {FirstRuntimeId} up are reserved for runtime cases.");
             }
 
-            var isRetired = retired.Remove(caseId, out var replacedBy);
+            var isRetired = retired.Remove(caseId, out var retirement);
             entries.Add(caseId, new CaseEntry
             {
                 CaseId = caseId,
                 Retired = isRetired,
-                ReplacedBy = replacedBy,
+                ReplacedBy = retirement.replacedBy,
+                RetiredOn = isRetired ? retirement.date : null,
                 Summary = Summarize(document.RootElement),
                 FilePath = path,
             });
         }
 
-        foreach (var (caseId, replacedBy) in retired)
+        foreach (var (caseId, (date, replacedBy)) in retired)
         {
-            entries.Add(caseId, new CaseEntry { CaseId = caseId, Retired = true, ReplacedBy = replacedBy });
+            entries.Add(caseId, new CaseEntry { CaseId = caseId, Retired = true, ReplacedBy = replacedBy, RetiredOn = date });
         }
 
         return entries.Values.ToList();

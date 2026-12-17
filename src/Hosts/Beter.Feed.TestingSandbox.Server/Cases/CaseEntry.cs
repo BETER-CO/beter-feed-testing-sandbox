@@ -16,6 +16,9 @@ public sealed class CaseEntry
     /// <summary>Gets the id of the case that replaces a retired one; null when none does.</summary>
     public int? ReplacedBy { get; init; }
 
+    /// <summary>Gets the date <c>retired.json</c> gives a retired id; null for an id that is not retired.</summary>
+    public DateOnly? RetiredOn { get; init; }
+
     /// <summary>Gets the catalogue fields of the case file; null for a retired id that has no case file.</summary>
     public CaseSummary? Summary { get; init; }
 

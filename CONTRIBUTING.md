@@ -87,6 +87,8 @@ The version format is: `MAJOR.MINOR.PATCH`, with an optional pre-release suffix 
 
 The git tag, the Docker image tag, `info.version` of the served API description and `GET /api/version` carry one version string. A release is a git tag `vMAJOR.MINOR.PATCH` or `vMAJOR.MINOR.PATCH-rc.N`; the image tag is the tag without the leading `v`. A build that does not start from a tag reports `3.0.0-dev`.
 
+A change a client sees, a case added, changed or retired or a change of the contract, adds a line to [`CHANGELOG.md`](CHANGELOG.md).
+
 
 ## Reporting Issues
 

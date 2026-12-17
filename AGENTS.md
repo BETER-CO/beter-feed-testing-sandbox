@@ -19,6 +19,8 @@ without contacting BETER. It is public. A client reads this repository, pulls th
 | `openapi/sandbox.yaml` | The description of the REST operations, hand-written, the master copy |
 | `schemas/` | JSON Schemas of the case file and the run output, referenced by the description |
 | `cases/` | The case set of the image: one `<caseId>.json` per case, and `retired.json` with the retired ids |
+| `doc/CASES.md` | The catalogue of `cases/`, generated: `dotnet run --project src/Hosts/Beter.Feed.TestingSandbox.Server -- catalogue ../../../cases ../../../doc/CASES.md` (paths relative to the host project, where `dotnet run` runs); `CatalogueDriftTests` fails when it differs |
+| `CHANGELOG.md` | One line per change a client sees, newest first, under `## Unreleased` until a release |
 | `tests/*.Server.UnitTests` | Host tests, the OpenAPI drift check, the coverage threshold |
 | `tests/*.ContractTests` | Tests of `openapi/` and `schemas/` on their own |
 | `tests/*.EndToEndTests` | The test through one container with the sample consumer |
