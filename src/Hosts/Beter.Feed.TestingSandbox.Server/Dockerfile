@@ -30,13 +30,22 @@ RUN set -eu; \
       -p:UseAppHost=false \
       "$@"
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+# The image holds each case file compressed with gzip: the host reads <caseId>.json.gz as it
+# reads <caseId>.json. retired.json stays plain. -n leaves the name and the time of the file
+# out, so the same case file gives the same bytes in every build.
+RUN find /app/publish/cases -name '*.json' ! -name retired.json -exec gzip -9 -n {} +
+
+# The final image has no shell to make a directory with: /output is made here.
+RUN mkdir /output
+
+# The chiseled image: the ASP.NET runtime and its libraries, no shell, no package manager, no ICU.
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled AS final
 WORKDIR /app
 COPY --from=build /app/publish .
 
 # The runs write their output under /output; a client mounts a directory there to keep it.
 ENV Output__Directory=/output
-RUN mkdir /output && chown "$APP_UID" /output
+COPY --from=build --chown=$APP_UID /output /output
 EXPOSE 51858
 USER $APP_UID
 ENTRYPOINT ["dotnet", "Beter.Feed.TestingSandbox.Server.dll"]

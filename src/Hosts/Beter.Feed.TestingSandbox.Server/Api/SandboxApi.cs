@@ -250,7 +250,8 @@ public static class SandboxApi
     /// <summary>
     /// Writes <c>CaseDetail</c> of the description: the case file with its status, or the id,
     /// status and replacement alone for a retired id that has no case file. The case file is
-    /// copied as it is, up to its closing brace, so a file of any size costs one buffer.
+    /// copied as it is, up to its closing brace, in one pass, so a file of any size, compressed
+    /// or not, costs one buffer.
     /// </summary>
     private static async Task WriteCaseDetailAsync(Stream body, CaseEntry entry, CancellationToken cancellationToken)
     {
@@ -269,19 +270,29 @@ public static class SandboxApi
         var buffer = ArrayPool<byte>.Shared.Rent(81920);
         try
         {
-            var remaining = await ClosingBraceOfAsync(caseFile, buffer, cancellationToken);
-            caseFile.Position = 0;
-            while (remaining > 0)
+            // The last bytes read are held back at the start of the buffer: once the file
+            // ends, the closing brace of the JSON object its load validated is among them.
+            var held = 0;
+            int read;
+            while ((read = await caseFile.ReadAsync(buffer.AsMemory(held), cancellationToken)) > 0)
             {
-                var read = await caseFile.ReadAsync(buffer.AsMemory(0, (int)Math.Min(buffer.Length, remaining)), cancellationToken);
-                if (read == 0)
+                held += read;
+                if (held > CaseEntry.ClosingBraceWindow)
                 {
-                    throw new InvalidDataException($"The case file of {entry.CaseId} ended early.");
+                    var ready = held - CaseEntry.ClosingBraceWindow;
+                    await body.WriteAsync(buffer.AsMemory(0, ready), cancellationToken);
+                    buffer.AsSpan(ready, CaseEntry.ClosingBraceWindow).CopyTo(buffer);
+                    held = CaseEntry.ClosingBraceWindow;
                 }
-
-                await body.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
-                remaining -= read;
             }
+
+            var brace = buffer.AsSpan(0, held).LastIndexOf((byte)'}');
+            if (brace < 0)
+            {
+                throw new InvalidDataException($"The case file of {entry.CaseId} does not end in an object.");
+            }
+
+            await body.WriteAsync(buffer.AsMemory(0, brace), cancellationToken);
         }
         finally
         {
@@ -289,18 +300,6 @@ public static class SandboxApi
         }
 
         await body.WriteAsync(Encoding.UTF8.GetBytes("," + status), cancellationToken);
-    }
-
-    /// <summary>The offset of the closing brace of a case file: a JSON object, as its load validated.</summary>
-    private static async Task<long> ClosingBraceOfAsync(Stream caseFile, byte[] buffer, CancellationToken cancellationToken)
-    {
-        var tail = (int)Math.Min(caseFile.Length, 256);
-        caseFile.Position = caseFile.Length - tail;
-        await caseFile.ReadExactlyAsync(buffer.AsMemory(0, tail), cancellationToken);
-        var brace = buffer.AsSpan(0, tail).LastIndexOf((byte)'}');
-        return brace < 0
-            ? throw new InvalidDataException("The case file does not end in an object.")
-            : caseFile.Length - tail + brace;
     }
 
     private static void MapRuns(RouteGroupBuilder api)

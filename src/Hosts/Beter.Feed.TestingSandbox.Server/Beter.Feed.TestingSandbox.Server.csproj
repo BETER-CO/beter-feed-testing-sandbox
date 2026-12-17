@@ -7,6 +7,8 @@
     <Nullable>disable</Nullable>
     <!-- The informational version is the sandbox version as GET /api/version returns it. -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- The image has no ICU: the host formats and compares by the invariant culture only. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
 
   <ItemGroup>
