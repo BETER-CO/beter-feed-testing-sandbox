@@ -54,7 +54,7 @@ Every error answers its status code with `{"error":"...","detail":"..."}`.
 
 The image carries the case files of [`cases/`](../cases), one `<caseId>.json` per case in the format of
 [`schemas/case/case.schema.json`](../schemas/case/case.schema.json), and loads them at start. A file that fails the
-schema stops the container.
+schema stops the container. [`CASES.md`](CASES.md) lists the case set, generated from `cases/`.
 
 - The case files are the former recorded scenarios, converted to the case format without re-recording: they carry
   `class`, `sport`, `tags`, `terminal`, `duration` and `script`, and no `covers`, `expected` or `exposes` yet.

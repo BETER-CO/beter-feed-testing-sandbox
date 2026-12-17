@@ -1,0 +1,42 @@
+# Case catalogue
+
+This file is generated from `cases/` and `cases/retired.json`; do not edit it by hand.
+Regenerate it from the repository root with `dotnet run --project src/Hosts/Beter.Feed.TestingSandbox.Server -- catalogue ../../../cases ../../../doc/CASES.md`;
+`dotnet run` runs the host in its project directory, so the two paths are relative to it.
+
+## Active cases
+
+| Case | Version | Class | Sport | Tags | Terminal | Duration (seconds) | Description |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1.1.0 | trading-content | 6 | content, trading-content, efootball | Finished | 170 | Case_with_different_event_id |
+| 5 | 1.1.0 | transport-faults | 3 | resilience, transport-faults, counterstrike | Finished | 248 | Stop_heartbeat_command |
+| 1001 | 1.1.0 | baseline | 6 | smoke, baseline, efootball | Finished | 1681 | Regular_FIFA_Match |
+| 1002 | 1.1.0 | baseline | 6 | smoke, baseline, efootball | Finished | 1059 | FIFA_match_between_bots |
+| 1003 | 1.1.0 | connect-state | 6 | resilience, connect-state, efootball | Finished | 348 | FIFA_connect_after_start |
+| 1004 | 1.1.0 | connect-state | 6 | resilience, connect-state, efootball | Finished | 153 | FIFA_connect_after_finish |
+| 1005 | 1.1.0 | lifecycle | 6 | content, lifecycle, efootball | Canceled | 137 | FIFA_canceled_match_without_markets |
+| 1006 | 1.1.0 | lifecycle | 6 | content, lifecycle, efootball | Canceled | 156 | FIFA_canceled_match_with_markets |
+| 1007 | 1.1.0 | lifecycle | 6 | content, lifecycle, efootball | Canceled | 11 | FIFA_deleted_match |
+| 1008 | 1.1.0 | lifecycle | 6 | content, lifecycle, efootball | Canceled | 102 | FIFA_technical_lose |
+| 1011 | 1.1.0 | incidents-scoreboard | 6 | content, incidents-scoreboard, efootball | Finished | 647 | FIFA_all_incedents |
+| 1012 | 1.1.0 | trading-content | 6 | content, trading-content, efootball | Finished | 260 | FIFA_probability_only |
+| 1013 | 1.1.0 | trading-content | 6 | content, trading-content, efootball | Finished | 561 | FIFA_probability_and_odds |
+| 1015 | 1.1.0 | connect-state | 6 | resilience, connect-state, efootball | Finished | 130 | FIFA_booking_after_event_start |
+| 1016 | 1.1.0 | incidents-scoreboard | 6 | content, incidents-scoreboard, efootball | Finished | 326 | FIFA_change_match_result |
+| 1017 | 1.1.0 | incidents-scoreboard | 6 | content, incidents-scoreboard, efootball | Finished | 769 | Undo_operations_of_event_stages |
+| 1018 | 1.1.0 | incidents-scoreboard | 6 | content, incidents-scoreboard, efootball | Finished | 1286 | Unexpected_incedent |
+| 1019 | 1.1.0 | trading-content | 6 | content, trading-content, efootball | Finished | 1286 | Unexpected_market |
+| 1020 | 1.1.0 | console-settings | 6 | content, console-settings, efootball | Finished | 731 | Change_markets_list |
+| 1021 | 1.1.0 | console-settings | 6 | content, console-settings, efootball | Finished | 539 | Change_odds_list |
+| 1022 | 1.0.0 | baseline | 6 | smoke, baseline, efootball | Finished | 1847 | Regular_FIFA_Match_Live_Odds |
+| 1023 | 1.0.0 | baseline | 6 | smoke, baseline, efootball | Finished | 1833 | Regular_FIFA_Match_Prematch_Odds |
+| 2001 | 1.1.0 | baseline | 6 | smoke, baseline, efootball | Finished | 2558 | Regular_Volta_Match |
+| 2002 | 1.0.0 | baseline | 6 | smoke, baseline, efootball | Finished | 1864 | Regular_Volta_Match_Live_Odds |
+
+## Retired ids
+
+| Case | Retired on | Replaced by |
+| --- | --- | --- |
+| 1009 | 2026-11-12 | none |
+| 1010 | 2026-11-12 | none |
+| 1014 | 2026-11-12 | none |
