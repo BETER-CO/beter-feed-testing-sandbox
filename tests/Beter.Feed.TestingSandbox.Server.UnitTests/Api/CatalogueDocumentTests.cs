@@ -8,6 +8,7 @@ namespace Beter.Feed.TestingSandbox.Server.UnitTests.Api;
 /// 7001 and 7002, case 7003 retired and replaced by 7001, and the retired id 7009 with no
 /// case file and no replacement. Also the <c>catalogue</c> command of the host.
 /// </summary>
+[Collection(ProcessExitCode.Name)]
 public class CatalogueDocumentTests
 {
     private static readonly string[] ActiveRows =

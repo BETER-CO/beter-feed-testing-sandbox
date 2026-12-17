@@ -7,6 +7,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace Beter.Feed.TestingSandbox.Server.UnitTests.Api;
 
+[Collection(ProcessExitCode.Name)]
 public class HealthTests
 {
     [Fact]
