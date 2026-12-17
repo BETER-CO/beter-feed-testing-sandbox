@@ -31,6 +31,10 @@ $ docker run -p 51858:51858 -v "$PWD/output:/output" --user "$(id -u):$(id -g)" 
 Each run writes `run.json`, `messages.jsonl` and `events.jsonl` to `output/runs/<runId>/`
 ([Run output](API.md#run-output)).
 
+The image has no shell and no package manager: `docker exec <container> sh` fails. Read the log of the sandbox with
+`docker logs <container>` and the output of a run on the mounted directory or over the
+[run operations](API.md#run-output).
+
 The image tag is the version without the leading `v` of the git tag, for example `3.0.0-rc.1` for `v3.0.0-rc.1`.
 
 ### Build the Docker image from sources <a id="build-docker-images-from-sources" />

@@ -36,7 +36,10 @@ public sealed class CaseCatalogue
     /// <summary>Gets the task that completes when the case set is loaded, or fails with the load.</summary>
     public Task Loaded => _loaded.Task;
 
-    /// <summary>Loads the case files and <c>retired.json</c> of a directory.</summary>
+    /// <summary>
+    /// Loads the case files and <c>retired.json</c> of a directory. A case file is
+    /// <c>&lt;caseId&gt;.json</c>, or <c>&lt;caseId&gt;.json.gz</c> compressed with gzip, as the image holds it.
+    /// </summary>
     /// <param name="directory">The directory of the case set.</param>
     /// <exception cref="InvalidDataException">A file of the directory is not a valid case file or retired list.</exception>
     public void Load(string directory)
@@ -174,16 +177,45 @@ public sealed class CaseCatalogue
         return retired;
     }
 
-    private static JsonDocument Parse(string path)
+    /// <summary>
+    /// Reads a file of the case set as JSON. A case file closes its object within
+    /// <see cref="CaseEntry.ClosingBraceWindow"/> bytes of its end: the case operation
+    /// looks for the closing brace there.
+    /// </summary>
+    private static JsonDocument Parse(string path, bool caseFile = false)
     {
+        var name = Path.GetFileName(path);
+        using var content = new MemoryStream();
         try
         {
-            return JsonDocument.Parse(File.ReadAllBytes(path));
+            using var file = CaseEntry.Open(path);
+            file.CopyTo(content);
+        }
+        catch (InvalidDataException exception)
+        {
+            throw new InvalidDataException($"'{name}' does not decompress as gzip: {exception.Message}", exception);
+        }
+
+        var bytes = content.GetBuffer().AsMemory(0, (int)content.Length);
+        JsonDocument document;
+        try
+        {
+            document = JsonDocument.Parse(bytes);
         }
         catch (JsonException exception)
         {
-            throw new InvalidDataException($"'{Path.GetFileName(path)}' is not JSON: {exception.Message}", exception);
+            throw new InvalidDataException($"'{name}' is not JSON: {exception.Message}", exception);
         }
+
+        var afterBrace = bytes.Length - 1 - bytes.Span.LastIndexOf((byte)'}');
+        if (caseFile && document.RootElement.ValueKind == JsonValueKind.Object && afterBrace >= CaseEntry.ClosingBraceWindow)
+        {
+            document.Dispose();
+            throw new InvalidDataException(
+                $"'{name}' holds {afterBrace} bytes after its closing brace; a case file holds fewer than {CaseEntry.ClosingBraceWindow}.");
+        }
+
+        return document;
     }
 
     private static CaseSummary Summarize(JsonElement caseFile) => new(
@@ -251,7 +283,10 @@ public sealed class CaseCatalogue
 
         var retired = ReadRetired(Path.Combine(directory, RetiredFileName));
         var entries = new Dictionary<int, CaseEntry>();
-        foreach (var path in Directory.EnumerateFiles(directory, "*.json").Order(StringComparer.Ordinal))
+        var paths = Directory.EnumerateFiles(directory, "*.json")
+            .Concat(Directory.EnumerateFiles(directory, "*.json" + CaseEntry.CompressedExtension))
+            .Order(StringComparer.Ordinal);
+        foreach (var path in paths)
         {
             var name = Path.GetFileName(path);
             if (string.Equals(name, RetiredFileName, StringComparison.Ordinal))
@@ -259,7 +294,14 @@ public sealed class CaseCatalogue
                 continue;
             }
 
-            using var document = Parse(path);
+            // A compressed case file is named as the plain one, with the extension of its compression after it.
+            var plainName = CaseEntry.IsCompressed(name) ? name[..^CaseEntry.CompressedExtension.Length] : name;
+            if (string.Equals(plainName, RetiredFileName, StringComparison.Ordinal))
+            {
+                throw new InvalidDataException($"'{name}': the retired ids are listed in '{RetiredFileName}', which is never compressed.");
+            }
+
+            using var document = Parse(path, caseFile: true);
             var errors = _schema.ValidateCaseFile(document.RootElement);
             if (errors.Count > 0)
             {
@@ -273,9 +315,15 @@ public sealed class CaseCatalogue
                 throw new InvalidDataException($"'{name}': the case id is not a whole number of the id range.");
             }
 
-            if (!string.Equals(name, string.Create(CultureInfo.InvariantCulture, $"{caseId}.json"), StringComparison.Ordinal))
+            if (!string.Equals(plainName, string.Create(CultureInfo.InvariantCulture, $"{caseId}.json"), StringComparison.Ordinal))
             {
                 throw new InvalidDataException($"'{name}' carries the case id {caseId}; a case file is named by its id.");
+            }
+
+            if (entries.TryGetValue(caseId, out var other))
+            {
+                throw new InvalidDataException(
+                    $"'{Path.GetFileName(other.FilePath)}' and '{name}' both hold the case {caseId}; a case set holds one file of a case.");
             }
 
             if (caseId >= FirstRuntimeId)

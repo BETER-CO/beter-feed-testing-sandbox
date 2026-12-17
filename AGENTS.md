@@ -18,7 +18,7 @@ without contacting BETER. It is public. A client reads this repository, pulls th
 | `src/Common/*` | Feed models, constants, hosting and logging shared by both |
 | `openapi/sandbox.yaml` | The description of the REST operations, hand-written, the master copy |
 | `schemas/` | JSON Schemas of the case file and the run output, referenced by the description |
-| `cases/` | The case set of the image: one `<caseId>.json` per case, and `retired.json` with the retired ids |
+| `cases/` | The case set of the image: one `<caseId>.json` per case, and `retired.json` with the retired ids. The image build compresses each case file to `<caseId>.json.gz`; the host loads both forms (`Cases/CaseCatalogue.cs`) |
 | `doc/CASES.md` | The catalogue of `cases/`, generated: `dotnet run --project src/Hosts/Beter.Feed.TestingSandbox.Server -- catalogue ../../../cases ../../../doc/CASES.md` (paths relative to the host project, where `dotnet run` runs); `CatalogueDriftTests` fails when it differs |
 | `CHANGELOG.md` | One line per change a client sees, newest first, under `## Unreleased` until a release |
 | `tests/*.Server.UnitTests` | Host tests, the OpenAPI drift check, the coverage threshold |
@@ -77,6 +77,8 @@ What the tests enforce, and where:
 | The served description has no reference outside itself and embeds the schema files, changed only in `$schema` (dropped) and in their references (made local) | `OpenApiDocumentBundlerTests` |
 | The build version has `info.version` of `openapi/sandbox.yaml` as its `major.minor.patch` | `BuildVersion_HasTheCommittedDocumentVersionAsItsCore` |
 | Every file of `cases/` validates against the case schema, is named by its id and stays below `100000`; `retired.json` is well-formed | `CaseSetTests` (the host refuses any other case set at start) |
+| A case set of `<caseId>.json.gz` files lists, serves and plays as the same set in plain files | `CompressedCaseSetTests` |
+| A run writes its output without a mount at `/output`, as the user of the image | `UnmountedSandboxSmokeTests` |
 | Line coverage of the host stays at or above 50 % | the `Threshold` of `tests/*.Server.UnitTests` |
 | No package, direct or transitive, has a known advisory | the vulnerability step of both workflows |
 
@@ -106,4 +108,6 @@ A changed schema changes its samples under `schemas/**/examples` too.
   repository secrets; the signature and the attestation use the workflow's own short-lived
   identity token, and no signing key is stored anywhere.
 - Packages come from nuget.org only (`nuget.config`).
-- The image runs as a non-root user and listens on port 51858.
+- The image runs as a non-root user and listens on port 51858. Its base is the chiseled ASP.NET runtime image: no
+  shell, no package manager, no ICU. The host sets `InvariantGlobalization`, and the final stage of the Dockerfile
+  has no `RUN`.

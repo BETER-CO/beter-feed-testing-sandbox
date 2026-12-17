@@ -8,7 +8,7 @@ namespace Beter.Feed.TestingSandbox.EndToEndTests;
 /// named by the <c>SANDBOX_IMAGE</c> environment variable. The directory mounted at
 /// <c>/output</c> is a temporary one, removed with the container.
 /// </summary>
-public sealed class SandboxContainer : IAsyncLifetime
+public class SandboxContainer : IAsyncLifetime
 {
     public const string ImageVariable = "SANDBOX_IMAGE";
     public const string VersionVariable = "SANDBOX_VERSION";
@@ -31,6 +31,9 @@ public sealed class SandboxContainer : IAsyncLifetime
 
     public HttpClient Client { get; private set; } = null!;
 
+    /// <summary>Gets a value indicating whether a directory of the host is mounted at <c>/output</c>.</summary>
+    protected virtual bool MountsOutput => true;
+
     public async Task InitializeAsync()
     {
         var image = Environment.GetEnvironmentVariable(ImageVariable);
@@ -40,12 +43,16 @@ public sealed class SandboxContainer : IAsyncLifetime
                 $"Set {ImageVariable} to the image to test, for example {ImageVariable}=beter-feed-testing-sandbox:local.");
         }
 
-        Directory.CreateDirectory(OutputDirectory);
-        List<string> run = ["run", "--detach", "--publish", $"127.0.0.1::{ContainerPort}", "--volume", $"{OutputDirectory}:{ContainerOutput}"];
-        if (!OperatingSystem.IsWindows())
+        List<string> run = ["run", "--detach", "--publish", $"127.0.0.1::{ContainerPort}"];
+        if (MountsOutput)
         {
-            // A directory of the host keeps its owner inside the container: the sandbox writes to it as that owner.
-            run.AddRange(["--user", $"{(await Run("id", "-u")).Trim()}:{(await Run("id", "-g")).Trim()}"]);
+            Directory.CreateDirectory(OutputDirectory);
+            run.AddRange(["--volume", $"{OutputDirectory}:{ContainerOutput}"]);
+            if (!OperatingSystem.IsWindows())
+            {
+                // A directory of the host keeps its owner inside the container: the sandbox writes to it as that owner.
+                run.AddRange(["--user", $"{(await Run("id", "-u")).Trim()}:{(await Run("id", "-g")).Trim()}"]);
+            }
         }
 
         run.Add(image);
