@@ -43,3 +43,4 @@ Regenerate it from the repository root with `dotnet run --project src/Hosts/Bete
 | 1010 | 2026-11-12 | none |
 | 1014 | 2026-11-12 | none |
 | 1023 | 2026-12-18 | none |
+| 2003 | 2026-12-18 | none |
