@@ -34,7 +34,7 @@ Regenerate it from the repository root with `dotnet run --project src/Hosts/Bete
 | 1022 | 2.0.0 | baseline | 6 | smoke, baseline, efootball | Finished | 624 | Regular Efootball (FIFA) match between two players, booked with Live odds only: booking, the first markets at the switch to Live, both halves and the settled finish, on four channels. |
 | 1023 | 1.0.0 | baseline | 6 | smoke, baseline, efootball | Finished | 1833 | Regular_FIFA_Match_Prematch_Odds |
 | 2001 | 2.0.0 | baseline | 6 | smoke, baseline, efootball | Finished | 570 | Efootball Volta match (2x3 minutes) between two players, booked with Prematch and Live odds: booking, the Prematch markets, the switch to Live before kick-off, both halves and the settled finish, on four channels. |
-| 2002 | 1.0.0 | baseline | 6 | smoke, baseline, efootball | Finished | 1864 | Regular_Volta_Match_Live_Odds |
+| 2002 | 2.0.0 | baseline | 6 | smoke, baseline, efootball | Finished | 544 | Efootball Volta match (2x3 minutes) between two players, booked with Live odds only: booking, the first markets on the Live line, both halves and the settled finish, on four channels. |
 
 ## Retired ids
 
