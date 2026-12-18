@@ -19,7 +19,7 @@ Regenerate it from the repository root with `dotnet run --project src/Hosts/Bete
 | 1004 | 2.0.0 | connect-state | 6 | resilience, connect-state, efootball | Finished | 0 | Connect to a finished match: the case starts after the end of an Efootball (FIFA) match booked with Prematch and Live odds, so a connection receives the finished match in the ConnectionSnapshot of each channel; the one Update after it settles the markets. |
 | 1005 | 2.0.0 | lifecycle | 6 | content, lifecycle, efootball | Canceled | 60 | Cancellation of a match before its start: an Efootball (FIFA) match is booked, never opens a market and is canceled; the client receives time_table and scoreboard according to the status of the match. |
 | 1006 | 1.1.0 | lifecycle | 6 | content, lifecycle, efootball | Canceled | 156 | FIFA_canceled_match_with_markets |
-| 1007 | 1.1.0 | lifecycle | 6 | content, lifecycle, efootball | Canceled | 11 | FIFA_deleted_match |
+| 1007 | 2.0.0 | lifecycle | 6 | content, lifecycle, efootball | Canceled | 121 | Deletion of a match after publication: an Efootball (FIFA) match is booked, opens Prematch markets and is deleted before the start; the time_table State carries `deleted` and the status Canceled, and the markets close. |
 | 1008 | 1.1.0 | lifecycle | 6 | content, lifecycle, efootball | Canceled | 102 | FIFA_technical_lose |
 | 1011 | 1.1.0 | incidents-scoreboard | 6 | content, incidents-scoreboard, efootball | Finished | 647 | FIFA_all_incedents |
 | 1012 | 1.1.0 | trading-content | 6 | content, trading-content, efootball | Finished | 260 | FIFA_probability_only |
