@@ -24,7 +24,7 @@ Regenerate it from the repository root with `dotnet run --project src/Hosts/Bete
 | 1011 | 1.1.0 | incidents-scoreboard | 6 | content, incidents-scoreboard, efootball | Finished | 647 | FIFA_all_incedents |
 | 1012 | 2.0.0 | trading-content | 6 | content, trading-content, efootball | Finished | 796 | Probability only: an Efootball (FIFA) match booked with Prematch and Live odds in which every outcome carries `probability` and neither `price` nor `prices`, as with Probability turned on and Odds turned off, from the first markets to the settled finish. |
 | 1013 | 2.0.0 | trading-content | 6 | content, trading-content, efootball | Finished | 703 | Probability next to odds: an Efootball (FIFA) match booked with Prematch and Live odds in which every outcome carries `probability` together with `price` and `prices`, from the first markets to the settled finish. |
-| 1015 | 1.1.0 | connect-state | 6 | resilience, connect-state, efootball | Finished | 130 | FIFA_booking_after_event_start |
+| 1015 | 2.0.0 | connect-state | 6 | resilience, connect-state, efootball | Finished | 729 | Booking while connected: an Efootball (FIFA) match booked with Prematch and Live odds arrives as a BookingSnapshot on the time_table and scoreboard channels, then plays by Updates, with the MatchSnapshot at the switch to Live, up to the settled finish. |
 | 1016 | 1.1.0 | incidents-scoreboard | 6 | content, incidents-scoreboard, efootball | Finished | 326 | FIFA_change_match_result |
 | 1017 | 1.1.0 | incidents-scoreboard | 6 | content, incidents-scoreboard, efootball | Finished | 769 | Undo_operations_of_event_stages |
 | 1018 | 1.1.0 | incidents-scoreboard | 6 | content, incidents-scoreboard, efootball | Finished | 1286 | Unexpected_incedent |
