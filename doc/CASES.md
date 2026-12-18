@@ -28,7 +28,7 @@ Regenerate it from the repository root with `dotnet run --project src/Hosts/Bete
 | 1016 | 2.0.0 | incidents-scoreboard | 6 | content, incidents-scoreboard, efootball | Finished | 735 | The result changes after the finish: an Efootball (FIFA) match finishes 2:2, the finish is undone in Trader Mode, the match returns to the second half, the settled markets reopen, two more goals are scored and the match finishes 4:3. |
 | 1017 | 1.1.0 | incidents-scoreboard | 6 | content, incidents-scoreboard, efootball | Finished | 769 | Undo_operations_of_event_stages |
 | 1018 | 2.0.0 | incidents-scoreboard | 6 | content, incidents-scoreboard, efootball | Finished | 581 | An incident of an unknown type: in the first half of an Efootball (FIFA) match the incident channel delivers an incident whose `type` (1091) the documentation does not list; the match plays to the settled finish. |
-| 1019 | 1.1.0 | trading-content | 6 | content, trading-content, efootball | Finished | 1286 | Unexpected_market |
+| 1019 | 2.0.0 | trading-content | 6 | content, trading-content, efootball | Finished | 581 | A market of an unknown type: in the first half of an Efootball (FIFA) match one trading Update carries a market with the id `[78,1,1,0,[]]`, a market type the documentation does not list; the match plays to the settled finish. |
 | 1020 | 1.1.0 | console-settings | 6 | content, console-settings, efootball | Finished | 731 | Change_markets_list |
 | 1021 | 1.1.0 | console-settings | 6 | content, console-settings, efootball | Finished | 539 | Change_odds_list |
 | 1022 | 1.0.0 | baseline | 6 | smoke, baseline, efootball | Finished | 1847 | Regular_FIFA_Match_Live_Odds |
