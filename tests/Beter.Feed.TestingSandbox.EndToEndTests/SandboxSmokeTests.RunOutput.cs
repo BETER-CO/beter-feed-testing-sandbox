@@ -20,12 +20,11 @@ public partial class SandboxSmokeTests
         (1001, FeedServiceOptions.JsonProtocol),
         (1002, FeedServiceOptions.JsonProtocol),
         (1022, FeedServiceOptions.JsonProtocol),
-        (1023, FeedServiceOptions.JsonProtocol),
         (2001, FeedServiceOptions.JsonProtocol),
         (2002, FeedServiceOptions.MessagePackProtocol),
     ];
 
-    // The longest smoke case spans 2559 s of feed time: about 128 s at acceleration 20.
+    // The longest smoke case, 1001, spans 701 s of feed time: about 35 s at acceleration 20.
     private static readonly TimeSpan OutputPatience = TimeSpan.FromMinutes(6);
 
     private static readonly JsonValidator RunManifest = SchemaOf("run");

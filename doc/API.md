@@ -57,8 +57,11 @@ The image carries the case files of [`cases/`](../cases), one `<caseId>.json` pe
 case file is compressed with gzip, `<caseId>.json.gz`; the sandbox loads a case set of either form. A file that fails
 the schema stops the container. [`CASES.md`](CASES.md) lists the case set, generated from `cases/`.
 
-- The case files are the former recorded scenarios, converted to the case format without re-recording: they carry
-  `class`, `sport`, `tags`, `terminal`, `duration` and `script`, and no `covers`, `expected` or `exposes` yet.
+- The cases at version 2.0.0 are recorded from matches of December 2026. Beside `class`, `sport`, `tags`,
+  `terminal`, `duration` and `script` they carry `source`, `contract`, `covers`, `expected`, `exposes` and an
+  `initialState`. `source.kind` is `mixed` where a step listed in `source.authoredSteps` changed the recording.
+- The cases at version 1.1.0 (1006, 1008, 1011, 1017, 1021) are still the former recorded scenarios, converted to
+  the case format without re-recording: they carry no `covers`, `expected` or `exposes` yet.
 - [`cases/retired.json`](../cases/retired.json) lists the retired ids, each with its `date` and `replacedBy` (an id
   or `null`). A retired id is listed with `?status=retired` or `?status=all` and resolves on
   `GET /api/cases/{caseId}` with `status: retired` and `replacedBy`. It carries the case file only while `cases/`

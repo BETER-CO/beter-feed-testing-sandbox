@@ -32,20 +32,20 @@ public class CaseSetTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(
-            new[] { 1001, 1002, 1022, 1023, 2001, 2002 },
+            new[] { 1001, 1002, 1022, 2001, 2002 },
             rows.RootElement.EnumerateArray().Select(row => row.GetProperty("caseId").GetInt32()));
         Assert.All(rows.RootElement.EnumerateArray(), row =>
         {
             Assert.Null(CatalogueRow.Failure(row));
             Assert.All(fields, field => Assert.True(row.TryGetProperty(field, out _), $"The row has no {field}."));
             Assert.Equal("baseline", row.GetProperty("class").GetString());
-            Assert.Equal(0, row.GetProperty("covers").GetProperty("count").GetInt32());
+            Assert.True(row.GetProperty("covers").GetProperty("count").GetInt32() > 0);
             Assert.True(row.GetProperty("duration").GetInt32() > 0);
         });
     }
 
     [Fact]
-    public async Task CaseSet_HasTheConvertedCasesAndTheRetiredIds()
+    public async Task CaseSet_HasTheActiveCasesAndTheRetiredIds()
     {
         using var response = await _host.Client.GetAsync("/api/cases?status=all");
         using var rows = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -54,8 +54,8 @@ public class CaseSetTests
             .ToArray();
 
         Assert.All(rows.RootElement.EnumerateArray(), row => Assert.Null(CatalogueRow.Failure(row)));
-        Assert.Equal(24, rows.RootElement.GetArrayLength() - retired.Length);
-        Assert.Equal(new[] { 1009, 1010, 1014 }, retired.Select(row => row.GetProperty("caseId").GetInt32()));
+        Assert.Equal(26, rows.RootElement.GetArrayLength() - retired.Length);
+        Assert.Equal(new[] { 1009, 1010, 1014, 1023, 2003 }, retired.Select(row => row.GetProperty("caseId").GetInt32()));
         Assert.All(retired, row => Assert.Equal(JsonValueKind.Null, row.GetProperty("replacedBy").ValueKind));
     }
 
@@ -72,7 +72,7 @@ public class CaseSetTests
     }
 
     [Fact]
-    public async Task ConvertedCase_IsServedWithItsScript()
+    public async Task Case_IsServedWithItsScript()
     {
         using var response = await _host.Client.GetAsync("/api/cases/5");
         using var served = JsonDocument.Parse(await response.Content.ReadAsStreamAsync());
@@ -84,7 +84,7 @@ public class CaseSetTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("active", served.RootElement.GetProperty("status").GetString());
         Assert.Equal("transport-faults", served.RootElement.GetProperty("class").GetString());
-        Assert.Equal(new[] { ("heartbeatStop", 228120), ("heartbeatResume", 248120) }, directives);
+        Assert.Equal(new[] { ("heartbeatStop", 60000), ("heartbeatResume", 75000) }, directives);
     }
 
     [Fact]

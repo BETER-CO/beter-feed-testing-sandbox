@@ -21,7 +21,7 @@ public partial class SandboxSmokeTests : IClassFixture<SandboxContainer>
 {
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
-    // Case 1001 spans 1681 s of feed time: about 84 s at acceleration 20.
+    // Case 1001 spans 701 s of feed time: about 35 s at acceleration 20.
     private static readonly TimeSpan RunPatience = TimeSpan.FromMinutes(4);
     private static readonly string[] Channels =
         [ChannelNames.Timetable, ChannelNames.Trading, ChannelNames.Scoreboard, ChannelNames.Incident];

@@ -3,15 +3,16 @@ using Beter.Feed.TestingSandbox.Server.UnitTests.Hosting;
 namespace Beter.Feed.TestingSandbox.Server.UnitTests.Runs;
 
 /// <summary>
-/// Case <c>5</c> of the image's case set: the heartbeat of the four hubs stops at 228 120 ms
-/// of the script clock and resumes at 248 120 ms, where the script ends.
+/// Case <c>5</c> of the image's case set: the heartbeat of the four hubs stops at 60 000 ms
+/// of the script clock and resumes at 75 000 ms, three missed heartbeats later, and the
+/// match plays on to its finish at 581 s.
 /// </summary>
 [Collection(ImageCaseSet.Name)]
 public class CaseFiveHeartbeatTests
 {
     private const double Acceleration = 10;
-    private const long StopAt = 228_120;
-    private const long ResumeAt = 248_120;
+    private const long StopAt = 60_000;
+    private const long ResumeAt = 75_000;
 
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(90);
 
