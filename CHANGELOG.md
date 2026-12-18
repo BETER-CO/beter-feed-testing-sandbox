@@ -3,6 +3,7 @@
 Each line is one change a client sees: a case added, changed or retired, or a change of the contract. Newest first.
 
 ## Unreleased
+- Changed case 5 to 2.0.0: Heartbeat silence during play: in the first half of an Efootball (FIFA) match the heartbeats of all four channels stop for 15 seconds, three missed heartbeats, while the messages continue, then resume; the match plays to the settled finish.
 - Added case 4 2.0.0: The same content under a new offset: in the first half of an Efootball (FIFA) match the trading channel delivers an Update that repeats the markets of the Update before it under a new offset; the match plays to the settled finish.
 - Added case 3 2.0.0: The same offset twice: in the first half of an Efootball (FIFA) match the trading channel delivers the newest State again as a RecoverySnapshot, under the offset of the Update before it; the match plays to the settled finish.
 - Added case 2 2.0.0: An older State after newer ones: in the first half of an Efootball (FIFA) match the trading channel delivers a RecoverySnapshot of a State two Updates old, under an offset lower than the last one seen; the match plays to the settled finish.
