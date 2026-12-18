@@ -14,7 +14,7 @@ Regenerate it from the repository root with `dotnet run --project src/Hosts/Bete
 | 4 | 2.0.0 | offsets | 6 | resilience, offsets, efootball | Finished | 581 | The same content under a new offset: in the first half of an Efootball (FIFA) match the trading channel delivers an Update that repeats the markets of the Update before it under a new offset; the match plays to the settled finish. |
 | 5 | 2.0.0 | transport-faults | 6 | resilience, transport-faults, efootball | Finished | 581 | Heartbeat silence during play: in the first half of an Efootball (FIFA) match the heartbeats of all four channels stop for 15 seconds, three missed heartbeats, while the messages continue, then resume; the match plays to the settled finish. |
 | 1001 | 2.0.0 | baseline | 6 | smoke, baseline, efootball | Finished | 701 | Regular Efootball (FIFA) match between two players, booked with Prematch and Live odds: booking, the switch from Prematch to Live before kick-off, both halves and the settled finish, on four channels. |
-| 1002 | 1.1.0 | baseline | 6 | smoke, baseline, efootball | Finished | 1059 | FIFA_match_between_bots |
+| 1002 | 2.0.0 | baseline | 6 | smoke, baseline, efootball | Finished | 662 | Efootball (FIFA) match of a bot league, booked with Prematch and Live odds: the Prematch markets, the switch to Live at the start, both halves and the settled finish, on four channels. |
 | 1003 | 1.1.0 | connect-state | 6 | resilience, connect-state, efootball | Finished | 348 | FIFA_connect_after_start |
 | 1004 | 1.1.0 | connect-state | 6 | resilience, connect-state, efootball | Finished | 153 | FIFA_connect_after_finish |
 | 1005 | 1.1.0 | lifecycle | 6 | content, lifecycle, efootball | Canceled | 137 | FIFA_canceled_match_without_markets |
