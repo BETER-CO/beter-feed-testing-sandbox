@@ -3,6 +3,7 @@
 Each line is one change a client sees: a case added, changed or retired, or a change of the contract. Newest first.
 
 ## Unreleased
+- Changed case 1 to 2.0.0: A message for an unknown match: in the first half of an Efootball (FIFA) match the trading channel delivers one Update whose `id` names a match the consumer never received; the match itself plays to the settled finish.
 
 - The image is built on the chiseled ASP.NET runtime image and holds its case files compressed: about 62 MB to pull
   instead of about 105 MB. It has no shell and no package manager, so `docker exec <container> sh` fails.

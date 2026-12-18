@@ -8,7 +8,7 @@ Regenerate it from the repository root with `dotnet run --project src/Hosts/Bete
 
 | Case | Version | Class | Sport | Tags | Terminal | Duration (seconds) | Description |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 1.1.0 | trading-content | 6 | content, trading-content, efootball | Finished | 170 | Case_with_different_event_id |
+| 1 | 2.0.0 | trading-content | 6 | content, trading-content, efootball | Finished | 581 | A message for an unknown match: in the first half of an Efootball (FIFA) match the trading channel delivers one Update whose `id` names a match the consumer never received; the match itself plays to the settled finish. |
 | 5 | 1.1.0 | transport-faults | 3 | resilience, transport-faults, counterstrike | Finished | 248 | Stop_heartbeat_command |
 | 1001 | 1.1.0 | baseline | 6 | smoke, baseline, efootball | Finished | 1681 | Regular_FIFA_Match |
 | 1002 | 1.1.0 | baseline | 6 | smoke, baseline, efootball | Finished | 1059 | FIFA_match_between_bots |
