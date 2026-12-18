@@ -1,7 +1,7 @@
 {
   "caseId": 1005,
-  "version": "1.1.0",
-  "description": "FIFA_canceled_match_without_markets",
+  "version": "2.0.0",
+  "description": "Cancellation of a match before its start: an Efootball (FIFA) match is booked, never opens a market and is canceled; the client receives time_table and scoreboard according to the status of the match.",
   "class": "lifecycle",
   "sport": 6,
   "tags": [
@@ -9,16 +9,187 @@
     "lifecycle",
     "efootball"
   ],
+  "source": {
+    "kind": "mixed",
+    "matchId": "01a27f87-5cb1-71b3-8874-6a158c3fe987",
+    "date": "2026-12-16",
+    "authoredSteps": [
+      "`deleted` taken out of the time_table State of the cancellation: the recorded match was deleted manually, the case shows a cancellation",
+      "silent gaps above 30 s shortened to 30 s: 2"
+    ]
+  },
+  "contract": {
+    "fetchedAt": "2026-10-31",
+    "newestChange": "2026-10-01"
+  },
+  "covers": [
+    {
+      "page": "feed/time-table-feed/general-info-tt",
+      "section": "Cancellation of Match before start"
+    },
+    {
+      "page": "feed/time-table-feed/data-contracts-tt",
+      "section": "Match Status"
+    }
+  ],
   "terminal": "Canceled",
-  "duration": 137,
+  "start": "onConnect",
+  "maxAcceleration": 20,
+  "duration": 60,
+  "initialState": {
+    "matches": []
+  },
   "script": [
+    {
+      "at": 0,
+      "channel": "time_table",
+      "messageType": "time_table",
+      "value": [
+        {
+          "sport": "Fifa",
+          "sportId": 6,
+          "startDate": "2026-12-16T20:18:17.2Z",
+          "status": 1,
+          "country": {
+            "id": "54dee6c1-fbe7-421e-b717-29f3bb0eca66",
+            "name": {
+              "en": "Ukraine (UA)",
+              "ru": "Ukraine (UA)"
+            }
+          },
+          "category": {
+            "id": "659ce81f-999b-451c-9787-8f19c9d860ca",
+            "name": {
+              "en": "Ukraine",
+              "ru": "Ukraine"
+            }
+          },
+          "league": {
+            "competitorType": 0,
+            "brand": {
+              "id": "3c119bb7-cffd-4eec-a970-0d75b2c756ec",
+              "name": {
+                "en": "ESportsBattle",
+                "ru": "ESportsBattle"
+              }
+            },
+            "id": "520051a3-2de5-4d1d-b69b-8bd5b00f8649",
+            "name": {
+              "en": "FA Cup",
+              "ru": "FA Cup"
+            }
+          },
+          "tournament": {
+            "id": "01a27f87-3ed9-7adc-867d-ba4b0c7dfaf3",
+            "name": {
+              "en": "FA Cup 2026-12-17",
+              "ru": "FA Cup 2026-12-17"
+            }
+          },
+          "venue": {
+            "console": "console-11",
+            "id": "39af678c-c6ba-4e10-b5be-1fbad04ef33c",
+            "name": {
+              "en": "Stamford Bridge",
+              "ru": "Stamford Bridge"
+            }
+          },
+          "participants": [
+            {
+              "team": {
+                "id": "fefe69ab-48ae-493b-8163-0d856aa48511",
+                "name": {
+                  "en": "Aston Villa",
+                  "ru": "Aston Villa"
+                }
+              },
+              "id": "f59485cc-fc3f-46cc-9a3f-93736061058b",
+              "name": {
+                "en": "Gaga",
+                "ru": "Gaga"
+              }
+            },
+            {
+              "team": {
+                "id": "736489ed-6d26-4820-b527-b28ec3d9340f",
+                "name": {
+                  "en": "Newcastle",
+                  "ru": "Newcastle"
+                }
+              },
+              "id": "019eea22-32c5-71fa-9991-f018652a549e",
+              "name": {
+                "en": "Jokadinho",
+                "ru": "Jokadinho"
+              }
+            }
+          ],
+          "participantStructure": [
+            {
+              "id": "f59485cc-fc3f-46cc-9a3f-93736061058b",
+              "participantType": 3,
+              "order": 1,
+              "name": "Gaga",
+              "attributes": {
+                "nickname": "Gaga"
+              },
+              "composition": [
+                {
+                  "id": "fefe69ab-48ae-493b-8163-0d856aa48511",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Aston Villa",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            },
+            {
+              "id": "019eea22-32c5-71fa-9991-f018652a549e",
+              "participantType": 3,
+              "order": 2,
+              "name": "Jokadinho",
+              "attributes": {
+                "nickname": "Jokadinho"
+              },
+              "composition": [
+                {
+                  "id": "736489ed-6d26-4820-b527-b28ec3d9340f",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Newcastle",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            }
+          ],
+          "timestamp": 1797435907934,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 3,
+          "offset": 1704777488953,
+          "extra": {
+            "realTimeDuration": "4",
+            "format": "2x4",
+            "onlineMode": "1"
+          },
+          "excludedParticipants": [],
+          "id": "01a27f87-5cb1-71b3-8874-6a158c3fe987",
+          "name": {
+            "en": "Aston Villa (Gaga) - Newcastle (Jokadinho)",
+            "ru": "Aston Villa (Gaga) - Newcastle (Jokadinho)"
+          }
+        }
+      ]
+    },
     {
       "at": 0,
       "channel": "scoreboard",
       "messageType": "scoreboard",
       "value": [
         {
-          "id": "046102f2-2110-48a9-a8b5-4005ffa49484",
+          "id": "01a27f87-5cb1-71b3-8874-6a158c3fe987",
           "sportId": 6,
           "stage": 1,
           "scores": [
@@ -31,361 +202,395 @@
               "interval": 18,
               "result": 1,
               "score": "0-0"
+            },
+            {
+              "interval": 1,
+              "result": 43,
+              "score": "0-0"
+            },
+            {
+              "interval": 18,
+              "result": 43,
+              "score": "0-0"
             }
           ],
+          "playerProps": [],
+          "winners": [],
           "timer": {
-            "timeStamp": 1714384989067,
+            "timeStamp": 1797435907820,
             "timerValue": 0,
             "accelerationFactor": 11.25,
             "enabled": false,
             "direction": 0
           },
           "regulations": {
-            "matchFormat": null,
-            "canBeDrawInMap": null,
-            "maps": null,
-            "realTimeDuration": 6,
-            "extraPeriodRealTimeDuration": null,
-            "roundQty": null
+            "realTimeDuration": 4
           },
-          "timestamp": 1714384989080,
+          "timestamp": 1797435907853,
           "msgType": 3,
-          "offset": 12860168
+          "offset": 1704777488946
         }
       ]
     },
     {
-      "at": 2,
+      "at": 30000,
       "channel": "time_table",
       "messageType": "time_table",
       "value": [
         {
           "sport": "Fifa",
           "sportId": 6,
-          "startDate": "2024-04-29T10:04:00Z",
+          "startDate": "2026-12-16T20:18:17.2Z",
           "status": 1,
           "country": {
             "id": "54dee6c1-fbe7-421e-b717-29f3bb0eca66",
             "name": {
-              "en": "Ukraine",
-              "ru": "Украина"
+              "en": "Ukraine (UA)",
+              "ru": "Ukraine (UA)"
             }
           },
           "category": {
             "id": "659ce81f-999b-451c-9787-8f19c9d860ca",
             "name": {
               "en": "Ukraine",
-              "ru": "Украина"
+              "ru": "Ukraine"
             }
           },
           "league": {
             "competitorType": 0,
             "brand": {
+              "id": "3c119bb7-cffd-4eec-a970-0d75b2c756ec",
               "name": {
                 "en": "ESportsBattle",
                 "ru": "ESportsBattle"
               }
             },
-            "id": "3fc669a6-8eb0-4894-9e0c-0a5e352bdc7e",
+            "id": "520051a3-2de5-4d1d-b69b-8bd5b00f8649",
             "name": {
-              "en": "Premier League",
-              "ru": "Премьер лига"
+              "en": "FA Cup",
+              "ru": "FA Cup"
             }
           },
           "tournament": {
-            "id": "38273657-8d80-4b34-a2df-eea89378a75e",
+            "id": "01a27f87-3ed9-7adc-867d-ba4b0c7dfaf3",
             "name": {
-              "en": "Premier League 2024-04-29",
-              "ru": "Премьер лига 2024-04-29"
+              "en": "FA Cup 2026-12-17",
+              "ru": "FA Cup 2026-12-17"
             }
           },
           "venue": {
-            "console": "console-4",
-            "id": "ff7d3d3f-68cd-4344-bff4-132349373140",
+            "console": "console-11",
+            "id": "39af678c-c6ba-4e10-b5be-1fbad04ef33c",
             "name": {
-              "en": "Wembley",
-              "ru": "Wembley"
+              "en": "Stamford Bridge",
+              "ru": "Stamford Bridge"
             }
           },
           "participants": [
             {
               "team": {
-                "id": "881a2f58-a190-412d-b52e-48f5a678f40b",
+                "id": "fefe69ab-48ae-493b-8163-0d856aa48511",
                 "name": {
-                  "en": "Tottenham Hotspur",
-                  "ru": "Тоттенхэм"
+                  "en": "Aston Villa",
+                  "ru": "Aston Villa"
                 }
               },
-              "id": "babf4e6c-6636-4a6f-95a9-2a7efb7a4180",
+              "id": "f59485cc-fc3f-46cc-9a3f-93736061058b",
               "name": {
-                "en": "Bane",
-                "ru": "Bane"
+                "en": "Gaga",
+                "ru": "Gaga"
               }
             },
             {
               "team": {
-                "id": "609b11ef-8441-45e1-918e-b44822ffa001",
+                "id": "736489ed-6d26-4820-b527-b28ec3d9340f",
                 "name": {
-                  "en": "Arsenal",
-                  "ru": "Арсенал"
+                  "en": "Newcastle",
+                  "ru": "Newcastle"
                 }
               },
-              "id": "dd9b2fe4-078b-4de5-a93d-f5c2563eb440",
+              "id": "019eea22-32c5-71fa-9991-f018652a549e",
               "name": {
-                "en": "Andrew",
-                "ru": "Andrew"
+                "en": "Jokadinho",
+                "ru": "Jokadinho"
               }
             }
           ],
-          "timestamp": 1714384989058,
+          "participantStructure": [
+            {
+              "id": "f59485cc-fc3f-46cc-9a3f-93736061058b",
+              "participantType": 3,
+              "order": 1,
+              "name": "Gaga",
+              "attributes": {
+                "nickname": "Gaga"
+              },
+              "composition": [
+                {
+                  "id": "fefe69ab-48ae-493b-8163-0d856aa48511",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Aston Villa",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            },
+            {
+              "id": "019eea22-32c5-71fa-9991-f018652a549e",
+              "participantType": 3,
+              "order": 2,
+              "name": "Jokadinho",
+              "attributes": {
+                "nickname": "Jokadinho"
+              },
+              "composition": [
+                {
+                  "id": "736489ed-6d26-4820-b527-b28ec3d9340f",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Newcastle",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            }
+          ],
+          "broadcastUrl": "https://smdvks.live/embed.php/?match_id=47998948&type=s",
+          "timestamp": 1797435944865,
           "willBeLive": true,
-          "willBePrematch": false,
-          "msgType": 3,
-          "offset": 12860218,
-          "id": "046102f2-2110-48a9-a8b5-4005ffa49484",
-          "name": {
-            "en": "Tottenham Hotspur (Bane) - Arsenal (Andrew)",
-            "ru": "Тоттенхэм (Bane) - Арсенал (Andrew)"
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704777510802,
+          "extra": {
+            "realTimeDuration": "4",
+            "format": "2x4",
+            "onlineMode": "1"
           },
-          "extra": {}
+          "excludedParticipants": [],
+          "id": "01a27f87-5cb1-71b3-8874-6a158c3fe987",
+          "name": {
+            "en": "Aston Villa (Gaga) - Newcastle (Jokadinho)",
+            "ru": "Aston Villa (Gaga) - Newcastle (Jokadinho)"
+          }
         }
       ]
     },
     {
-      "at": 136961,
+      "at": 60000,
       "channel": "time_table",
       "messageType": "time_table",
       "value": [
         {
           "sport": "Fifa",
           "sportId": 6,
-          "startDate": "2024-04-29T10:04:00Z",
+          "startDate": "2026-12-16T20:18:17.2Z",
           "status": 5,
           "country": {
             "id": "54dee6c1-fbe7-421e-b717-29f3bb0eca66",
             "name": {
-              "en": "Ukraine",
-              "ru": "Украина"
+              "en": "Ukraine (UA)",
+              "ru": "Ukraine (UA)"
             }
           },
           "category": {
             "id": "659ce81f-999b-451c-9787-8f19c9d860ca",
             "name": {
               "en": "Ukraine",
-              "ru": "Украина"
+              "ru": "Ukraine"
             }
           },
           "league": {
             "competitorType": 0,
             "brand": {
+              "id": "3c119bb7-cffd-4eec-a970-0d75b2c756ec",
               "name": {
                 "en": "ESportsBattle",
                 "ru": "ESportsBattle"
               }
             },
-            "id": "3fc669a6-8eb0-4894-9e0c-0a5e352bdc7e",
+            "id": "520051a3-2de5-4d1d-b69b-8bd5b00f8649",
             "name": {
-              "en": "Premier League",
-              "ru": "Премьер лига"
+              "en": "FA Cup",
+              "ru": "FA Cup"
             }
           },
           "tournament": {
-            "id": "38273657-8d80-4b34-a2df-eea89378a75e",
+            "id": "01a27f87-3ed9-7adc-867d-ba4b0c7dfaf3",
             "name": {
-              "en": "Premier League 2024-04-29",
-              "ru": "Премьер лига 2024-04-29"
+              "en": "FA Cup 2026-12-17",
+              "ru": "FA Cup 2026-12-17"
             }
           },
           "venue": {
-            "console": "console-4",
-            "id": "ff7d3d3f-68cd-4344-bff4-132349373140",
+            "console": "console-11",
+            "id": "39af678c-c6ba-4e10-b5be-1fbad04ef33c",
             "name": {
-              "en": "Wembley",
-              "ru": "Wembley"
+              "en": "Stamford Bridge",
+              "ru": "Stamford Bridge"
             }
           },
           "participants": [
             {
               "team": {
-                "id": "881a2f58-a190-412d-b52e-48f5a678f40b",
+                "id": "fefe69ab-48ae-493b-8163-0d856aa48511",
                 "name": {
-                  "en": "Tottenham Hotspur",
-                  "ru": "Тоттенхэм"
+                  "en": "Aston Villa",
+                  "ru": "Aston Villa"
                 }
               },
-              "id": "babf4e6c-6636-4a6f-95a9-2a7efb7a4180",
+              "id": "f59485cc-fc3f-46cc-9a3f-93736061058b",
               "name": {
-                "en": "Bane",
-                "ru": "Bane"
+                "en": "Gaga",
+                "ru": "Gaga"
               }
             },
             {
               "team": {
-                "id": "609b11ef-8441-45e1-918e-b44822ffa001",
+                "id": "736489ed-6d26-4820-b527-b28ec3d9340f",
                 "name": {
-                  "en": "Arsenal",
-                  "ru": "Арсенал"
+                  "en": "Newcastle",
+                  "ru": "Newcastle"
                 }
               },
-              "id": "dd9b2fe4-078b-4de5-a93d-f5c2563eb440",
+              "id": "019eea22-32c5-71fa-9991-f018652a549e",
               "name": {
-                "en": "Andrew",
-                "ru": "Andrew"
+                "en": "Jokadinho",
+                "ru": "Jokadinho"
               }
             }
           ],
-          "timestamp": 1714385472712,
-          "willBeLive": false,
-          "willBePrematch": false,
-          "msgType": 1,
-          "offset": 12860260,
-          "id": "046102f2-2110-48a9-a8b5-4005ffa49484",
-          "name": {
-            "en": "Tottenham Hotspur (Bane) - Arsenal (Andrew)",
-            "ru": "Тоттенхэм (Bane) - Арсенал (Andrew)"
-          },
-          "extra": {}
-        }
-      ]
-    },
-    {
-      "at": 136978,
-      "channel": "scoreboard",
-      "messageType": "scoreboard",
-      "value": [
-        {
-          "id": "046102f2-2110-48a9-a8b5-4005ffa49484",
-          "sportId": 6,
-          "stage": 1,
-          "scores": [
+          "participantStructure": [
             {
-              "interval": 1,
-              "result": 1,
-              "score": "0-0"
+              "id": "f59485cc-fc3f-46cc-9a3f-93736061058b",
+              "participantType": 3,
+              "order": 1,
+              "name": "Gaga",
+              "attributes": {
+                "nickname": "Gaga"
+              },
+              "composition": [
+                {
+                  "id": "fefe69ab-48ae-493b-8163-0d856aa48511",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Aston Villa",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
             },
             {
-              "interval": 18,
-              "result": 1,
-              "score": "0-0"
+              "id": "019eea22-32c5-71fa-9991-f018652a549e",
+              "participantType": 3,
+              "order": 2,
+              "name": "Jokadinho",
+              "attributes": {
+                "nickname": "Jokadinho"
+              },
+              "composition": [
+                {
+                  "id": "736489ed-6d26-4820-b527-b28ec3d9340f",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Newcastle",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
             }
           ],
-          "timer": {
-            "timeStamp": 1714384989067,
-            "timerValue": 0,
-            "accelerationFactor": 11.25,
-            "enabled": false,
-            "direction": 0
-          },
-          "regulations": {
-            "matchFormat": null,
-            "canBeDrawInMap": null,
-            "maps": null,
-            "realTimeDuration": 6,
-            "extraPeriodRealTimeDuration": null,
-            "roundQty": null
-          },
-          "timestamp": 1714385472738,
-          "msgType": 1,
-          "offset": 12860262
-        }
-      ]
-    },
-    {
-      "at": 137065,
-      "channel": "time_table",
-      "messageType": "time_table",
-      "value": [
-        {
-          "sport": "Fifa",
-          "sportId": 6,
-          "startDate": "2024-04-29T10:04:00Z",
-          "status": 5,
-          "country": {
-            "id": "54dee6c1-fbe7-421e-b717-29f3bb0eca66",
-            "name": {
-              "en": "Ukraine",
-              "ru": "Украина"
-            }
-          },
-          "category": {
-            "id": "659ce81f-999b-451c-9787-8f19c9d860ca",
-            "name": {
-              "en": "Ukraine",
-              "ru": "Украина"
-            }
-          },
-          "league": {
-            "competitorType": 0,
-            "brand": {
-              "name": {
-                "en": "ESportsBattle",
-                "ru": "ESportsBattle"
-              }
-            },
-            "id": "3fc669a6-8eb0-4894-9e0c-0a5e352bdc7e",
-            "name": {
-              "en": "Premier League",
-              "ru": "Премьер лига"
-            }
-          },
-          "tournament": {
-            "id": "38273657-8d80-4b34-a2df-eea89378a75e",
-            "name": {
-              "en": "Premier League 2024-04-29",
-              "ru": "Премьер лига 2024-04-29"
-            }
-          },
-          "venue": {
-            "console": "console-4",
-            "id": "ff7d3d3f-68cd-4344-bff4-132349373140",
-            "name": {
-              "en": "Wembley",
-              "ru": "Wembley"
-            }
-          },
-          "participants": [
-            {
-              "team": {
-                "id": "881a2f58-a190-412d-b52e-48f5a678f40b",
-                "name": {
-                  "en": "Tottenham Hotspur",
-                  "ru": "Тоттенхэм"
-                }
-              },
-              "id": "babf4e6c-6636-4a6f-95a9-2a7efb7a4180",
-              "name": {
-                "en": "Bane",
-                "ru": "Bane"
-              }
-            },
-            {
-              "team": {
-                "id": "609b11ef-8441-45e1-918e-b44822ffa001",
-                "name": {
-                  "en": "Arsenal",
-                  "ru": "Арсенал"
-                }
-              },
-              "id": "dd9b2fe4-078b-4de5-a93d-f5c2563eb440",
-              "name": {
-                "en": "Andrew",
-                "ru": "Andrew"
-              }
-            }
-          ],
-          "timestamp": 1714385472712,
+          "broadcastUrl": "https://smdvks.live/embed.php/?match_id=47998948&type=s",
+          "timestamp": 1797435974837,
           "willBeLive": true,
-          "willBePrematch": false,
+          "willBePrematch": true,
           "msgType": 1,
-          "offset": 12860261,
-          "id": "046102f2-2110-48a9-a8b5-4005ffa49484",
-          "name": {
-            "en": "Tottenham Hotspur (Bane) - Arsenal (Andrew)",
-            "ru": "Тоттенхэм (Bane) - Арсенал (Andrew)"
+          "offset": 1704778062144,
+          "extra": {
+            "realTimeDuration": "4",
+            "format": "2x4",
+            "onlineMode": "1"
           },
-          "extra": {}
+          "excludedParticipants": [],
+          "id": "01a27f87-5cb1-71b3-8874-6a158c3fe987",
+          "name": {
+            "en": "Aston Villa (Gaga) - Newcastle (Jokadinho)",
+            "ru": "Aston Villa (Gaga) - Newcastle (Jokadinho)"
+          }
         }
       ]
     }
-  ]
+  ],
+  "expected": [
+    {
+      "id": "EX-1005-1",
+      "when": 3,
+      "behaviour": "The integration takes the change of `status` from NotStarted (1) to Canceled (5) in a time_table Update as the cancellation of the match before its start.",
+      "cites": [
+        {
+          "page": "feed/time-table-feed/general-info-tt",
+          "section": "Cancellation of Match before start"
+        }
+      ],
+      "basis": "documented"
+    },
+    {
+      "id": "EX-1005-2",
+      "when": 3,
+      "behaviour": "The integration reads `status` 5 as Canceled, one of the statuses of a match next to NotStarted (1), Started (2), Finished (3) and Suspended (4).",
+      "cites": [
+        {
+          "page": "feed/time-table-feed/data-contracts-tt",
+          "section": "Match Status"
+        }
+      ],
+      "basis": "documented"
+    }
+  ],
+  "exposes": {
+    "terminal": "Canceled",
+    "messages": {
+      "time_table": {
+        "sent": 3,
+        "byMsgType": {
+          "1": 2,
+          "3": 1
+        }
+      },
+      "scoreboard": {
+        "sent": 1,
+        "byMsgType": {
+          "3": 1
+        }
+      }
+    },
+    "offsets": {
+      "time_table": {
+        "first": 1,
+        "last": 4,
+        "resent": 0
+      },
+      "scoreboard": {
+        "first": 2,
+        "last": 2,
+        "resent": 0
+      }
+    },
+    "matches": [
+      {
+        "finalState": "Canceled",
+        "marketsByStatus": {
+          "Opened": 0,
+          "Removed": 0,
+          "Resulted": 0
+        },
+        "incidentsByType": {}
+      }
+    ],
+    "directives": [],
+    "observed": [
+      "connections",
+      "snapshots"
+    ]
+  }
 }

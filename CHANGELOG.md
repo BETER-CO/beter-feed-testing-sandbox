@@ -3,6 +3,7 @@
 Each line is one change a client sees: a case added, changed or retired, or a change of the contract. Newest first.
 
 ## Unreleased
+- Changed case 1005 to 2.0.0: Cancellation of a match before its start: an Efootball (FIFA) match is booked, never opens a market and is canceled; the client receives time_table and scoreboard according to the status of the match.
 - Changed case 1004 to 2.0.0: Connect to a finished match: the case starts after the end of an Efootball (FIFA) match booked with Prematch and Live odds, so a connection receives the finished match in the ConnectionSnapshot of each channel; the one Update after it settles the markets.
 - Changed case 1003 to 2.0.0: Connect to a running match: the case starts in the first half of an Efootball (FIFA) match booked with Prematch and Live odds, so a connection receives the running match in the ConnectionSnapshot of each channel and the Updates up to the settled finish after it.
 - Changed case 1002 to 2.0.0: Efootball (FIFA) match of a bot league, booked with Prematch and Live odds: the Prematch markets, the switch to Live at the start, both halves and the settled finish, on four channels.
