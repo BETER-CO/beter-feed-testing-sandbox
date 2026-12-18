@@ -3,6 +3,7 @@
 Each line is one change a client sees: a case added, changed or retired, or a change of the contract. Newest first.
 
 ## Unreleased
+- Changed case 1012 to 2.0.0: Probability only: an Efootball (FIFA) match booked with Prematch and Live odds in which every outcome carries `probability` and neither `price` nor `prices`, as with Probability turned on and Odds turned off, from the first markets to the settled finish.
 - Changed case 1007 to 2.0.0: Deletion of a match after publication: an Efootball (FIFA) match is booked, opens Prematch markets and is deleted before the start; the time_table State carries `deleted` and the status Canceled, and the markets close.
 - Changed case 1005 to 2.0.0: Cancellation of a match before its start: an Efootball (FIFA) match is booked, never opens a market and is canceled; the client receives time_table and scoreboard according to the status of the match.
 - Changed case 1004 to 2.0.0: Connect to a finished match: the case starts after the end of an Efootball (FIFA) match booked with Prematch and Live odds, so a connection receives the finished match in the ConnectionSnapshot of each channel; the one Update after it settles the markets.

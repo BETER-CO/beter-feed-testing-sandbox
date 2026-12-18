@@ -22,7 +22,7 @@ Regenerate it from the repository root with `dotnet run --project src/Hosts/Bete
 | 1007 | 2.0.0 | lifecycle | 6 | content, lifecycle, efootball | Canceled | 121 | Deletion of a match after publication: an Efootball (FIFA) match is booked, opens Prematch markets and is deleted before the start; the time_table State carries `deleted` and the status Canceled, and the markets close. |
 | 1008 | 1.1.0 | lifecycle | 6 | content, lifecycle, efootball | Canceled | 102 | FIFA_technical_lose |
 | 1011 | 1.1.0 | incidents-scoreboard | 6 | content, incidents-scoreboard, efootball | Finished | 647 | FIFA_all_incedents |
-| 1012 | 1.1.0 | trading-content | 6 | content, trading-content, efootball | Finished | 260 | FIFA_probability_only |
+| 1012 | 2.0.0 | trading-content | 6 | content, trading-content, efootball | Finished | 796 | Probability only: an Efootball (FIFA) match booked with Prematch and Live odds in which every outcome carries `probability` and neither `price` nor `prices`, as with Probability turned on and Odds turned off, from the first markets to the settled finish. |
 | 1013 | 1.1.0 | trading-content | 6 | content, trading-content, efootball | Finished | 561 | FIFA_probability_and_odds |
 | 1015 | 1.1.0 | connect-state | 6 | resilience, connect-state, efootball | Finished | 130 | FIFA_booking_after_event_start |
 | 1016 | 1.1.0 | incidents-scoreboard | 6 | content, incidents-scoreboard, efootball | Finished | 326 | FIFA_change_match_result |
