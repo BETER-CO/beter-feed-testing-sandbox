@@ -3,6 +3,7 @@
 Each line is one change a client sees: a case added, changed or retired, or a change of the contract. Newest first.
 
 ## Unreleased
+- Retired case 1023
 - Changed case 2002 to 2.0.0: Efootball Volta match (2x3 minutes) between two players, booked with Live odds only: booking, the first markets on the Live line, both halves and the settled finish, on four channels.
 - Changed case 2001 to 2.0.0: Efootball Volta match (2x3 minutes) between two players, booked with Prematch and Live odds: booking, the Prematch markets, the switch to Live before kick-off, both halves and the settled finish, on four channels.
 - Changed case 1022 to 2.0.0: Regular Efootball (FIFA) match between two players, booked with Live odds only: booking, the first markets at the switch to Live, both halves and the settled finish, on four channels.

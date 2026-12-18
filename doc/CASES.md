@@ -32,7 +32,6 @@ Regenerate it from the repository root with `dotnet run --project src/Hosts/Bete
 | 1020 | 2.0.0 | console-settings | 6 | content, console-settings, efootball | Finished | 581 | The list of markets changes during the match: in the first half of an Efootball (FIFA) match the Total, Exact Score and Odd/Even markets leave the trading messages, as turned off in Market Customization, and from the start of the second half the Total markets are back. |
 | 1021 | 1.1.0 | console-settings | 6 | content, console-settings, efootball | Finished | 539 | Change_odds_list |
 | 1022 | 2.0.0 | baseline | 6 | smoke, baseline, efootball | Finished | 624 | Regular Efootball (FIFA) match between two players, booked with Live odds only: booking, the first markets at the switch to Live, both halves and the settled finish, on four channels. |
-| 1023 | 1.0.0 | baseline | 6 | smoke, baseline, efootball | Finished | 1833 | Regular_FIFA_Match_Prematch_Odds |
 | 2001 | 2.0.0 | baseline | 6 | smoke, baseline, efootball | Finished | 570 | Efootball Volta match (2x3 minutes) between two players, booked with Prematch and Live odds: booking, the Prematch markets, the switch to Live before kick-off, both halves and the settled finish, on four channels. |
 | 2002 | 2.0.0 | baseline | 6 | smoke, baseline, efootball | Finished | 544 | Efootball Volta match (2x3 minutes) between two players, booked with Live odds only: booking, the first markets on the Live line, both halves and the settled finish, on four channels. |
 
@@ -43,3 +42,4 @@ Regenerate it from the repository root with `dotnet run --project src/Hosts/Bete
 | 1009 | 2026-11-12 | none |
 | 1010 | 2026-11-12 | none |
 | 1014 | 2026-11-12 | none |
+| 1023 | 2026-12-18 | none |
