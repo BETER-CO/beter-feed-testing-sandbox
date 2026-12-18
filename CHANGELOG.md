@@ -3,6 +3,7 @@
 Each line is one change a client sees: a case added, changed or retired, or a change of the contract. Newest first.
 
 ## Unreleased
+- Changed case 1020 to 2.0.0: The list of markets changes during the match: in the first half of an Efootball (FIFA) match the Total, Exact Score and Odd/Even markets leave the trading messages, as turned off in Market Customization, and from the start of the second half the Total markets are back.
 - Changed case 1019 to 2.0.0: A market of an unknown type: in the first half of an Efootball (FIFA) match one trading Update carries a market with the id `[78,1,1,0,[]]`, a market type the documentation does not list; the match plays to the settled finish.
 - Changed case 1018 to 2.0.0: An incident of an unknown type: in the first half of an Efootball (FIFA) match the incident channel delivers an incident whose `type` (1091) the documentation does not list; the match plays to the settled finish.
 - Changed case 1016 to 2.0.0: The result changes after the finish: an Efootball (FIFA) match finishes 2:2, the finish is undone in Trader Mode, the match returns to the second half, the settled markets reopen, two more goals are scored and the match finishes 4:3.

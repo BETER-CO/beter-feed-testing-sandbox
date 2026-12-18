@@ -29,7 +29,7 @@ Regenerate it from the repository root with `dotnet run --project src/Hosts/Bete
 | 1017 | 1.1.0 | incidents-scoreboard | 6 | content, incidents-scoreboard, efootball | Finished | 769 | Undo_operations_of_event_stages |
 | 1018 | 2.0.0 | incidents-scoreboard | 6 | content, incidents-scoreboard, efootball | Finished | 581 | An incident of an unknown type: in the first half of an Efootball (FIFA) match the incident channel delivers an incident whose `type` (1091) the documentation does not list; the match plays to the settled finish. |
 | 1019 | 2.0.0 | trading-content | 6 | content, trading-content, efootball | Finished | 581 | A market of an unknown type: in the first half of an Efootball (FIFA) match one trading Update carries a market with the id `[78,1,1,0,[]]`, a market type the documentation does not list; the match plays to the settled finish. |
-| 1020 | 1.1.0 | console-settings | 6 | content, console-settings, efootball | Finished | 731 | Change_markets_list |
+| 1020 | 2.0.0 | console-settings | 6 | content, console-settings, efootball | Finished | 581 | The list of markets changes during the match: in the first half of an Efootball (FIFA) match the Total, Exact Score and Odd/Even markets leave the trading messages, as turned off in Market Customization, and from the start of the second half the Total markets are back. |
 | 1021 | 1.1.0 | console-settings | 6 | content, console-settings, efootball | Finished | 539 | Change_odds_list |
 | 1022 | 1.0.0 | baseline | 6 | smoke, baseline, efootball | Finished | 1847 | Regular_FIFA_Match_Live_Odds |
 | 1023 | 1.0.0 | baseline | 6 | smoke, baseline, efootball | Finished | 1833 | Regular_FIFA_Match_Prematch_Odds |
