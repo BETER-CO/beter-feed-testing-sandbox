@@ -10,6 +10,7 @@ Regenerate it from the repository root with `dotnet run --project src/Hosts/Bete
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 2.0.0 | trading-content | 6 | content, trading-content, efootball | Finished | 581 | A message for an unknown match: in the first half of an Efootball (FIFA) match the trading channel delivers one Update whose `id` names a match the consumer never received; the match itself plays to the settled finish. |
 | 2 | 2.0.0 | offsets | 6 | resilience, offsets, efootball | Finished | 581 | An older State after newer ones: in the first half of an Efootball (FIFA) match the trading channel delivers a RecoverySnapshot of a State two Updates old, under an offset lower than the last one seen; the match plays to the settled finish. |
+| 3 | 2.0.0 | offsets | 6 | resilience, offsets, efootball | Finished | 581 | The same offset twice: in the first half of an Efootball (FIFA) match the trading channel delivers the newest State again as a RecoverySnapshot, under the offset of the Update before it; the match plays to the settled finish. |
 | 5 | 1.1.0 | transport-faults | 3 | resilience, transport-faults, counterstrike | Finished | 248 | Stop_heartbeat_command |
 | 1001 | 1.1.0 | baseline | 6 | smoke, baseline, efootball | Finished | 1681 | Regular_FIFA_Match |
 | 1002 | 1.1.0 | baseline | 6 | smoke, baseline, efootball | Finished | 1059 | FIFA_match_between_bots |

@@ -3,6 +3,7 @@
 Each line is one change a client sees: a case added, changed or retired, or a change of the contract. Newest first.
 
 ## Unreleased
+- Added case 3 2.0.0: The same offset twice: in the first half of an Efootball (FIFA) match the trading channel delivers the newest State again as a RecoverySnapshot, under the offset of the Update before it; the match plays to the settled finish.
 - Added case 2 2.0.0: An older State after newer ones: in the first half of an Efootball (FIFA) match the trading channel delivers a RecoverySnapshot of a State two Updates old, under an offset lower than the last one seen; the match plays to the settled finish.
 - Changed case 1 to 2.0.0: A message for an unknown match: in the first half of an Efootball (FIFA) match the trading channel delivers one Update whose `id` names a match the consumer never received; the match itself plays to the settled finish.
 
