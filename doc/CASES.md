@@ -27,7 +27,7 @@ Regenerate it from the repository root with `dotnet run --project src/Hosts/Bete
 | 1015 | 2.0.0 | connect-state | 6 | resilience, connect-state, efootball | Finished | 729 | Booking while connected: an Efootball (FIFA) match booked with Prematch and Live odds arrives as a BookingSnapshot on the time_table and scoreboard channels, then plays by Updates, with the MatchSnapshot at the switch to Live, up to the settled finish. |
 | 1016 | 2.0.0 | incidents-scoreboard | 6 | content, incidents-scoreboard, efootball | Finished | 735 | The result changes after the finish: an Efootball (FIFA) match finishes 2:2, the finish is undone in Trader Mode, the match returns to the second half, the settled markets reopen, two more goals are scored and the match finishes 4:3. |
 | 1017 | 1.1.0 | incidents-scoreboard | 6 | content, incidents-scoreboard, efootball | Finished | 769 | Undo_operations_of_event_stages |
-| 1018 | 1.1.0 | incidents-scoreboard | 6 | content, incidents-scoreboard, efootball | Finished | 1286 | Unexpected_incedent |
+| 1018 | 2.0.0 | incidents-scoreboard | 6 | content, incidents-scoreboard, efootball | Finished | 581 | An incident of an unknown type: in the first half of an Efootball (FIFA) match the incident channel delivers an incident whose `type` (1091) the documentation does not list; the match plays to the settled finish. |
 | 1019 | 1.1.0 | trading-content | 6 | content, trading-content, efootball | Finished | 1286 | Unexpected_market |
 | 1020 | 1.1.0 | console-settings | 6 | content, console-settings, efootball | Finished | 731 | Change_markets_list |
 | 1021 | 1.1.0 | console-settings | 6 | content, console-settings, efootball | Finished | 539 | Change_odds_list |
