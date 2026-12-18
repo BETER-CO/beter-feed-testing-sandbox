@@ -3,6 +3,7 @@
 Each line is one change a client sees: a case added, changed or retired, or a change of the contract. Newest first.
 
 ## Unreleased
+- Changed case 1016 to 2.0.0: The result changes after the finish: an Efootball (FIFA) match finishes 2:2, the finish is undone in Trader Mode, the match returns to the second half, the settled markets reopen, two more goals are scored and the match finishes 4:3.
 - Changed case 1015 to 2.0.0: Booking while connected: an Efootball (FIFA) match booked with Prematch and Live odds arrives as a BookingSnapshot on the time_table and scoreboard channels, then plays by Updates, with the MatchSnapshot at the switch to Live, up to the settled finish.
 - Changed case 1013 to 2.0.0: Probability next to odds: an Efootball (FIFA) match booked with Prematch and Live odds in which every outcome carries `probability` together with `price` and `prices`, from the first markets to the settled finish.
 - Changed case 1012 to 2.0.0: Probability only: an Efootball (FIFA) match booked with Prematch and Live odds in which every outcome carries `probability` and neither `price` nor `prices`, as with Probability turned on and Odds turned off, from the first markets to the settled finish.
