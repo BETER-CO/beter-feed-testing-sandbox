@@ -32,7 +32,7 @@ public class CaseSetTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(
-            new[] { 1001, 1002, 1022, 2001, 2002 },
+            new[] { 1001, 1002, 1022, 2001, 2002, 3001 },
             rows.RootElement.EnumerateArray().Select(row => row.GetProperty("caseId").GetInt32()));
         Assert.All(rows.RootElement.EnumerateArray(), row =>
         {
@@ -54,7 +54,7 @@ public class CaseSetTests
             .ToArray();
 
         Assert.All(rows.RootElement.EnumerateArray(), row => Assert.Null(CatalogueRow.Failure(row)));
-        Assert.Equal(26, rows.RootElement.GetArrayLength() - retired.Length);
+        Assert.Equal(27, rows.RootElement.GetArrayLength() - retired.Length);
         Assert.Equal(new[] { 1009, 1010, 1014, 1023, 2003 }, retired.Select(row => row.GetProperty("caseId").GetInt32()));
         Assert.All(retired, row => Assert.Equal(JsonValueKind.Null, row.GetProperty("replacedBy").ValueKind));
     }
