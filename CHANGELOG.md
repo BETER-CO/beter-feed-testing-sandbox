@@ -3,6 +3,7 @@
 Each line is one change a client sees: a case added, changed or retired, or a change of the contract. Newest first.
 
 ## Unreleased
+- Changed case 1011 to 2.0.0: Scout Mode match with a penalty and a card: an Efootball (FIFA) match is played from its start to its finish 2:4 in Scout Mode with 17 incident types, among them goals, corners, free kicks and Dangerous situation windows, one of which holds a penalty, a red card and the missed penalty.
 - Changed case 1017 to 2.0.0: Stages undone before the finish: in an Efootball (FIFA) match the first half ends and the break starts in Scout Mode, the match switches to Trader Mode and moves to the second half, two Undo incidents take it back to the break and then to the first half, and the match is played on through both halves to its finish 0:1.
 - Changed case 1006 to 2.0.0: Cancellation of a match with markets before its start: an Efootball (FIFA) match is booked and opens Prematch markets, every outcome goes to Removed before the planned start, the match is canceled, and the last trading message carries every outcome as Resulted with the result Return.
 - Added case 3001 2.0.0: Counter-Strike 2 match between two teams over three maps, booked with Prematch and Live odds: booking, the lineup published into `participantStructure` before the start, the switch to Live, round and half markets by sub-interval, player props on the scoreboard and the settled finish, on four channels.
