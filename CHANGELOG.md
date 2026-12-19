@@ -3,6 +3,7 @@
 Each line is one change a client sees: a case added, changed or retired, or a change of the contract. Newest first.
 
 ## Unreleased
+- Added case 3001 2.0.0: Counter-Strike 2 match between two teams over three maps, booked with Prematch and Live odds: booking, the lineup published into `participantStructure` before the start, the switch to Live, round and half markets by sub-interval, player props on the scoreboard and the settled finish, on four channels.
 - The cases at 2.0.0 hold less than their recordings: each leaves out the trading messages the feed sent more than 1 s after the last message of another channel, and the cases outside the `baseline` class keep the 10 markets open the longest and the markets their steps name. `source.authoredSteps` of a case gives both counts.
 - Retired case 2003
 - Retired case 1023

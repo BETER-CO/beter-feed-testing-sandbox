@@ -22,6 +22,7 @@ public partial class SandboxSmokeTests
         (1022, FeedServiceOptions.JsonProtocol),
         (2001, FeedServiceOptions.JsonProtocol),
         (2002, FeedServiceOptions.MessagePackProtocol),
+        (3001, FeedServiceOptions.JsonProtocol),
     ];
 
     // The longest smoke case, 1001, spans 701 s of feed time: about 35 s at acceleration 20.
