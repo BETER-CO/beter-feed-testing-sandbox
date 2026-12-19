@@ -3,6 +3,7 @@
 Each line is one change a client sees: a case added, changed or retired, or a change of the contract. Newest first.
 
 ## Unreleased
+- The cases at 2.0.0 hold less than their recordings: each leaves out the trading messages the feed sent more than 1 s after the last message of another channel, and the cases outside the `baseline` class keep the 10 markets open the longest and the markets their steps name. `source.authoredSteps` of a case gives both counts.
 - Retired case 2003
 - Retired case 1023
 - Changed case 2002 to 2.0.0: Efootball Volta match (2x3 minutes) between two players, booked with Live odds only: booking, the first markets on the Live line, both halves and the settled finish, on four channels.

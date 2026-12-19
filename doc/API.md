@@ -60,6 +60,11 @@ the schema stops the container. [`CASES.md`](CASES.md) lists the case set, gener
 - The cases at version 2.0.0 are recorded from matches of December 2026. Beside `class`, `sport`, `tags`,
   `terminal`, `duration` and `script` they carry `source`, `contract`, `covers`, `expected`, `exposes` and an
   `initialState`. `source.kind` is `mixed` where a step listed in `source.authoredSteps` changed the recording.
+  They are smaller than their recordings: a case leaves out the trading messages the feed sent more than 1 s after
+  the last message of another channel, and a case outside the `baseline` class keeps the 10 markets open the longest
+  and the markets its steps name. The first and the last trading message of a match, the first on a new `lineType`
+  and every message that is not an Update stay. The feed itself sends more trading messages and more markets than a
+  case plays; `source.authoredSteps` gives the counts left out.
 - The cases at version 1.1.0 (1006, 1008, 1011, 1017, 1021) are still the former recorded scenarios, converted to
   the case format without re-recording: they carry no `covers`, `expected` or `exposes` yet.
 - [`cases/retired.json`](../cases/retired.json) lists the retired ids, each with its `date` and `replacedBy` (an id
