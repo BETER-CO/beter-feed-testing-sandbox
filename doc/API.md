@@ -65,7 +65,7 @@ the schema stops the container. [`CASES.md`](CASES.md) lists the case set, gener
   and the markets its steps name. The first and the last trading message of a match, the first on a new `lineType`
   and every message that is not an Update stay. The feed itself sends more trading messages and more markets than a
   case plays; `source.authoredSteps` gives the counts left out.
-- The cases at version 1.1.0 (1006, 1008, 1011, 1017, 1021) are still the former recorded scenarios, converted to
+- The cases at version 1.1.0 (1008 and 1021) are still the former recorded scenarios, converted to
   the case format without re-recording: they carry no `covers`, `expected` or `exposes` yet.
 - [`cases/retired.json`](../cases/retired.json) lists the retired ids, each with its `date` and `replacedBy` (an id
   or `null`). A retired id is listed with `?status=retired` or `?status=all` and resolves on
