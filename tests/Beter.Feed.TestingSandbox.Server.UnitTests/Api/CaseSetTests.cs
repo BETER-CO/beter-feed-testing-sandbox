@@ -54,7 +54,7 @@ public class CaseSetTests
             .ToArray();
 
         Assert.All(rows.RootElement.EnumerateArray(), row => Assert.Null(CatalogueRow.Failure(row)));
-        Assert.Equal(29, rows.RootElement.GetArrayLength() - retired.Length);
+        Assert.Equal(30, rows.RootElement.GetArrayLength() - retired.Length);
         Assert.Equal(new[] { 1009, 1010, 1014, 1023, 2003 }, retired.Select(row => row.GetProperty("caseId").GetInt32()));
         Assert.All(retired, row => Assert.Equal(JsonValueKind.Null, row.GetProperty("replacedBy").ValueKind));
     }
