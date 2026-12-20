@@ -2699,11 +2699,15 @@
     {
       "id": "EX-1033-2",
       "when": 13,
-      "behaviour": "The integration expects no State of the match on the trading, scoreboard and incident channels, whose snapshots end with the empty array at once: after 5 hours after the planned startDate of a Match no data is delivered.",
+      "behaviour": "The integration expects no State of the match on the trading, scoreboard and incident channels, whose snapshots end with the empty array at once: after 5 hours after the planned startDate of a Match no data is delivered (to any of the channels). The documentation states this rule and, for the time_table channel, the load on connect of Started Matches with a startDate within the last 24 hours; the case plays the two together as the sandbox does, with the match in the snapshot of time_table and in no other.",
       "cites": [
         {
           "page": "feed/general-feed-info/types-of-messages",
           "section": "Snapshots"
+        },
+        {
+          "page": "feed/time-table-feed/general-info-tt",
+          "section": "Managing Bookings and Event Updates"
         }
       ],
       "basis": "documented"

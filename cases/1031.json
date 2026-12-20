@@ -1,7 +1,7 @@
 {
   "caseId": 1031,
   "version": "2.0.0",
-  "description": "Resume after a server drop: the case starts in the first half of an Efootball (FIFA) match booked with Prematch and Live odds; in the second half the server closes the connections of the four channels, as a feed host does when it shuts down, at a moment after which the match changes nothing for 80 seconds, so a consumer that reconnects receives in the ConnectionSnapshot of each channel the States it already holds, under the offsets they had before the drop, and then the Updates up to the settled finish.",
+  "description": "Resume after a server drop: the case starts at the end of the first half of an Efootball (FIFA) match booked with Prematch and Live odds; in the second half the server closes the connections of the four channels, as a feed host does when it shuts down, at a moment after which the match changes nothing for 80 seconds, so a consumer that reconnects receives in the ConnectionSnapshot of each channel the States it already holds, under the offsets they had before the drop, and then the Updates up to the settled finish.",
   "class": "connect-state",
   "sport": 6,
   "tags": [
@@ -37781,7 +37781,7 @@
     {
       "id": "EX-1031-3",
       "when": 53,
-      "behaviour": "The integration receives the incidents of the match again as the group of ConnectionSnapshot messages, from index 1 up to the last index, each under the offset it had before the drop, and adds none of them a second time.",
+      "behaviour": "The integration receives the incidents of the match again as the group of ConnectionSnapshot messages, index 1 to the last index, each under the offset it had before the drop, and adds none of them a second time.",
       "cites": [
         {
           "page": "feed/incident-feed/general-info-in",
