@@ -1,0 +1,2813 @@
+{
+  "caseId": 1033,
+  "version": "2.0.0",
+  "description": "Retention edge: an Efootball (FIFA) match booked with Prematch and Live odds starts, plays 20 seconds and is left Started, with nothing more sent for it; 6 hours after its start the server closes the connections of the four channels, so a consumer that reconnects finds the match listed in the ConnectionSnapshot of the time_table channel and receives no State of it on trading, scoreboard and incident; 2 minutes later the server closes the connections again and the case ends. The clock of the run starts at its creation, and the case takes 18 minutes at acceleration 20.",
+  "class": "connect-state",
+  "sport": 6,
+  "tags": [
+    "resilience",
+    "connect-state",
+    "efootball"
+  ],
+  "source": {
+    "kind": "mixed",
+    "matchId": "01a2818c-9306-7e4e-b0d9-11d7176d5f1e",
+    "date": "2026-12-17",
+    "authoredSteps": [
+      "connectionDrop on time_table, trading, scoreboard, incident at 21600000 ms",
+      "connectionDrop on time_table, trading, scoreboard, incident at 21720000 ms",
+      "markets left out of every trading message and of the initial state, all but the 10 open the longest and those an authored step or an expected entry names: 10"
+    ]
+  },
+  "contract": {
+    "fetchedAt": "2026-10-31",
+    "newestChange": "2026-10-01"
+  },
+  "covers": [
+    {
+      "page": "feed/general/terms",
+      "section": "Terms"
+    },
+    {
+      "page": "feed/general-feed-info/types-of-messages",
+      "section": "Snapshots"
+    },
+    {
+      "page": "feed/time-table-feed/general-info-tt",
+      "section": "Managing Bookings and Event Updates"
+    }
+  ],
+  "terminal": "abandoned",
+  "start": "now",
+  "maxAcceleration": 20,
+  "duration": 21720,
+  "initialState": {
+    "matches": [
+      {
+        "time_table": {
+          "sport": "Fifa",
+          "sportId": 6,
+          "startDate": "2026-12-18T04:02:00Z",
+          "status": 1,
+          "country": {
+            "id": "54dee6c1-fbe7-421e-b717-29f3bb0eca66",
+            "name": {
+              "en": "Ukraine (UA)",
+              "ru": "Ukraine (UA)"
+            }
+          },
+          "category": {
+            "id": "659ce81f-999b-451c-9787-8f19c9d860ca",
+            "name": {
+              "en": "Ukraine",
+              "ru": "Ukraine"
+            }
+          },
+          "league": {
+            "competitorType": 0,
+            "brand": {
+              "id": "3c119bb7-cffd-4eec-a970-0d75b2c756ec",
+              "name": {
+                "en": "ESportsBattle",
+                "ru": "ESportsBattle"
+              }
+            },
+            "id": "0e36bcf5-a80e-4ee2-82fb-1d03d3616957",
+            "name": {
+              "en": "Serie A",
+              "ru": "Serie A"
+            }
+          },
+          "tournament": {
+            "id": "01a2818c-2c2e-79fe-8988-095eb2600602",
+            "name": {
+              "en": "Serie A 2026-12-17",
+              "ru": "Serie A 2026-12-17"
+            }
+          },
+          "venue": {
+            "console": "console-4",
+            "id": "ff7d3d3f-68cd-4344-bff4-132349373140",
+            "name": {
+              "en": "Wembley",
+              "ru": "Wembley"
+            }
+          },
+          "participants": [
+            {
+              "team": {
+                "id": "efc464f2-4165-4a33-87a9-6a5ac5889656",
+                "name": {
+                  "en": "Napoli",
+                  "ru": "Napoli"
+                }
+              },
+              "id": "b09c414b-cf58-47c3-8513-b7543c4d2d8e",
+              "name": {
+                "en": "Inquisitor",
+                "ru": "Inquisitor"
+              }
+            },
+            {
+              "team": {
+                "id": "c78cb0c6-099f-41a0-946c-5f147ab73468",
+                "name": {
+                  "en": "Roma",
+                  "ru": "Roma"
+                }
+              },
+              "id": "019b5ace-5725-7da9-bee8-93f0a553a1aa",
+              "name": {
+                "en": "OG",
+                "ru": "OG"
+              }
+            }
+          ],
+          "participantStructure": [
+            {
+              "id": "b09c414b-cf58-47c3-8513-b7543c4d2d8e",
+              "participantType": 3,
+              "order": 1,
+              "name": "Inquisitor",
+              "attributes": {
+                "nickname": "Inquisitor"
+              },
+              "composition": [
+                {
+                  "id": "efc464f2-4165-4a33-87a9-6a5ac5889656",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Napoli",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            },
+            {
+              "id": "019b5ace-5725-7da9-bee8-93f0a553a1aa",
+              "participantType": 3,
+              "order": 2,
+              "name": "OG",
+              "attributes": {
+                "nickname": "OG"
+              },
+              "composition": [
+                {
+                  "id": "c78cb0c6-099f-41a0-946c-5f147ab73468",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Roma",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            }
+          ],
+          "broadcastUrl": "https://smdvks.live/embed.php/?match_id=48011891&type=s",
+          "timestamp": 1797470165515,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704777855214,
+          "extra": {
+            "realTimeDuration": "4",
+            "format": "2x4",
+            "onlineMode": "0"
+          },
+          "excludedParticipants": [],
+          "id": "01a2818c-9306-7e4e-b0d9-11d7176d5f1e",
+          "name": {
+            "en": "Napoli (Inquisitor) - Roma (OG)",
+            "ru": "Napoli (Inquisitor) - Roma (OG)"
+          }
+        },
+        "trading": {
+          "id": "01a2818c-9306-7e4e-b0d9-11d7176d5f1e",
+          "sportId": 6,
+          "tradingStatus": 1,
+          "lineType": 1,
+          "markets": [
+            {
+              "id": "[12,1,1,0,[]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 12,
+              "marketValue": "",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[9,[]]",
+                  "outcomeType": 9,
+                  "outcomeValue": "",
+                  "price": 1.31,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.31
+                  },
+                  "probability": 0.7193187959223968
+                },
+                {
+                  "id": "[10,[]]",
+                  "outcomeType": 10,
+                  "outcomeValue": "",
+                  "price": 1.15,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.15
+                  },
+                  "probability": 0.8159346409842987
+                },
+                {
+                  "id": "[11,[]]",
+                  "outcomeType": 11,
+                  "outcomeValue": "",
+                  "price": 2.01,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.01
+                  },
+                  "probability": 0.464746563093305
+                }
+              ]
+            },
+            {
+              "id": "[11,1,1,0,[1.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 11,
+              "marketValue": "1.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 3.5,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 3.5
+                  },
+                  "probability": 0.2615492425299797
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.26,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.26
+                  },
+                  "probability": 0.7384507574700203
+                }
+              ]
+            },
+            {
+              "id": "[14,1,1,0,[1]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 14,
+              "marketValue": "1",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.65,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.65
+                  },
+                  "probability": 0.5541357495372654
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.05,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.05
+                  },
+                  "probability": 0.44323638628833767
+                },
+                {
+                  "id": "[14,[]]",
+                  "outcomeType": 14,
+                  "outcomeValue": "",
+                  "price": 55,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 55
+                  },
+                  "probability": 0.002627864174396832
+                }
+              ]
+            },
+            {
+              "id": "[15,1,1,0,[]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 15,
+              "marketValue": "",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[15,[]]",
+                  "outcomeType": 15,
+                  "outcomeValue": "",
+                  "price": 2.45,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.45
+                  },
+                  "probability": 0.34789076041100797
+                },
+                {
+                  "id": "[16,[]]",
+                  "outcomeType": 16,
+                  "outcomeValue": "",
+                  "price": 11,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 11
+                  },
+                  "probability": 0.06847902895455582
+                },
+                {
+                  "id": "[17,[]]",
+                  "outcomeType": 17,
+                  "outcomeValue": "",
+                  "price": 18,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 18
+                  },
+                  "probability": 0.03967884949417691
+                },
+                {
+                  "id": "[22,[]]",
+                  "outcomeType": 22,
+                  "outcomeValue": "",
+                  "price": 13,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 13
+                  },
+                  "probability": 0.059257840651640255
+                },
+                {
+                  "id": "[23,[]]",
+                  "outcomeType": 23,
+                  "outcomeValue": "",
+                  "price": 5.1,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 5.1
+                  },
+                  "probability": 0.1611441645858438
+                },
+                {
+                  "id": "[21,[]]",
+                  "outcomeType": 21,
+                  "outcomeValue": "",
+                  "price": 13,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 13
+                  },
+                  "probability": 0.054790503753004025
+                },
+                {
+                  "id": "[18,[]]",
+                  "outcomeType": 18,
+                  "outcomeValue": "",
+                  "price": 6.5,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 6.5
+                  },
+                  "probability": 0.12256710870504386
+                },
+                {
+                  "id": "[19,[]]",
+                  "outcomeType": 19,
+                  "outcomeValue": "",
+                  "price": 10.5,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 10.5
+                  },
+                  "probability": 0.0722313206076089
+                },
+                {
+                  "id": "[20,[]]",
+                  "outcomeType": 20,
+                  "outcomeValue": "",
+                  "price": 10.5,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 10.5
+                  },
+                  "probability": 0.07396042283711846
+                }
+              ]
+            },
+            {
+              "id": "[12,1,18,0,[]]",
+              "interval": 18,
+              "resultType": 1,
+              "marketType": 12,
+              "marketValue": "",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[9,[]]",
+                  "outcomeType": 9,
+                  "outcomeValue": "",
+                  "price": 1.3,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.3
+                  },
+                  "probability": 0.7223864108147717
+                },
+                {
+                  "id": "[10,[]]",
+                  "outcomeType": 10,
+                  "outcomeValue": "",
+                  "price": 1.28,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.28
+                  },
+                  "probability": 0.7373243783769268
+                },
+                {
+                  "id": "[11,[]]",
+                  "outcomeType": 11,
+                  "outcomeValue": "",
+                  "price": 1.72,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.72
+                  },
+                  "probability": 0.5402892108083015
+                }
+              ]
+            },
+            {
+              "id": "[2,1,1,0,[4.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 2,
+              "marketValue": "4.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 2.8,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.8
+                  },
+                  "probability": 0.3241653384097375
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.38,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.38
+                  },
+                  "probability": 0.6758346615902625
+                }
+              ]
+            },
+            {
+              "id": "[2,1,1,0,[5.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 2,
+              "marketValue": "5.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.85,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.85
+                  },
+                  "probability": 0.5003734864744336
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.85,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.85
+                  },
+                  "probability": 0.4996265135255664
+                }
+              ]
+            },
+            {
+              "id": "[10,1,1,0,[2.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 10,
+              "marketValue": "2.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 2.5,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.5
+                  },
+                  "probability": 0.36378124121663646
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.47,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.47
+                  },
+                  "probability": 0.6362187587833635
+                }
+              ]
+            },
+            {
+              "id": "[10,1,1,0,[3.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 10,
+              "marketValue": "3.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  },
+                  "probability": 0.6172694281099589
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  },
+                  "probability": 0.3827305718900411
+                }
+              ]
+            },
+            {
+              "id": "[11,1,1,0,[2.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 11,
+              "marketValue": "2.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.75,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.75
+                  },
+                  "probability": 0.5320916172645505
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.95,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.95
+                  },
+                  "probability": 0.46790838273544955
+                }
+              ]
+            }
+          ],
+          "timestamp": 1797566520149,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704778774426
+        },
+        "scoreboard": {
+          "id": "01a2818c-9306-7e4e-b0d9-11d7176d5f1e",
+          "sportId": 6,
+          "stage": 1,
+          "scores": [
+            {
+              "interval": 1,
+              "result": 1,
+              "score": "0-0"
+            },
+            {
+              "interval": 18,
+              "result": 1,
+              "score": "0-0"
+            },
+            {
+              "interval": 1,
+              "result": 43,
+              "score": "0-0"
+            },
+            {
+              "interval": 18,
+              "result": 43,
+              "score": "0-0"
+            }
+          ],
+          "playerProps": [],
+          "winners": [],
+          "timer": {
+            "timeStamp": 1797469804296,
+            "timerValue": 0,
+            "accelerationFactor": 11.25,
+            "enabled": false,
+            "direction": 0
+          },
+          "regulations": {
+            "realTimeDuration": 4
+          },
+          "timestamp": 1797469804322,
+          "msgType": 3,
+          "offset": 1704777825354
+        }
+      }
+    ]
+  },
+  "script": [
+    {
+      "at": 0,
+      "channel": "incident",
+      "messageType": "incident",
+      "value": [
+        {
+          "id": "01a2818c-9306-7e4e-b0d9-11d7176d5f1e",
+          "sportId": 6,
+          "index": 126491006,
+          "type": "1029",
+          "date": "2026-12-18T04:02:08.152Z",
+          "params": [
+            {
+              "key": "3",
+              "value": "0:0"
+            },
+            {
+              "key": "5",
+              "value": "0:0"
+            },
+            {
+              "key": "8",
+              "value": "00:00"
+            },
+            {
+              "key": "9",
+              "value": "00:00"
+            }
+          ],
+          "msgType": 1,
+          "offset": 1704778774486
+        }
+      ]
+    },
+    {
+      "at": 81,
+      "channel": "scoreboard",
+      "messageType": "scoreboard",
+      "value": [
+        {
+          "id": "01a2818c-9306-7e4e-b0d9-11d7176d5f1e",
+          "sportId": 6,
+          "stage": 21,
+          "scores": [
+            {
+              "interval": 1,
+              "result": 1,
+              "score": "0-0"
+            },
+            {
+              "interval": 18,
+              "result": 1,
+              "score": "0-0"
+            },
+            {
+              "interval": 1,
+              "result": 43,
+              "score": "0-0"
+            },
+            {
+              "interval": 18,
+              "result": 43,
+              "score": "0-0"
+            }
+          ],
+          "playerProps": [],
+          "winners": [],
+          "timer": {
+            "timeStamp": 1797566528153,
+            "timerValue": 0,
+            "accelerationFactor": 11.25,
+            "enabled": true,
+            "direction": 0
+          },
+          "regulations": {
+            "realTimeDuration": 4
+          },
+          "timestamp": 1797566528561,
+          "msgType": 1,
+          "offset": 1704778774487
+        }
+      ]
+    },
+    {
+      "at": 86,
+      "channel": "incident",
+      "messageType": "incident",
+      "value": [
+        {
+          "id": "01a2818c-9306-7e4e-b0d9-11d7176d5f1e",
+          "sportId": 6,
+          "index": 126491007,
+          "type": "1033",
+          "date": "2026-12-18T04:02:08.153Z",
+          "params": [
+            {
+              "key": "3",
+              "value": "0:0"
+            },
+            {
+              "key": "5",
+              "value": "0:0"
+            },
+            {
+              "key": "8",
+              "value": "00:00"
+            },
+            {
+              "key": "9",
+              "value": "00:00"
+            }
+          ],
+          "msgType": 1,
+          "offset": 1704778774488
+        }
+      ]
+    },
+    {
+      "at": 229,
+      "channel": "time_table",
+      "messageType": "time_table",
+      "value": [
+        {
+          "sport": "Fifa",
+          "sportId": 6,
+          "startDate": "2026-12-18T04:02:00Z",
+          "status": 2,
+          "country": {
+            "id": "54dee6c1-fbe7-421e-b717-29f3bb0eca66",
+            "name": {
+              "en": "Ukraine (UA)",
+              "ru": "Ukraine (UA)"
+            }
+          },
+          "category": {
+            "id": "659ce81f-999b-451c-9787-8f19c9d860ca",
+            "name": {
+              "en": "Ukraine",
+              "ru": "Ukraine"
+            }
+          },
+          "league": {
+            "competitorType": 0,
+            "brand": {
+              "id": "3c119bb7-cffd-4eec-a970-0d75b2c756ec",
+              "name": {
+                "en": "ESportsBattle",
+                "ru": "ESportsBattle"
+              }
+            },
+            "id": "0e36bcf5-a80e-4ee2-82fb-1d03d3616957",
+            "name": {
+              "en": "Serie A",
+              "ru": "Serie A"
+            }
+          },
+          "tournament": {
+            "id": "01a2818c-2c2e-79fe-8988-095eb2600602",
+            "name": {
+              "en": "Serie A 2026-12-17",
+              "ru": "Serie A 2026-12-17"
+            }
+          },
+          "venue": {
+            "console": "console-4",
+            "id": "ff7d3d3f-68cd-4344-bff4-132349373140",
+            "name": {
+              "en": "Wembley",
+              "ru": "Wembley"
+            }
+          },
+          "participants": [
+            {
+              "team": {
+                "id": "efc464f2-4165-4a33-87a9-6a5ac5889656",
+                "name": {
+                  "en": "Napoli",
+                  "ru": "Napoli"
+                }
+              },
+              "id": "b09c414b-cf58-47c3-8513-b7543c4d2d8e",
+              "name": {
+                "en": "Inquisitor",
+                "ru": "Inquisitor"
+              }
+            },
+            {
+              "team": {
+                "id": "c78cb0c6-099f-41a0-946c-5f147ab73468",
+                "name": {
+                  "en": "Roma",
+                  "ru": "Roma"
+                }
+              },
+              "id": "019b5ace-5725-7da9-bee8-93f0a553a1aa",
+              "name": {
+                "en": "OG",
+                "ru": "OG"
+              }
+            }
+          ],
+          "participantStructure": [
+            {
+              "id": "b09c414b-cf58-47c3-8513-b7543c4d2d8e",
+              "participantType": 3,
+              "order": 1,
+              "name": "Inquisitor",
+              "attributes": {
+                "nickname": "Inquisitor"
+              },
+              "composition": [
+                {
+                  "id": "efc464f2-4165-4a33-87a9-6a5ac5889656",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Napoli",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            },
+            {
+              "id": "019b5ace-5725-7da9-bee8-93f0a553a1aa",
+              "participantType": 3,
+              "order": 2,
+              "name": "OG",
+              "attributes": {
+                "nickname": "OG"
+              },
+              "composition": [
+                {
+                  "id": "c78cb0c6-099f-41a0-946c-5f147ab73468",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Roma",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            }
+          ],
+          "broadcastUrl": "https://smdvks.live/embed.php/?match_id=48011891&type=s",
+          "timestamp": 1797566528815,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704778774489,
+          "extra": {
+            "realTimeDuration": "4",
+            "format": "2x4",
+            "onlineMode": "0"
+          },
+          "excludedParticipants": [],
+          "id": "01a2818c-9306-7e4e-b0d9-11d7176d5f1e",
+          "name": {
+            "en": "Napoli (Inquisitor) - Roma (OG)",
+            "ru": "Napoli (Inquisitor) - Roma (OG)"
+          }
+        }
+      ]
+    },
+    {
+      "at": 1050,
+      "channel": "incident",
+      "messageType": "incident",
+      "value": [
+        {
+          "id": "01a2818c-9306-7e4e-b0d9-11d7176d5f1e",
+          "sportId": 6,
+          "index": 126491009,
+          "type": "1086",
+          "date": "2026-12-18T04:02:09.285Z",
+          "params": [
+            {
+              "key": "3",
+              "value": "0:0"
+            },
+            {
+              "key": "5",
+              "value": "0:0"
+            },
+            {
+              "key": "8",
+              "value": "00:00"
+            },
+            {
+              "key": "9",
+              "value": "00:00"
+            },
+            {
+              "key": "1",
+              "value": "2"
+            }
+          ],
+          "msgType": 1,
+          "offset": 1704778774493
+        }
+      ]
+    },
+    {
+      "at": 1063,
+      "channel": "scoreboard",
+      "messageType": "scoreboard",
+      "value": [
+        {
+          "id": "01a2818c-9306-7e4e-b0d9-11d7176d5f1e",
+          "sportId": 6,
+          "stage": 21,
+          "scores": [
+            {
+              "interval": 1,
+              "result": 1,
+              "score": "0-0"
+            },
+            {
+              "interval": 18,
+              "result": 1,
+              "score": "0-0"
+            },
+            {
+              "interval": 1,
+              "result": 43,
+              "score": "0-0"
+            },
+            {
+              "interval": 18,
+              "result": 43,
+              "score": "0-0"
+            }
+          ],
+          "playerProps": [],
+          "winners": [],
+          "timer": {
+            "timeStamp": 1797566529285,
+            "timerValue": 0,
+            "accelerationFactor": 11.25,
+            "enabled": true,
+            "direction": 0
+          },
+          "regulations": {
+            "realTimeDuration": 4
+          },
+          "timestamp": 1797566529589,
+          "msgType": 1,
+          "offset": 1704778774494
+        }
+      ]
+    },
+    {
+      "at": 12317,
+      "channel": "trading",
+      "messageType": "trading",
+      "value": [
+        {
+          "id": "01a2818c-9306-7e4e-b0d9-11d7176d5f1e",
+          "sportId": 6,
+          "tradingStatus": 1,
+          "lineType": 1,
+          "markets": [
+            {
+              "id": "[12,1,1,0,[]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 12,
+              "marketValue": "",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[9,[]]",
+                  "outcomeType": 9,
+                  "outcomeValue": "",
+                  "price": 1.31,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.31
+                  },
+                  "probability": 0.7192207619127066
+                },
+                {
+                  "id": "[10,[]]",
+                  "outcomeType": 10,
+                  "outcomeValue": "",
+                  "price": 1.15,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.15
+                  },
+                  "probability": 0.8155225687892107
+                },
+                {
+                  "id": "[11,[]]",
+                  "outcomeType": 11,
+                  "outcomeValue": "",
+                  "price": 2.01,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.01
+                  },
+                  "probability": 0.46525666929808274
+                }
+              ]
+            },
+            {
+              "id": "[11,1,1,0,[1.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 11,
+              "marketValue": "1.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 3.5,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 3.5
+                  },
+                  "probability": 0.2645017154905971
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.26,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.26
+                  },
+                  "probability": 0.7354982845094029
+                }
+              ]
+            },
+            {
+              "id": "[14,1,1,0,[1]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 14,
+              "marketValue": "1",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.65,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.65
+                  },
+                  "probability": 0.5541451362488491
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.05,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.05
+                  },
+                  "probability": 0.44314183585666533
+                },
+                {
+                  "id": "[14,[]]",
+                  "outcomeType": 14,
+                  "outcomeValue": "",
+                  "price": 55,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 55
+                  },
+                  "probability": 0.0027130278944854655
+                }
+              ]
+            },
+            {
+              "id": "[15,1,1,0,[]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 15,
+              "marketValue": "",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[15,[]]",
+                  "outcomeType": 15,
+                  "outcomeValue": "",
+                  "price": 2.45,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.45
+                  },
+                  "probability": 0.34665046704896263
+                },
+                {
+                  "id": "[16,[]]",
+                  "outcomeType": 16,
+                  "outcomeValue": "",
+                  "price": 11,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 11
+                  },
+                  "probability": 0.06848337048946573
+                },
+                {
+                  "id": "[17,[]]",
+                  "outcomeType": 17,
+                  "outcomeValue": "",
+                  "price": 18,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 18
+                  },
+                  "probability": 0.03971012339297684
+                },
+                {
+                  "id": "[22,[]]",
+                  "outcomeType": 22,
+                  "outcomeValue": "",
+                  "price": 13,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 13
+                  },
+                  "probability": 0.05930651588991288
+                },
+                {
+                  "id": "[23,[]]",
+                  "outcomeType": 23,
+                  "outcomeValue": "",
+                  "price": 5.1,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 5.1
+                  },
+                  "probability": 0.16081332396339706
+                },
+                {
+                  "id": "[21,[]]",
+                  "outcomeType": 21,
+                  "outcomeValue": "",
+                  "price": 13,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 13
+                  },
+                  "probability": 0.054871081507974304
+                },
+                {
+                  "id": "[18,[]]",
+                  "outcomeType": 18,
+                  "outcomeValue": "",
+                  "price": 6.5,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 6.5
+                  },
+                  "probability": 0.1232103693015611
+                },
+                {
+                  "id": "[19,[]]",
+                  "outcomeType": 19,
+                  "outcomeValue": "",
+                  "price": 10.5,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 10.5
+                  },
+                  "probability": 0.07260699512869169
+                },
+                {
+                  "id": "[20,[]]",
+                  "outcomeType": 20,
+                  "outcomeValue": "",
+                  "price": 10.5,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 10.5
+                  },
+                  "probability": 0.07434775327705799
+                }
+              ]
+            },
+            {
+              "id": "[12,1,18,0,[]]",
+              "interval": 18,
+              "resultType": 1,
+              "marketType": 12,
+              "marketValue": "",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[9,[]]",
+                  "outcomeType": 9,
+                  "outcomeValue": "",
+                  "price": 1.3,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.3
+                  },
+                  "probability": 0.7225799776812659
+                },
+                {
+                  "id": "[10,[]]",
+                  "outcomeType": 10,
+                  "outcomeValue": "",
+                  "price": 1.28,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.28
+                  },
+                  "probability": 0.7359331510676098
+                },
+                {
+                  "id": "[11,[]]",
+                  "outcomeType": 11,
+                  "outcomeValue": "",
+                  "price": 1.72,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.72
+                  },
+                  "probability": 0.541486871251124
+                }
+              ]
+            },
+            {
+              "id": "[2,1,1,0,[4.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 2,
+              "marketValue": "4.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 2.8,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.8
+                  },
+                  "probability": 0.3288723930354509
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.38,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.38
+                  },
+                  "probability": 0.6711276069645491
+                }
+              ]
+            },
+            {
+              "id": "[2,1,1,0,[5.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 2,
+              "marketValue": "5.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.82,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.82
+                  },
+                  "probability": 0.5057894907518405
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.88,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.88
+                  },
+                  "probability": 0.49421050924815946
+                }
+              ]
+            },
+            {
+              "id": "[10,1,1,0,[2.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 10,
+              "marketValue": "2.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 2.5,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.5
+                  },
+                  "probability": 0.36773243919782306
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.47,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.47
+                  },
+                  "probability": 0.6322675608021769
+                }
+              ]
+            },
+            {
+              "id": "[10,1,1,0,[3.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 10,
+              "marketValue": "3.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  },
+                  "probability": 0.6215373929409531
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  },
+                  "probability": 0.3784626070590469
+                }
+              ]
+            },
+            {
+              "id": "[11,1,1,0,[2.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 11,
+              "marketValue": "2.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.72,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.72
+                  },
+                  "probability": 0.536002414819454
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2
+                  },
+                  "probability": 0.463997585180546
+                }
+              ]
+            }
+          ],
+          "timestamp": 1797566540449,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704778774554
+        }
+      ]
+    },
+    {
+      "at": 13668,
+      "channel": "incident",
+      "messageType": "incident",
+      "value": [
+        {
+          "id": "01a2818c-9306-7e4e-b0d9-11d7176d5f1e",
+          "sportId": 6,
+          "index": 126491026,
+          "type": "1048",
+          "date": "2026-12-18T04:02:21.782Z",
+          "params": [
+            {
+              "key": "3",
+              "value": "0:0"
+            },
+            {
+              "key": "5",
+              "value": "0:0"
+            },
+            {
+              "key": "8",
+              "value": "00:18"
+            },
+            {
+              "key": "9",
+              "value": "03:26"
+            },
+            {
+              "key": "1",
+              "value": "2"
+            }
+          ],
+          "msgType": 1,
+          "offset": 1704778774563
+        }
+      ]
+    },
+    {
+      "at": 13695,
+      "channel": "scoreboard",
+      "messageType": "scoreboard",
+      "value": [
+        {
+          "id": "01a2818c-9306-7e4e-b0d9-11d7176d5f1e",
+          "sportId": 6,
+          "stage": 21,
+          "scores": [
+            {
+              "interval": 1,
+              "result": 1,
+              "score": "0-0"
+            },
+            {
+              "interval": 18,
+              "result": 1,
+              "score": "0-0"
+            },
+            {
+              "interval": 18,
+              "result": 43,
+              "score": "0-1"
+            },
+            {
+              "interval": 1,
+              "result": 43,
+              "score": "0-1"
+            }
+          ],
+          "playerProps": [],
+          "winners": [],
+          "timer": {
+            "timeStamp": 1797566541782,
+            "timerValue": 206000,
+            "accelerationFactor": 11.25,
+            "enabled": true,
+            "direction": 0
+          },
+          "regulations": {
+            "realTimeDuration": 4
+          },
+          "timestamp": 1797566542223,
+          "msgType": 1,
+          "offset": 1704778774564
+        }
+      ]
+    },
+    {
+      "at": 13769,
+      "channel": "trading",
+      "messageType": "trading",
+      "value": [
+        {
+          "id": "01a2818c-9306-7e4e-b0d9-11d7176d5f1e",
+          "sportId": 6,
+          "tradingStatus": 1,
+          "lineType": 1,
+          "markets": [
+            {
+              "id": "[12,1,1,0,[]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 12,
+              "marketValue": "",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[9,[]]",
+                  "outcomeType": 9,
+                  "outcomeValue": "",
+                  "price": 1.31,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.31
+                  },
+                  "probability": 0.7190268530890324
+                },
+                {
+                  "id": "[10,[]]",
+                  "outcomeType": 10,
+                  "outcomeValue": "",
+                  "price": 1.15,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.15
+                  },
+                  "probability": 0.8146833774295642
+                },
+                {
+                  "id": "[11,[]]",
+                  "outcomeType": 11,
+                  "outcomeValue": "",
+                  "price": 2,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2
+                  },
+                  "probability": 0.4662897694814029
+                }
+              ]
+            },
+            {
+              "id": "[11,1,1,0,[1.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 11,
+              "marketValue": "1.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 3.35,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 3.35
+                  },
+                  "probability": 0.2705183012132993
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.28,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.28
+                  },
+                  "probability": 0.7294816987867008
+                }
+              ]
+            },
+            {
+              "id": "[14,1,1,0,[1]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 14,
+              "marketValue": "1",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.65,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.65
+                  },
+                  "probability": 0.5541582406864024
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.05,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.05
+                  },
+                  "probability": 0.4429469442476097
+                },
+                {
+                  "id": "[14,[]]",
+                  "outcomeType": 14,
+                  "outcomeValue": "",
+                  "price": 55,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 55
+                  },
+                  "probability": 0.0028948150659880273
+                }
+              ]
+            },
+            {
+              "id": "[15,1,1,0,[]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 15,
+              "marketValue": "",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[15,[]]",
+                  "outcomeType": 15,
+                  "outcomeValue": "",
+                  "price": 2.45,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.45
+                  },
+                  "probability": 0.3441350637806036
+                },
+                {
+                  "id": "[16,[]]",
+                  "outcomeType": 16,
+                  "outcomeValue": "",
+                  "price": 11,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 11
+                  },
+                  "probability": 0.06848399663643671
+                },
+                {
+                  "id": "[17,[]]",
+                  "outcomeType": 17,
+                  "outcomeValue": "",
+                  "price": 18,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 18
+                  },
+                  "probability": 0.03976324518856145
+                },
+                {
+                  "id": "[22,[]]",
+                  "outcomeType": 22,
+                  "outcomeValue": "",
+                  "price": 13,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 13
+                  },
+                  "probability": 0.05939693918379604
+                },
+                {
+                  "id": "[23,[]]",
+                  "outcomeType": 23,
+                  "outcomeValue": "",
+                  "price": 5.1,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 5.1
+                  },
+                  "probability": 0.16013455646758204
+                },
+                {
+                  "id": "[21,[]]",
+                  "outcomeType": 21,
+                  "outcomeValue": "",
+                  "price": 13,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 13
+                  },
+                  "probability": 0.05501777987361524
+                },
+                {
+                  "id": "[18,[]]",
+                  "outcomeType": 18,
+                  "outcomeValue": "",
+                  "price": 6.5,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 6.5
+                  },
+                  "probability": 0.12453303209578244
+                },
+                {
+                  "id": "[19,[]]",
+                  "outcomeType": 19,
+                  "outcomeValue": "",
+                  "price": 10.5,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 10.5
+                  },
+                  "probability": 0.07338890751995886
+                },
+                {
+                  "id": "[20,[]]",
+                  "outcomeType": 20,
+                  "outcomeValue": "",
+                  "price": 10.5,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 10.5
+                  },
+                  "probability": 0.07514647925366377
+                }
+              ]
+            },
+            {
+              "id": "[12,1,18,0,[]]",
+              "interval": 18,
+              "resultType": 1,
+              "marketType": 12,
+              "marketValue": "",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[9,[]]",
+                  "outcomeType": 9,
+                  "outcomeValue": "",
+                  "price": 1.3,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.3
+                  },
+                  "probability": 0.7230052826412565
+                },
+                {
+                  "id": "[10,[]]",
+                  "outcomeType": 10,
+                  "outcomeValue": "",
+                  "price": 1.28,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.28
+                  },
+                  "probability": 0.7330606578229384
+                },
+                {
+                  "id": "[11,[]]",
+                  "outcomeType": 11,
+                  "outcomeValue": "",
+                  "price": 1.72,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.72
+                  },
+                  "probability": 0.543934059535805
+                }
+              ]
+            },
+            {
+              "id": "[2,1,1,0,[4.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 2,
+              "marketValue": "4.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 2.75,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.75
+                  },
+                  "probability": 0.3384687036093514
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.4,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.4
+                  },
+                  "probability": 0.6615312963906486
+                }
+              ]
+            },
+            {
+              "id": "[2,1,1,0,[5.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 2,
+              "marketValue": "5.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.8,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.8
+                  },
+                  "probability": 0.5166999048909361
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.9,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.9
+                  },
+                  "probability": 0.4833000951090639
+                }
+              ]
+            },
+            {
+              "id": "[10,1,1,0,[2.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 10,
+              "marketValue": "2.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  },
+                  "probability": 0.37574955278667294
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  },
+                  "probability": 0.624250447213327
+                }
+              ]
+            },
+            {
+              "id": "[10,1,1,0,[3.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 10,
+              "marketValue": "3.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.47,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.47
+                  },
+                  "probability": 0.6300745489761845
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.5,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.5
+                  },
+                  "probability": 0.36992545102381547
+                }
+              ]
+            },
+            {
+              "id": "[11,1,1,0,[2.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 11,
+              "marketValue": "2.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.7,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.7
+                  },
+                  "probability": 0.5438655342920227
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.05,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.05
+                  },
+                  "probability": 0.45613446570797733
+                }
+              ]
+            }
+          ],
+          "timestamp": 1797566542305,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704778774566
+        }
+      ]
+    },
+    {
+      "at": 20379,
+      "channel": "incident",
+      "messageType": "incident",
+      "value": [
+        {
+          "id": "01a2818c-9306-7e4e-b0d9-11d7176d5f1e",
+          "sportId": 6,
+          "index": 126491033,
+          "type": "1051",
+          "date": "2026-12-18T04:02:28.616Z",
+          "params": [
+            {
+              "key": "3",
+              "value": "0:0"
+            },
+            {
+              "key": "5",
+              "value": "0:0"
+            },
+            {
+              "key": "8",
+              "value": "00:21"
+            },
+            {
+              "key": "9",
+              "value": "04:03"
+            },
+            {
+              "key": "1",
+              "value": "1"
+            }
+          ],
+          "msgType": 1,
+          "offset": 1704778774585
+        }
+      ]
+    },
+    {
+      "at": 20412,
+      "channel": "scoreboard",
+      "messageType": "scoreboard",
+      "value": [
+        {
+          "id": "01a2818c-9306-7e4e-b0d9-11d7176d5f1e",
+          "sportId": 6,
+          "stage": 21,
+          "scores": [
+            {
+              "interval": 1,
+              "result": 1,
+              "score": "0-0"
+            },
+            {
+              "interval": 18,
+              "result": 1,
+              "score": "0-0"
+            },
+            {
+              "interval": 18,
+              "result": 43,
+              "score": "0-1"
+            },
+            {
+              "interval": 1,
+              "result": 43,
+              "score": "0-1"
+            }
+          ],
+          "playerProps": [],
+          "winners": [],
+          "timer": {
+            "timeStamp": 1797566548616,
+            "timerValue": 243000,
+            "accelerationFactor": 11.25,
+            "enabled": true,
+            "direction": 0
+          },
+          "regulations": {
+            "realTimeDuration": 4
+          },
+          "timestamp": 1797566548929,
+          "msgType": 1,
+          "offset": 1704778774586
+        }
+      ]
+    },
+    {
+      "at": 20457,
+      "channel": "trading",
+      "messageType": "trading",
+      "value": [
+        {
+          "id": "01a2818c-9306-7e4e-b0d9-11d7176d5f1e",
+          "sportId": 6,
+          "tradingStatus": 1,
+          "lineType": 1,
+          "markets": [
+            {
+              "id": "[12,1,1,0,[]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 12,
+              "marketValue": "",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[9,[]]",
+                  "outcomeType": 9,
+                  "outcomeValue": "",
+                  "price": 1.31,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.31
+                  },
+                  "probability": 0.7188352175754995
+                },
+                {
+                  "id": "[10,[]]",
+                  "outcomeType": 10,
+                  "outcomeValue": "",
+                  "price": 1.15,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.15
+                  },
+                  "probability": 0.8138287346283639
+                },
+                {
+                  "id": "[11,[]]",
+                  "outcomeType": 11,
+                  "outcomeValue": "",
+                  "price": 2,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2
+                  },
+                  "probability": 0.46733604779613636
+                }
+              ]
+            },
+            {
+              "id": "[11,1,1,0,[1.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 11,
+              "marketValue": "1.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 3.25,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 3.25
+                  },
+                  "probability": 0.27664697458897003
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.3,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.3
+                  },
+                  "probability": 0.72335302541103
+                }
+              ]
+            },
+            {
+              "id": "[14,1,1,0,[1]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 14,
+              "marketValue": "1",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.65,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.65
+                  },
+                  "probability": 0.5541659251217176
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.05,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.05
+                  },
+                  "probability": 0.44274529792469486
+                },
+                {
+                  "id": "[14,[]]",
+                  "outcomeType": 14,
+                  "outcomeValue": "",
+                  "price": 55,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 55
+                  },
+                  "probability": 0.003088776953587555
+                }
+              ]
+            },
+            {
+              "id": "[15,1,1,0,[]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 15,
+              "marketValue": "",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[15,[]]",
+                  "outcomeType": 15,
+                  "outcomeValue": "",
+                  "price": 2.5,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.5
+                  },
+                  "probability": 0.34155653950823067
+                },
+                {
+                  "id": "[16,[]]",
+                  "outcomeType": 16,
+                  "outcomeValue": "",
+                  "price": 11,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 11
+                  },
+                  "probability": 0.06847585737641428
+                },
+                {
+                  "id": "[17,[]]",
+                  "outcomeType": 17,
+                  "outcomeValue": "",
+                  "price": 18,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 18
+                  },
+                  "probability": 0.03981270330684522
+                },
+                {
+                  "id": "[22,[]]",
+                  "outcomeType": 22,
+                  "outcomeValue": "",
+                  "price": 13,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 13
+                  },
+                  "probability": 0.059479738839994994
+                },
+                {
+                  "id": "[23,[]]",
+                  "outcomeType": 23,
+                  "outcomeValue": "",
+                  "price": 5.1,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 5.1
+                  },
+                  "probability": 0.15942379591502406
+                },
+                {
+                  "id": "[21,[]]",
+                  "outcomeType": 21,
+                  "outcomeValue": "",
+                  "price": 13,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 13
+                  },
+                  "probability": 0.055159371959874866
+                },
+                {
+                  "id": "[18,[]]",
+                  "outcomeType": 18,
+                  "outcomeValue": "",
+                  "price": 6.5,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 6.5
+                  },
+                  "probability": 0.1259105043859381
+                },
+                {
+                  "id": "[19,[]]",
+                  "outcomeType": 19,
+                  "outcomeValue": "",
+                  "price": 10.5,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 10.5
+                  },
+                  "probability": 0.07420319237973876
+                },
+                {
+                  "id": "[20,[]]",
+                  "outcomeType": 20,
+                  "outcomeValue": "",
+                  "price": 10,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 10
+                  },
+                  "probability": 0.07597829632793922
+                }
+              ]
+            },
+            {
+              "id": "[12,1,18,0,[]]",
+              "interval": 18,
+              "resultType": 1,
+              "marketType": 12,
+              "marketValue": "",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[9,[]]",
+                  "outcomeType": 9,
+                  "outcomeValue": "",
+                  "price": 1.3,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.3
+                  },
+                  "probability": 0.723474868192544
+                },
+                {
+                  "id": "[10,[]]",
+                  "outcomeType": 10,
+                  "outcomeValue": "",
+                  "price": 1.28,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.28
+                  },
+                  "probability": 0.7300688909010538
+                },
+                {
+                  "id": "[11,[]]",
+                  "outcomeType": 11,
+                  "outcomeValue": "",
+                  "price": 1.72,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.72
+                  },
+                  "probability": 0.5464562409064022
+                }
+              ]
+            },
+            {
+              "id": "[2,1,1,0,[4.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 2,
+              "marketValue": "4.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 2.65,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.65
+                  },
+                  "probability": 0.34824490960683563
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.42,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.42
+                  },
+                  "probability": 0.6517550903931644
+                }
+              ]
+            },
+            {
+              "id": "[2,1,1,0,[5.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 2,
+              "marketValue": "5.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.75,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.75
+                  },
+                  "probability": 0.5276819285395653
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.95,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.95
+                  },
+                  "probability": 0.4723180714604347
+                }
+              ]
+            },
+            {
+              "id": "[10,1,1,0,[2.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 10,
+              "marketValue": "2.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  },
+                  "probability": 0.3838801046044743
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  },
+                  "probability": 0.6161198953955257
+                }
+              ]
+            },
+            {
+              "id": "[10,1,1,0,[3.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 10,
+              "marketValue": "3.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.45,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.45
+                  },
+                  "probability": 0.6386090900446886
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.55,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.55
+                  },
+                  "probability": 0.3613909099553114
+                }
+              ]
+            },
+            {
+              "id": "[11,1,1,0,[2.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 11,
+              "marketValue": "2.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.7,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.7
+                  },
+                  "probability": 0.5517678141099381
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.05,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.05
+                  },
+                  "probability": 0.44823218589006186
+                }
+              ]
+            }
+          ],
+          "timestamp": 1797566549004,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704778774587
+        }
+      ]
+    },
+    {
+      "at": 21600000,
+      "directive": "connectionDrop",
+      "channels": [
+        "time_table",
+        "trading",
+        "scoreboard",
+        "incident"
+      ]
+    },
+    {
+      "at": 21720000,
+      "directive": "connectionDrop",
+      "channels": [
+        "time_table",
+        "trading",
+        "scoreboard",
+        "incident"
+      ]
+    }
+  ],
+  "expected": [
+    {
+      "id": "EX-1033-1",
+      "when": 13,
+      "behaviour": "The integration that connects 6 hours after the planned start of a match that is still Started finds the match in the ConnectionSnapshot of the time_table channel: on connect, Started Matches not ended with a startDate within the last 24 hours are loaded.",
+      "cites": [
+        {
+          "page": "feed/time-table-feed/general-info-tt",
+          "section": "Managing Bookings and Event Updates"
+        }
+      ],
+      "basis": "documented"
+    },
+    {
+      "id": "EX-1033-2",
+      "when": 13,
+      "behaviour": "The integration expects no State of the match on the trading, scoreboard and incident channels, whose snapshots end with the empty array at once: after 5 hours after the planned startDate of a Match no data is delivered (to any of the channels). The documentation states this rule and, for the time_table channel, the load on connect of Started Matches with a startDate within the last 24 hours; the case plays the two together as the sandbox does, with the match in the snapshot of time_table and in no other.",
+      "cites": [
+        {
+          "page": "feed/general-feed-info/types-of-messages",
+          "section": "Snapshots"
+        },
+        {
+          "page": "feed/time-table-feed/general-info-tt",
+          "section": "Managing Bookings and Event Updates"
+        }
+      ],
+      "basis": "documented"
+    }
+  ],
+  "exposes": {
+    "terminal": "abandoned",
+    "messages": {
+      "time_table": {
+        "sent": 2,
+        "byMsgType": {
+          "1": 1,
+          "3": 1
+        }
+      },
+      "trading": {
+        "sent": 4,
+        "byMsgType": {
+          "1": 3,
+          "3": 1
+        }
+      },
+      "scoreboard": {
+        "sent": 5,
+        "byMsgType": {
+          "1": 4,
+          "3": 1
+        }
+      },
+      "incident": {
+        "sent": 5,
+        "byMsgType": {
+          "1": 5
+        }
+      }
+    },
+    "offsets": {
+      "time_table": {
+        "first": 1,
+        "last": 7,
+        "resent": 0
+      },
+      "trading": {
+        "first": 2,
+        "last": 16,
+        "resent": 0
+      },
+      "scoreboard": {
+        "first": 3,
+        "last": 15,
+        "resent": 0
+      },
+      "incident": {
+        "first": 4,
+        "last": 14,
+        "resent": 0
+      }
+    },
+    "matches": [
+      {
+        "finalState": "Started",
+        "marketsByStatus": {
+          "Opened": 10,
+          "Removed": 0,
+          "Resulted": 0
+        },
+        "incidentsByType": {
+          "1029": 1,
+          "1033": 1,
+          "1048": 1,
+          "1051": 1,
+          "1086": 1
+        }
+      }
+    ],
+    "directives": [
+      {
+        "scriptIndex": 13,
+        "directive": "connectionDrop",
+        "channels": [
+          "time_table",
+          "trading",
+          "scoreboard",
+          "incident"
+        ]
+      },
+      {
+        "scriptIndex": 14,
+        "directive": "connectionDrop",
+        "channels": [
+          "time_table",
+          "trading",
+          "scoreboard",
+          "incident"
+        ]
+      }
+    ],
+    "observed": [
+      "connections",
+      "snapshots"
+    ]
+  }
+}
