@@ -10,8 +10,9 @@ namespace Beter.Feed.TestingSandbox.EndToEndTests;
 /// <summary>
 /// Keeps the first message the sample consumer received per hub and hub method, the item
 /// count of every non-empty <c>OnUpdate</c> per hub, per match the trading message of the
-/// highest offset, and per hub the <c>msgType</c> and offset of every item in arrival order
-/// with the count of the empty <c>OnUpdate</c> messages, each the end of a snapshot.
+/// highest offset, per hub the <c>msgType</c> and offset of every item in arrival order
+/// with the count of the empty <c>OnUpdate</c> messages, each the end of a snapshot, and per
+/// hub the arrival time of every <c>OnHeartbeat</c>.
 /// </summary>
 public sealed class RecordingSink : IFeedMessageSink
 {
@@ -20,6 +21,7 @@ public sealed class RecordingSink : IFeedMessageSink
     private readonly ConcurrentDictionary<string, TradingInfoModel> _lastTrading = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, ConcurrentQueue<(int MsgType, long Offset)>> _items = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, int> _endedSnapshots = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, ConcurrentQueue<DateTimeOffset>> _heartbeats = new(StringComparer.Ordinal);
 
     /// <summary>Gets the trading message of the highest offset the consumer received, per match.</summary>
     public IReadOnlyDictionary<string, TradingInfoModel> LastTrading => _lastTrading;
@@ -32,6 +34,11 @@ public sealed class RecordingSink : IFeedMessageSink
     public Task HandleAsync(string channel, string method, object payload)
     {
         Entry(channel, method).TrySetResult(payload);
+        if (method == HubMethods.OnHeartbeat)
+        {
+            _heartbeats.GetOrAdd(channel, _ => new ConcurrentQueue<DateTimeOffset>()).Enqueue(DateTimeOffset.UtcNow);
+        }
+
         if (method == HubMethods.OnUpdate && CountOf(payload) is var count and > 0)
         {
             _updates.GetOrAdd(channel, _ => new ConcurrentQueue<int>()).Enqueue(count);
@@ -78,6 +85,12 @@ public sealed class RecordingSink : IFeedMessageSink
     /// <param name="channel">The hub.</param>
     /// <returns>The count.</returns>
     public int EndedSnapshots(string channel) => _endedSnapshots.GetValueOrDefault(channel);
+
+    /// <summary>The arrival times of the heartbeats of a hub, by the clock of the test, in arrival order.</summary>
+    /// <param name="channel">The hub.</param>
+    /// <returns>The arrival times.</returns>
+    public IReadOnlyList<DateTimeOffset> Heartbeats(string channel) =>
+        _heartbeats.TryGetValue(channel, out var arrivals) ? arrivals.ToArray() : [];
 
     /// <summary>Waits for the first message of a hub method on a hub.</summary>
     /// <param name="channel">The hub.</param>
