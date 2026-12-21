@@ -1,0 +1,6174 @@
+{
+  "caseId": 1037,
+  "version": "2.0.0",
+  "description": "Drop in the middle of a snapshot: the case starts at the end of the first half of an Efootball (FIFA) match booked with Prematch and Live odds; the server closes the first connection of the incident channel right after the first batch of its ConnectionSnapshot, as a feed host does when it shuts down, before the empty array that ends a snapshot, so a consumer holds the first batch only, without that empty array, reconnects and receives the whole snapshot, and then the Updates of the second half up to the settled finish.",
+  "class": "transport-faults",
+  "sport": 6,
+  "tags": [
+    "resilience",
+    "transport-faults",
+    "efootball"
+  ],
+  "source": {
+    "kind": "mixed",
+    "matchId": "01a27867-7754-70d7-bb63-2544d5e05964",
+    "date": "2026-12-16",
+    "authoredSteps": [
+      "connectionDrop on incident after snapshot batch 1",
+      "trading messages left out, each sent more than 1 s after the last message of another channel: 25",
+      "markets left out of every trading message and of the initial state, all but the 10 open the longest and those an authored step or an expected entry names: 68"
+    ]
+  },
+  "contract": {
+    "fetchedAt": "2026-10-31",
+    "newestChange": "2026-10-01"
+  },
+  "covers": [
+    {
+      "page": "feed/general/terms",
+      "section": "Terms"
+    },
+    {
+      "page": "feed/general-feed-info/types-of-messages",
+      "section": "Snapshots"
+    },
+    {
+      "page": "feed/integration/general-recommendation",
+      "section": "Usage with snapshotBatchSize in OnUpdate Event"
+    },
+    {
+      "page": "feed/integration/general-recommendation",
+      "section": "Disconnected by server. Case"
+    },
+    {
+      "page": "feed/integration/general-recommendation",
+      "section": "Reconnection Strategy with SignalR"
+    },
+    {
+      "page": "feed/incident-feed/general-info-in",
+      "section": "Feed Consumer reconnects"
+    }
+  ],
+  "terminal": "Finished",
+  "start": "onConnect",
+  "maxAcceleration": 20,
+  "duration": 280,
+  "initialState": {
+    "matches": [
+      {
+        "time_table": {
+          "sport": "Fifa",
+          "sportId": 6,
+          "startDate": "2026-12-17T20:58:00Z",
+          "status": 2,
+          "country": {
+            "id": "54dee6c1-fbe7-421e-b717-29f3bb0eca66",
+            "name": {
+              "en": "Ukraine (UA)",
+              "ru": "Ukraine (UA)"
+            }
+          },
+          "category": {
+            "id": "659ce81f-999b-451c-9787-8f19c9d860ca",
+            "name": {
+              "en": "Ukraine",
+              "ru": "Ukraine"
+            }
+          },
+          "league": {
+            "competitorType": 1,
+            "brand": {
+              "id": "7199497d-8208-4ad6-b0ba-3ccbeb5a056b",
+              "name": {
+                "en": "Virtual EСomp",
+                "ru": "Virtual EСomp"
+              }
+            },
+            "id": "f4b42225-fd53-436b-92dd-31b489197153",
+            "name": {
+              "en": "Seria A (Virtual eComp)",
+              "ru": "Seria A (Virtual eComp)"
+            }
+          },
+          "tournament": {
+            "id": "01a27867-5b81-7537-8b82-813607fb4515",
+            "name": {
+              "en": "Seria A (Virtual eComp) 2026-12-17",
+              "ru": "Seria A (Virtual eComp) 2026-12-17"
+            }
+          },
+          "venue": {
+            "console": "SPOGA_FIFA_console-1",
+            "id": "06a4c293-90be-47bc-8e94-2ac782c49cb2",
+            "name": {
+              "en": "SPOGA FIFA",
+              "ru": "SPOGA FIFA"
+            }
+          },
+          "participants": [
+            {
+              "team": {
+                "id": "c78cb0c6-099f-41a0-946c-5f147ab73468",
+                "name": {
+                  "en": "Roma",
+                  "ru": "Roma"
+                }
+              },
+              "id": "5ae27705-22bf-4888-af75-31c900a27f2a",
+              "name": {
+                "en": "Virtual_5",
+                "ru": "Virtual_5"
+              }
+            },
+            {
+              "team": {
+                "id": "8d332ab2-b1cb-40d3-851f-820150d8913a",
+                "name": {
+                  "en": "Juventus",
+                  "ru": "Juventus"
+                }
+              },
+              "id": "34fd9bb5-505b-4b4b-84c6-53301beb4ed0",
+              "name": {
+                "en": "Virtual_1",
+                "ru": "Virtual_1"
+              }
+            }
+          ],
+          "participantStructure": [
+            {
+              "id": "5ae27705-22bf-4888-af75-31c900a27f2a",
+              "participantType": 3,
+              "order": 1,
+              "name": "Virtual_5",
+              "attributes": {
+                "nickname": "Virtual_5"
+              },
+              "composition": [
+                {
+                  "id": "c78cb0c6-099f-41a0-946c-5f147ab73468",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Roma",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            },
+            {
+              "id": "34fd9bb5-505b-4b4b-84c6-53301beb4ed0",
+              "participantType": 3,
+              "order": 2,
+              "name": "Virtual_1",
+              "attributes": {
+                "nickname": "Virtual_1"
+              },
+              "composition": [
+                {
+                  "id": "8d332ab2-b1cb-40d3-851f-820150d8913a",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Juventus",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            }
+          ],
+          "broadcastUrl": "https://smdvks.live/embed.php/?match_id=47947618&type=s",
+          "timestamp": 1797541081047,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704778579189,
+          "extra": {
+            "realTimeDuration": "4",
+            "format": "2x4",
+            "onlineMode": "0"
+          },
+          "excludedParticipants": [],
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "name": {
+            "en": "Roma (Virtual_5) - Juventus (Virtual_1)",
+            "ru": "Roma (Virtual_5) - Juventus (Virtual_1)"
+          }
+        },
+        "trading": {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "tradingStatus": 1,
+          "lineType": 1,
+          "markets": [
+            {
+              "id": "[12,1,1,0,[]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 12,
+              "marketValue": "",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[9,[]]",
+                  "outcomeType": 9,
+                  "outcomeValue": "",
+                  "price": 5.8,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 5.8
+                  }
+                },
+                {
+                  "id": "[10,[]]",
+                  "outcomeType": 10,
+                  "outcomeValue": "",
+                  "price": 1.06,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.06
+                  }
+                },
+                {
+                  "id": "[11,[]]",
+                  "outcomeType": 11,
+                  "outcomeValue": "",
+                  "price": 1.01,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.01
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[2,1,1,0,[4.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 2,
+              "marketValue": "4.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[18,1,1,0,[4.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 18,
+              "marketValue": "4.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.65,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.65
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.1,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[18,1,1,0,[3.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 18,
+              "marketValue": "3.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 2.25,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.25
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.57,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.57
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[27,1,1,0,[4.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 27,
+              "marketValue": "4.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.65,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.65
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.1,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[27,1,1,0,[3.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 27,
+              "marketValue": "3.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 2.25,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.25
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.57,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.57
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[17,1,1,0,[1.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 17,
+              "marketValue": "1.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 2.15,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.15
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 1.62,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.62
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[17,1,1,0,[2.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 17,
+              "marketValue": "2.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.55,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.55
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.3,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.3
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[26,1,1,0,[-0.25,0-2]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 26,
+              "marketValue": "-0.25,0-2",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 2.15,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.15
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 1.62,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.62
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[26,1,1,0,[0.25,0-2]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 26,
+              "marketValue": "0.25,0-2",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.55,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.55
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.3,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.3
+                  }
+                }
+              ]
+            }
+          ],
+          "timestamp": 1797541389292,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704778581799
+        },
+        "scoreboard": {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "stage": 21,
+          "scores": [
+            {
+              "interval": 18,
+              "result": 1,
+              "score": "0-2"
+            },
+            {
+              "interval": 1,
+              "result": 1,
+              "score": "0-2"
+            },
+            {
+              "interval": 18,
+              "result": 43,
+              "score": "3-2"
+            },
+            {
+              "interval": 1,
+              "result": 43,
+              "score": "3-2"
+            }
+          ],
+          "playerProps": [],
+          "winners": [],
+          "timer": {
+            "timeStamp": 1797541388711,
+            "timerValue": 2781000,
+            "accelerationFactor": 11.25,
+            "enabled": true,
+            "direction": 0
+          },
+          "regulations": {
+            "realTimeDuration": 4
+          },
+          "timestamp": 1797541389139,
+          "msgType": 1,
+          "offset": 1704778581795
+        },
+        "incident": [
+          {
+            "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+            "sportId": 6,
+            "index": 126461683,
+            "type": "1029",
+            "date": "2026-12-17T20:58:00.487Z",
+            "params": [
+              {
+                "key": "3",
+                "value": "0:0"
+              },
+              {
+                "key": "5",
+                "value": "0:0"
+              },
+              {
+                "key": "8",
+                "value": "00:00"
+              },
+              {
+                "key": "9",
+                "value": "00:00"
+              }
+            ],
+            "msgType": 1,
+            "offset": 1704778579185
+          },
+          {
+            "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+            "sportId": 6,
+            "index": 126461684,
+            "type": "1033",
+            "date": "2026-12-17T20:58:00.488Z",
+            "params": [
+              {
+                "key": "3",
+                "value": "0:0"
+              },
+              {
+                "key": "5",
+                "value": "0:0"
+              },
+              {
+                "key": "8",
+                "value": "00:00"
+              },
+              {
+                "key": "9",
+                "value": "00:00"
+              }
+            ],
+            "msgType": 1,
+            "offset": 1704778579187
+          },
+          {
+            "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+            "sportId": 6,
+            "index": 126461692,
+            "type": "1086",
+            "date": "2026-12-17T20:58:04.487Z",
+            "params": [
+              {
+                "key": "3",
+                "value": "0:0"
+              },
+              {
+                "key": "5",
+                "value": "0:0"
+              },
+              {
+                "key": "8",
+                "value": "00:04"
+              },
+              {
+                "key": "9",
+                "value": "00:45"
+              },
+              {
+                "key": "1",
+                "value": "2"
+              }
+            ],
+            "msgType": 1,
+            "offset": 1704778579221
+          },
+          {
+            "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+            "sportId": 6,
+            "index": 126461765,
+            "type": "1048",
+            "date": "2026-12-17T20:58:44.276Z",
+            "params": [
+              {
+                "key": "3",
+                "value": "0:0"
+              },
+              {
+                "key": "5",
+                "value": "0:0"
+              },
+              {
+                "key": "8",
+                "value": "00:38"
+              },
+              {
+                "key": "9",
+                "value": "07:15"
+              },
+              {
+                "key": "1",
+                "value": "1"
+              }
+            ],
+            "msgType": 1,
+            "offset": 1704778579568
+          },
+          {
+            "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+            "sportId": 6,
+            "index": 126461816,
+            "type": "1048",
+            "date": "2026-12-17T20:59:11.833Z",
+            "params": [
+              {
+                "key": "3",
+                "value": "0:0"
+              },
+              {
+                "key": "5",
+                "value": "0:0"
+              },
+              {
+                "key": "8",
+                "value": "01:00"
+              },
+              {
+                "key": "9",
+                "value": "11:18"
+              },
+              {
+                "key": "1",
+                "value": "1"
+              }
+            ],
+            "msgType": 1,
+            "offset": 1704778579766
+          },
+          {
+            "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+            "sportId": 6,
+            "index": 126461890,
+            "type": "1048",
+            "date": "2026-12-17T20:59:48.878Z",
+            "params": [
+              {
+                "key": "3",
+                "value": "0:0"
+              },
+              {
+                "key": "5",
+                "value": "0:0"
+              },
+              {
+                "key": "8",
+                "value": "01:21"
+              },
+              {
+                "key": "9",
+                "value": "15:15"
+              },
+              {
+                "key": "1",
+                "value": "1"
+              }
+            ],
+            "msgType": 1,
+            "offset": 1704778580039
+          },
+          {
+            "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+            "sportId": 6,
+            "index": 126461959,
+            "type": "1048",
+            "date": "2026-12-17T21:00:25.437Z",
+            "params": [
+              {
+                "key": "3",
+                "value": "0:0"
+              },
+              {
+                "key": "5",
+                "value": "0:0"
+              },
+              {
+                "key": "8",
+                "value": "01:53"
+              },
+              {
+                "key": "9",
+                "value": "21:11"
+              },
+              {
+                "key": "1",
+                "value": "2"
+              }
+            ],
+            "msgType": 1,
+            "offset": 1704778580420
+          },
+          {
+            "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+            "sportId": 6,
+            "index": 126462001,
+            "type": "1088",
+            "date": "2026-12-17T21:00:48.46Z",
+            "params": [
+              {
+                "key": "3",
+                "value": "0:0"
+              },
+              {
+                "key": "5",
+                "value": "0:0"
+              },
+              {
+                "key": "8",
+                "value": "02:05"
+              },
+              {
+                "key": "9",
+                "value": "23:30"
+              }
+            ],
+            "msgType": 1,
+            "offset": 1704778580612
+          },
+          {
+            "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+            "sportId": 6,
+            "index": 126462010,
+            "type": "1055",
+            "date": "2026-12-17T21:00:52.421Z",
+            "params": [
+              {
+                "key": "3",
+                "value": "0:1"
+              },
+              {
+                "key": "5",
+                "value": "0:1"
+              },
+              {
+                "key": "8",
+                "value": "02:09"
+              },
+              {
+                "key": "9",
+                "value": "24:15"
+              },
+              {
+                "key": "1",
+                "value": "2"
+              }
+            ],
+            "msgType": 1,
+            "offset": 1704778580650
+          },
+          {
+            "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+            "sportId": 6,
+            "index": 126462011,
+            "type": "1031",
+            "date": "2026-12-17T21:00:52.422Z",
+            "params": [
+              {
+                "key": "3",
+                "value": "0:1"
+              },
+              {
+                "key": "5",
+                "value": "0:1"
+              },
+              {
+                "key": "8",
+                "value": "02:09"
+              },
+              {
+                "key": "9",
+                "value": "24:15"
+              },
+              {
+                "key": "1",
+                "value": "2"
+              }
+            ],
+            "msgType": 1,
+            "offset": 1704778580652
+          },
+          {
+            "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+            "sportId": 6,
+            "index": 126462012,
+            "type": "1042",
+            "date": "2026-12-17T21:00:52.423Z",
+            "params": [
+              {
+                "key": "3",
+                "value": "0:1"
+              },
+              {
+                "key": "5",
+                "value": "0:1"
+              },
+              {
+                "key": "8",
+                "value": "02:09"
+              },
+              {
+                "key": "9",
+                "value": "24:15"
+              },
+              {
+                "key": "1",
+                "value": "2"
+              }
+            ],
+            "msgType": 1,
+            "offset": 1704778580653
+          },
+          {
+            "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+            "sportId": 6,
+            "index": 126462013,
+            "type": "1089",
+            "date": "2026-12-17T21:00:52.424Z",
+            "params": [
+              {
+                "key": "3",
+                "value": "0:1"
+              },
+              {
+                "key": "5",
+                "value": "0:1"
+              },
+              {
+                "key": "8",
+                "value": "02:09"
+              },
+              {
+                "key": "9",
+                "value": "24:15"
+              }
+            ],
+            "msgType": 1,
+            "offset": 1704778580658
+          },
+          {
+            "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+            "sportId": 6,
+            "index": 126462055,
+            "type": "1053",
+            "date": "2026-12-17T21:01:15.833Z",
+            "params": [
+              {
+                "key": "3",
+                "value": "0:1"
+              },
+              {
+                "key": "5",
+                "value": "0:1"
+              },
+              {
+                "key": "8",
+                "value": "02:32"
+              },
+              {
+                "key": "9",
+                "value": "28:33"
+              },
+              {
+                "key": "1",
+                "value": "1"
+              }
+            ],
+            "msgType": 1,
+            "offset": 1704778580826
+          },
+          {
+            "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+            "sportId": 6,
+            "index": 126462095,
+            "type": "1048",
+            "date": "2026-12-17T21:01:32.376Z",
+            "params": [
+              {
+                "key": "3",
+                "value": "0:1"
+              },
+              {
+                "key": "5",
+                "value": "0:1"
+              },
+              {
+                "key": "8",
+                "value": "02:44"
+              },
+              {
+                "key": "9",
+                "value": "30:45"
+              },
+              {
+                "key": "1",
+                "value": "2"
+              }
+            ],
+            "msgType": 1,
+            "offset": 1704778580988
+          },
+          {
+            "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+            "sportId": 6,
+            "index": 126462281,
+            "type": "1088",
+            "date": "2026-12-17T21:03:04.289Z",
+            "params": [
+              {
+                "key": "3",
+                "value": "0:1"
+              },
+              {
+                "key": "5",
+                "value": "0:1"
+              },
+              {
+                "key": "8",
+                "value": "04:03"
+              },
+              {
+                "key": "9",
+                "value": "45:36"
+              }
+            ],
+            "msgType": 1,
+            "offset": 1704778581761
+          },
+          {
+            "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+            "sportId": 6,
+            "index": 126462288,
+            "type": "1055",
+            "date": "2026-12-17T21:03:08.708Z",
+            "params": [
+              {
+                "key": "3",
+                "value": "0:2"
+              },
+              {
+                "key": "5",
+                "value": "0:2"
+              },
+              {
+                "key": "8",
+                "value": "04:07"
+              },
+              {
+                "key": "9",
+                "value": "46:21"
+              },
+              {
+                "key": "1",
+                "value": "2"
+              }
+            ],
+            "msgType": 1,
+            "offset": 1704778581790
+          },
+          {
+            "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+            "sportId": 6,
+            "index": 126462289,
+            "type": "1031",
+            "date": "2026-12-17T21:03:08.709Z",
+            "params": [
+              {
+                "key": "3",
+                "value": "0:2"
+              },
+              {
+                "key": "5",
+                "value": "0:2"
+              },
+              {
+                "key": "8",
+                "value": "04:07"
+              },
+              {
+                "key": "9",
+                "value": "46:21"
+              },
+              {
+                "key": "1",
+                "value": "2"
+              }
+            ],
+            "msgType": 1,
+            "offset": 1704778581792
+          },
+          {
+            "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+            "sportId": 6,
+            "index": 126462290,
+            "type": "1042",
+            "date": "2026-12-17T21:03:08.71Z",
+            "params": [
+              {
+                "key": "3",
+                "value": "0:2"
+              },
+              {
+                "key": "5",
+                "value": "0:2"
+              },
+              {
+                "key": "8",
+                "value": "04:07"
+              },
+              {
+                "key": "9",
+                "value": "46:21"
+              },
+              {
+                "key": "1",
+                "value": "2"
+              }
+            ],
+            "msgType": 1,
+            "offset": 1704778581794
+          },
+          {
+            "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+            "sportId": 6,
+            "index": 126462291,
+            "type": "1089",
+            "date": "2026-12-17T21:03:08.711Z",
+            "params": [
+              {
+                "key": "3",
+                "value": "0:2"
+              },
+              {
+                "key": "5",
+                "value": "0:2"
+              },
+              {
+                "key": "8",
+                "value": "04:07"
+              },
+              {
+                "key": "9",
+                "value": "46:21"
+              }
+            ],
+            "msgType": 1,
+            "offset": 1704778581796
+          }
+        ]
+      }
+    ]
+  },
+  "script": [
+    {
+      "at": 0,
+      "channel": "incident",
+      "messageType": "incident",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "index": 126462305,
+          "type": "1034",
+          "date": "2026-12-17T21:03:21.544Z",
+          "params": [
+            {
+              "key": "6",
+              "value": "0:2"
+            },
+            {
+              "key": "3",
+              "value": "0:2"
+            },
+            {
+              "key": "5",
+              "value": "0:2"
+            },
+            {
+              "key": "8",
+              "value": "04:20"
+            },
+            {
+              "key": "9",
+              "value": "48:47"
+            }
+          ],
+          "msgType": 1,
+          "offset": 1704778581859
+        }
+      ]
+    },
+    {
+      "after": {
+        "event": "snapshotServed",
+        "batch": 1
+      },
+      "directive": "connectionDrop",
+      "channels": [
+        "incident"
+      ]
+    },
+    {
+      "at": 28,
+      "channel": "scoreboard",
+      "messageType": "scoreboard",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "stage": 9,
+          "scores": [
+            {
+              "interval": 18,
+              "result": 1,
+              "score": "0-2"
+            },
+            {
+              "interval": 1,
+              "result": 1,
+              "score": "0-2"
+            },
+            {
+              "interval": 18,
+              "result": 43,
+              "score": "3-2"
+            },
+            {
+              "interval": 1,
+              "result": 43,
+              "score": "3-2"
+            }
+          ],
+          "playerProps": [],
+          "winners": [],
+          "timer": {
+            "timeStamp": 1797541401544,
+            "timerValue": 2820000,
+            "accelerationFactor": 11.25,
+            "enabled": false,
+            "direction": 0
+          },
+          "regulations": {
+            "realTimeDuration": 4
+          },
+          "timestamp": 1797541401846,
+          "msgType": 1,
+          "offset": 1704778581860
+        }
+      ]
+    },
+    {
+      "at": 60,
+      "channel": "incident",
+      "messageType": "incident",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "index": 126462306,
+          "type": "1044",
+          "date": "2026-12-17T21:03:21.545Z",
+          "params": [
+            {
+              "key": "6",
+              "value": "0:2"
+            },
+            {
+              "key": "3",
+              "value": "0:2"
+            },
+            {
+              "key": "5",
+              "value": "0:2"
+            },
+            {
+              "key": "8",
+              "value": "04:20"
+            },
+            {
+              "key": "9",
+              "value": "48:47"
+            }
+          ],
+          "msgType": 1,
+          "offset": 1704778581861
+        }
+      ]
+    },
+    {
+      "at": 66,
+      "channel": "trading",
+      "messageType": "trading",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "tradingStatus": 1,
+          "lineType": 1,
+          "markets": [
+            {
+              "id": "[12,1,1,0,[]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 12,
+              "marketValue": "",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[9,[]]",
+                  "outcomeType": 9,
+                  "outcomeValue": "",
+                  "price": 5.9,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 5.9
+                  }
+                },
+                {
+                  "id": "[10,[]]",
+                  "outcomeType": 10,
+                  "outcomeValue": "",
+                  "price": 1.05,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.05
+                  }
+                },
+                {
+                  "id": "[11,[]]",
+                  "outcomeType": 11,
+                  "outcomeValue": "",
+                  "price": 1.01,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.01
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[2,1,1,0,[4.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 2,
+              "marketValue": "4.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.47,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.47
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.5,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.5
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[18,1,1,0,[4.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 18,
+              "marketValue": "4.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.62,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.62
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.15,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.15
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[18,1,1,0,[3.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 18,
+              "marketValue": "3.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[27,1,1,0,[4.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 27,
+              "marketValue": "4.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.62,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.62
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.15,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.15
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[27,1,1,0,[3.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 27,
+              "marketValue": "3.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[17,1,1,0,[1.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 17,
+              "marketValue": "1.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 2.15,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.15
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 1.62,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.62
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[17,1,1,0,[2.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 17,
+              "marketValue": "2.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.55,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.55
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.3,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.3
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[26,1,1,0,[-0.25,0-2]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 26,
+              "marketValue": "-0.25,0-2",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 2.15,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.15
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 1.62,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.62
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[26,1,1,0,[0.25,0-2]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 26,
+              "marketValue": "0.25,0-2",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.55,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.55
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.3,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.3
+                  }
+                }
+              ]
+            }
+          ],
+          "timestamp": 1797541401923,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704778581862
+        }
+      ]
+    },
+    {
+      "at": 1429,
+      "channel": "incident",
+      "messageType": "incident",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "index": 126462310,
+          "type": "1045",
+          "date": "2026-12-17T21:03:22.84Z",
+          "params": [
+            {
+              "key": "6",
+              "value": "0:2"
+            },
+            {
+              "key": "3",
+              "value": "0:0"
+            },
+            {
+              "key": "5",
+              "value": "0:2"
+            },
+            {
+              "key": "8",
+              "value": "04:00"
+            },
+            {
+              "key": "9",
+              "value": "45:00"
+            }
+          ],
+          "msgType": 1,
+          "offset": 1704778581873
+        }
+      ]
+    },
+    {
+      "at": 1460,
+      "channel": "scoreboard",
+      "messageType": "scoreboard",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "stage": 22,
+          "scores": [
+            {
+              "interval": 18,
+              "result": 1,
+              "score": "0-2"
+            },
+            {
+              "interval": 1,
+              "result": 1,
+              "score": "0-2"
+            },
+            {
+              "interval": 19,
+              "result": 1,
+              "score": "0-0"
+            },
+            {
+              "interval": 18,
+              "result": 43,
+              "score": "3-2"
+            },
+            {
+              "interval": 1,
+              "result": 43,
+              "score": "3-2"
+            },
+            {
+              "interval": 19,
+              "result": 43,
+              "score": "0-0"
+            }
+          ],
+          "playerProps": [],
+          "winners": [],
+          "timer": {
+            "timeStamp": 1797541402841,
+            "timerValue": 2700000,
+            "accelerationFactor": 11.25,
+            "enabled": true,
+            "direction": 0
+          },
+          "regulations": {
+            "realTimeDuration": 4
+          },
+          "timestamp": 1797541403281,
+          "msgType": 1,
+          "offset": 1704778581875
+        }
+      ]
+    },
+    {
+      "at": 1491,
+      "channel": "incident",
+      "messageType": "incident",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "index": 126462312,
+          "type": "1033",
+          "date": "2026-12-17T21:03:22.841Z",
+          "params": [
+            {
+              "key": "6",
+              "value": "0:2"
+            },
+            {
+              "key": "3",
+              "value": "0:0"
+            },
+            {
+              "key": "5",
+              "value": "0:2"
+            },
+            {
+              "key": "8",
+              "value": "04:00"
+            },
+            {
+              "key": "9",
+              "value": "45:00"
+            }
+          ],
+          "msgType": 1,
+          "offset": 1704778581876
+        }
+      ]
+    },
+    {
+      "at": 64024,
+      "channel": "incident",
+      "messageType": "incident",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "index": 126462413,
+          "type": "1088",
+          "date": "2026-12-17T21:04:25.579Z",
+          "params": [
+            {
+              "key": "6",
+              "value": "0:2"
+            },
+            {
+              "key": "3",
+              "value": "0:0"
+            },
+            {
+              "key": "5",
+              "value": "0:2"
+            },
+            {
+              "key": "8",
+              "value": "05:03"
+            },
+            {
+              "key": "9",
+              "value": "56:49"
+            }
+          ],
+          "msgType": 1,
+          "offset": 1704778582406
+        }
+      ]
+    },
+    {
+      "at": 64062,
+      "channel": "trading",
+      "messageType": "trading",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "tradingStatus": 2,
+          "lineType": 1,
+          "markets": [
+            {
+              "id": "[12,1,1,0,[]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 12,
+              "marketValue": "",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[9,[]]",
+                  "outcomeType": 9,
+                  "outcomeValue": "",
+                  "price": 7.2,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 7.2
+                  }
+                },
+                {
+                  "id": "[10,[]]",
+                  "outcomeType": 10,
+                  "outcomeValue": "",
+                  "price": 1.04,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.04
+                  }
+                },
+                {
+                  "id": "[11,[]]",
+                  "outcomeType": 11,
+                  "outcomeValue": "",
+                  "price": 1.01,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.01
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[2,1,1,0,[4.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 2,
+              "marketValue": "4.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.23,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.23
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 3.7,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 3.7
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[18,1,1,0,[4.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 18,
+              "marketValue": "4.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.3,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.3
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 3.25,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 3.25
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[18,1,1,0,[3.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 18,
+              "marketValue": "3.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.65,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.65
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.1,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[27,1,1,0,[4.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 27,
+              "marketValue": "4.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.53,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.53
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.35,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.35
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[27,1,1,0,[3.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 27,
+              "marketValue": "3.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.65,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.65
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.1,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[17,1,1,0,[1.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 17,
+              "marketValue": "1.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[17,1,1,0,[2.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 17,
+              "marketValue": "2.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[26,1,1,0,[-0.25,0-2]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 26,
+              "marketValue": "-0.25,0-2",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[26,1,1,0,[0.25,0-2]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 26,
+              "marketValue": "0.25,0-2",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  }
+                }
+              ]
+            }
+          ],
+          "timestamp": 1797541465905,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704778582408
+        }
+      ]
+    },
+    {
+      "at": 64157,
+      "channel": "scoreboard",
+      "messageType": "scoreboard",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "stage": 22,
+          "scores": [
+            {
+              "interval": 18,
+              "result": 1,
+              "score": "0-2"
+            },
+            {
+              "interval": 1,
+              "result": 1,
+              "score": "0-2"
+            },
+            {
+              "interval": 19,
+              "result": 1,
+              "score": "0-0"
+            },
+            {
+              "interval": 18,
+              "result": 43,
+              "score": "3-2"
+            },
+            {
+              "interval": 1,
+              "result": 43,
+              "score": "3-2"
+            },
+            {
+              "interval": 19,
+              "result": 43,
+              "score": "0-0"
+            }
+          ],
+          "playerProps": [],
+          "winners": [],
+          "timer": {
+            "timeStamp": 1797541465579,
+            "timerValue": 3409000,
+            "accelerationFactor": 11.25,
+            "enabled": true,
+            "direction": 0
+          },
+          "regulations": {
+            "realTimeDuration": 4
+          },
+          "timestamp": 1797541465892,
+          "msgType": 1,
+          "offset": 1704778582410
+        }
+      ]
+    },
+    {
+      "at": 64209,
+      "channel": "trading",
+      "messageType": "trading",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "tradingStatus": 2,
+          "lineType": 1,
+          "markets": [
+            {
+              "id": "[12,1,1,0,[]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 12,
+              "marketValue": "",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[9,[]]",
+                  "outcomeType": 9,
+                  "outcomeValue": "",
+                  "price": 7.2,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 7.2
+                  }
+                },
+                {
+                  "id": "[10,[]]",
+                  "outcomeType": 10,
+                  "outcomeValue": "",
+                  "price": 1.04,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.04
+                  }
+                },
+                {
+                  "id": "[11,[]]",
+                  "outcomeType": 11,
+                  "outcomeValue": "",
+                  "price": 1.01,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.01
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[2,1,1,0,[4.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 2,
+              "marketValue": "4.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.23,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.23
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 3.7,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 3.7
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[18,1,1,0,[4.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 18,
+              "marketValue": "4.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.3,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.3
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 3.25,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 3.25
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[18,1,1,0,[3.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 18,
+              "marketValue": "3.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.65,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.65
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.1,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[27,1,1,0,[4.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 27,
+              "marketValue": "4.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.53,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.53
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.35,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.35
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[27,1,1,0,[3.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 27,
+              "marketValue": "3.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.65,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.65
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.1,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[17,1,1,0,[1.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 17,
+              "marketValue": "1.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[17,1,1,0,[2.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 17,
+              "marketValue": "2.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[26,1,1,0,[-0.25,0-2]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 26,
+              "marketValue": "-0.25,0-2",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[26,1,1,0,[0.25,0-2]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 26,
+              "marketValue": "0.25,0-2",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  }
+                }
+              ]
+            }
+          ],
+          "timestamp": 1797541466049,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704778582412
+        }
+      ]
+    },
+    {
+      "at": 68063,
+      "channel": "incident",
+      "messageType": "incident",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "index": 126462419,
+          "type": "1055",
+          "date": "2026-12-17T21:04:29.573Z",
+          "params": [
+            {
+              "key": "6",
+              "value": "0:2"
+            },
+            {
+              "key": "3",
+              "value": "1:0"
+            },
+            {
+              "key": "5",
+              "value": "1:2"
+            },
+            {
+              "key": "8",
+              "value": "05:07"
+            },
+            {
+              "key": "9",
+              "value": "57:34"
+            },
+            {
+              "key": "1",
+              "value": "1"
+            }
+          ],
+          "msgType": 1,
+          "offset": 1704778582448
+        }
+      ]
+    },
+    {
+      "at": 68101,
+      "channel": "scoreboard",
+      "messageType": "scoreboard",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "stage": 22,
+          "scores": [
+            {
+              "interval": 18,
+              "result": 1,
+              "score": "0-2"
+            },
+            {
+              "interval": 19,
+              "result": 1,
+              "score": "1-0"
+            },
+            {
+              "interval": 1,
+              "result": 1,
+              "score": "1-2"
+            },
+            {
+              "interval": 18,
+              "result": 43,
+              "score": "3-2"
+            },
+            {
+              "interval": 1,
+              "result": 43,
+              "score": "3-2"
+            },
+            {
+              "interval": 19,
+              "result": 43,
+              "score": "0-0"
+            }
+          ],
+          "playerProps": [],
+          "winners": [],
+          "timer": {
+            "timeStamp": 1797541469574,
+            "timerValue": 3454000,
+            "accelerationFactor": 11.25,
+            "enabled": true,
+            "direction": 0
+          },
+          "regulations": {
+            "realTimeDuration": 4
+          },
+          "timestamp": 1797541469906,
+          "msgType": 1,
+          "offset": 1704778582449
+        }
+      ]
+    },
+    {
+      "at": 68121,
+      "channel": "incident",
+      "messageType": "incident",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "index": 126462420,
+          "type": "1031",
+          "date": "2026-12-17T21:04:29.574Z",
+          "params": [
+            {
+              "key": "6",
+              "value": "0:2"
+            },
+            {
+              "key": "3",
+              "value": "1:0"
+            },
+            {
+              "key": "5",
+              "value": "1:2"
+            },
+            {
+              "key": "8",
+              "value": "05:07"
+            },
+            {
+              "key": "9",
+              "value": "57:34"
+            },
+            {
+              "key": "1",
+              "value": "1"
+            }
+          ],
+          "msgType": 1,
+          "offset": 1704778582450
+        }
+      ]
+    },
+    {
+      "at": 68136,
+      "channel": "scoreboard",
+      "messageType": "scoreboard",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "stage": 22,
+          "scores": [
+            {
+              "interval": 18,
+              "result": 1,
+              "score": "0-2"
+            },
+            {
+              "interval": 19,
+              "result": 1,
+              "score": "1-0"
+            },
+            {
+              "interval": 1,
+              "result": 1,
+              "score": "1-2"
+            },
+            {
+              "interval": 18,
+              "result": 43,
+              "score": "3-2"
+            },
+            {
+              "interval": 1,
+              "result": 43,
+              "score": "3-2"
+            },
+            {
+              "interval": 19,
+              "result": 43,
+              "score": "0-0"
+            }
+          ],
+          "playerProps": [],
+          "winners": [],
+          "timer": {
+            "timeStamp": 1797541469576,
+            "timerValue": 3454000,
+            "accelerationFactor": 11.25,
+            "enabled": true,
+            "direction": 0
+          },
+          "regulations": {
+            "realTimeDuration": 4
+          },
+          "timestamp": 1797541469973,
+          "msgType": 1,
+          "offset": 1704778582452
+        }
+      ]
+    },
+    {
+      "at": 68151,
+      "channel": "trading",
+      "messageType": "trading",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "tradingStatus": 1,
+          "lineType": 1,
+          "markets": [
+            {
+              "id": "[12,1,1,0,[]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 12,
+              "marketValue": "",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[9,[]]",
+                  "outcomeType": 9,
+                  "outcomeValue": "",
+                  "price": 7.2,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 7.2
+                  }
+                },
+                {
+                  "id": "[10,[]]",
+                  "outcomeType": 10,
+                  "outcomeValue": "",
+                  "price": 1.04,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.04
+                  }
+                },
+                {
+                  "id": "[11,[]]",
+                  "outcomeType": 11,
+                  "outcomeValue": "",
+                  "price": 1.01,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.01
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[2,1,1,0,[4.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 2,
+              "marketValue": "4.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.23,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.23
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 3.7,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 3.7
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[18,1,1,0,[4.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 18,
+              "marketValue": "4.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.3,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.3
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 3.25,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 3.25
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[18,1,1,0,[3.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 18,
+              "marketValue": "3.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.65,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.65
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.1,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[27,1,1,0,[4.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 27,
+              "marketValue": "4.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.53,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.53
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.35,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.35
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[27,1,1,0,[3.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 27,
+              "marketValue": "3.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.65,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.65
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.1,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[17,1,1,0,[1.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 17,
+              "marketValue": "1.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[17,1,1,0,[2.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 17,
+              "marketValue": "2.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[26,1,1,0,[-0.25,0-2]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 26,
+              "marketValue": "-0.25,0-2",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[26,1,1,0,[0.25,0-2]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 26,
+              "marketValue": "0.25,0-2",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  }
+                }
+              ]
+            }
+          ],
+          "timestamp": 1797541469988,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704778582451
+        }
+      ]
+    },
+    {
+      "at": 68186,
+      "channel": "incident",
+      "messageType": "incident",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "index": 126462421,
+          "type": "1042",
+          "date": "2026-12-17T21:04:29.575Z",
+          "params": [
+            {
+              "key": "6",
+              "value": "0:2"
+            },
+            {
+              "key": "3",
+              "value": "1:0"
+            },
+            {
+              "key": "5",
+              "value": "1:2"
+            },
+            {
+              "key": "8",
+              "value": "05:07"
+            },
+            {
+              "key": "9",
+              "value": "57:34"
+            },
+            {
+              "key": "1",
+              "value": "1"
+            }
+          ],
+          "msgType": 1,
+          "offset": 1704778582453
+        }
+      ]
+    },
+    {
+      "at": 68230,
+      "channel": "trading",
+      "messageType": "trading",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "tradingStatus": 1,
+          "lineType": 1,
+          "markets": [
+            {
+              "id": "[12,1,1,0,[]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 12,
+              "marketValue": "",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[9,[]]",
+                  "outcomeType": 9,
+                  "outcomeValue": "",
+                  "price": 2.7,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.7
+                  }
+                },
+                {
+                  "id": "[10,[]]",
+                  "outcomeType": 10,
+                  "outcomeValue": "",
+                  "price": 1.22,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.22
+                  }
+                },
+                {
+                  "id": "[11,[]]",
+                  "outcomeType": 11,
+                  "outcomeValue": "",
+                  "price": 1.06,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.06
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[2,1,1,0,[4.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 2,
+              "marketValue": "4.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.8,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.8
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.9,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.9
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[18,1,1,0,[4.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 18,
+              "marketValue": "4.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[18,1,1,0,[3.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 18,
+              "marketValue": "3.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.65,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.65
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.1,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[27,1,1,0,[4.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 27,
+              "marketValue": "4.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 1,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[27,1,1,0,[3.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 27,
+              "marketValue": "3.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.65,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.65
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.1,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[17,1,1,0,[1.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 17,
+              "marketValue": "1.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[17,1,1,0,[2.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 17,
+              "marketValue": "2.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[26,1,1,0,[-0.25,0-2]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 26,
+              "marketValue": "-0.25,0-2",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[26,1,1,0,[0.25,0-2]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 26,
+              "marketValue": "0.25,0-2",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  }
+                }
+              ]
+            }
+          ],
+          "timestamp": 1797541470067,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704778582455
+        }
+      ]
+    },
+    {
+      "at": 68240,
+      "channel": "incident",
+      "messageType": "incident",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "index": 126462422,
+          "type": "1089",
+          "date": "2026-12-17T21:04:29.576Z",
+          "params": [
+            {
+              "key": "6",
+              "value": "0:2"
+            },
+            {
+              "key": "3",
+              "value": "1:0"
+            },
+            {
+              "key": "5",
+              "value": "1:2"
+            },
+            {
+              "key": "8",
+              "value": "05:07"
+            },
+            {
+              "key": "9",
+              "value": "57:34"
+            }
+          ],
+          "msgType": 1,
+          "offset": 1704778582454
+        }
+      ]
+    },
+    {
+      "at": 180818,
+      "channel": "scoreboard",
+      "messageType": "scoreboard",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "stage": 22,
+          "scores": [
+            {
+              "interval": 18,
+              "result": 1,
+              "score": "0-2"
+            },
+            {
+              "interval": 19,
+              "result": 1,
+              "score": "1-0"
+            },
+            {
+              "interval": 1,
+              "result": 1,
+              "score": "1-2"
+            },
+            {
+              "interval": 18,
+              "result": 43,
+              "score": "3-2"
+            },
+            {
+              "interval": 1,
+              "result": 43,
+              "score": "3-2"
+            },
+            {
+              "interval": 19,
+              "result": 43,
+              "score": "0-0"
+            }
+          ],
+          "playerProps": [],
+          "winners": [],
+          "timer": {
+            "timeStamp": 1797541582369,
+            "timerValue": 4665000,
+            "accelerationFactor": 11.25,
+            "enabled": true,
+            "direction": 0
+          },
+          "regulations": {
+            "realTimeDuration": 4
+          },
+          "timestamp": 1797541582643,
+          "msgType": 1,
+          "offset": 1704778583371
+        }
+      ]
+    },
+    {
+      "at": 181031,
+      "channel": "incident",
+      "messageType": "incident",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "index": 126462610,
+          "type": "1088",
+          "date": "2026-12-17T21:06:22.604Z",
+          "params": [
+            {
+              "key": "6",
+              "value": "0:2"
+            },
+            {
+              "key": "3",
+              "value": "1:0"
+            },
+            {
+              "key": "5",
+              "value": "1:2"
+            },
+            {
+              "key": "8",
+              "value": "06:54"
+            },
+            {
+              "key": "9",
+              "value": "77:45"
+            }
+          ],
+          "msgType": 1,
+          "offset": 1704778583372
+        }
+      ]
+    },
+    {
+      "at": 181048,
+      "channel": "scoreboard",
+      "messageType": "scoreboard",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "stage": 22,
+          "scores": [
+            {
+              "interval": 18,
+              "result": 1,
+              "score": "0-2"
+            },
+            {
+              "interval": 19,
+              "result": 1,
+              "score": "1-0"
+            },
+            {
+              "interval": 1,
+              "result": 1,
+              "score": "1-2"
+            },
+            {
+              "interval": 18,
+              "result": 43,
+              "score": "3-2"
+            },
+            {
+              "interval": 1,
+              "result": 43,
+              "score": "3-2"
+            },
+            {
+              "interval": 19,
+              "result": 43,
+              "score": "0-0"
+            }
+          ],
+          "playerProps": [],
+          "winners": [],
+          "timer": {
+            "timeStamp": 1797541582604,
+            "timerValue": 4665000,
+            "accelerationFactor": 11.25,
+            "enabled": true,
+            "direction": 0
+          },
+          "regulations": {
+            "realTimeDuration": 4
+          },
+          "timestamp": 1797541582889,
+          "msgType": 1,
+          "offset": 1704778583375
+        }
+      ]
+    },
+    {
+      "at": 181048,
+      "channel": "trading",
+      "messageType": "trading",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "tradingStatus": 2,
+          "lineType": 1,
+          "markets": [
+            {
+              "id": "[12,1,1,0,[]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 12,
+              "marketValue": "",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[9,[]]",
+                  "outcomeType": 9,
+                  "outcomeValue": "",
+                  "price": 3.8,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 3.8
+                  }
+                },
+                {
+                  "id": "[10,[]]",
+                  "outcomeType": 10,
+                  "outcomeValue": "",
+                  "price": 1.18,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.18
+                  }
+                },
+                {
+                  "id": "[11,[]]",
+                  "outcomeType": 11,
+                  "outcomeValue": "",
+                  "price": 1.01,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.01
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[2,1,1,0,[4.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 2,
+              "marketValue": "4.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.12,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.12
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 5.3,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 5.3
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[18,1,1,0,[4.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 18,
+              "marketValue": "4.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.17,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.17
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 4.5,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 4.5
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[18,1,1,0,[3.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 18,
+              "marketValue": "3.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[27,1,1,0,[4.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 27,
+              "marketValue": "4.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[27,1,1,0,[3.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 27,
+              "marketValue": "3.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[17,1,1,0,[1.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 17,
+              "marketValue": "1.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[17,1,1,0,[2.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 17,
+              "marketValue": "2.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[26,1,1,0,[-0.25,0-2]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 26,
+              "marketValue": "-0.25,0-2",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[26,1,1,0,[0.25,0-2]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 26,
+              "marketValue": "0.25,0-2",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  }
+                }
+              ]
+            }
+          ],
+          "timestamp": 1797541582903,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704778583374
+        }
+      ]
+    },
+    {
+      "at": 181121,
+      "channel": "trading",
+      "messageType": "trading",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "tradingStatus": 2,
+          "lineType": 1,
+          "markets": [
+            {
+              "id": "[12,1,1,0,[]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 12,
+              "marketValue": "",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[9,[]]",
+                  "outcomeType": 9,
+                  "outcomeValue": "",
+                  "price": 3.8,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 3.8
+                  }
+                },
+                {
+                  "id": "[10,[]]",
+                  "outcomeType": 10,
+                  "outcomeValue": "",
+                  "price": 1.18,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.18
+                  }
+                },
+                {
+                  "id": "[11,[]]",
+                  "outcomeType": 11,
+                  "outcomeValue": "",
+                  "price": 1.01,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.01
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[2,1,1,0,[4.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 2,
+              "marketValue": "4.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.12,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.12
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 5.3,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 5.3
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[18,1,1,0,[4.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 18,
+              "marketValue": "4.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.17,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.17
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 4.5,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 4.5
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[18,1,1,0,[3.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 18,
+              "marketValue": "3.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[27,1,1,0,[4.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 27,
+              "marketValue": "4.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[27,1,1,0,[3.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 27,
+              "marketValue": "3.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[17,1,1,0,[1.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 17,
+              "marketValue": "1.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[17,1,1,0,[2.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 17,
+              "marketValue": "2.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[26,1,1,0,[-0.25,0-2]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 26,
+              "marketValue": "-0.25,0-2",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[26,1,1,0,[0.25,0-2]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 26,
+              "marketValue": "0.25,0-2",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  }
+                }
+              ]
+            }
+          ],
+          "timestamp": 1797541582975,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704778583377
+        }
+      ]
+    },
+    {
+      "at": 185180,
+      "channel": "incident",
+      "messageType": "incident",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "index": 126462618,
+          "type": "1055",
+          "date": "2026-12-17T21:06:26.688Z",
+          "params": [
+            {
+              "key": "6",
+              "value": "0:2"
+            },
+            {
+              "key": "3",
+              "value": "1:1"
+            },
+            {
+              "key": "5",
+              "value": "1:3"
+            },
+            {
+              "key": "8",
+              "value": "06:58"
+            },
+            {
+              "key": "9",
+              "value": "78:30"
+            },
+            {
+              "key": "1",
+              "value": "2"
+            }
+          ],
+          "msgType": 1,
+          "offset": 1704778583422
+        }
+      ]
+    },
+    {
+      "at": 185219,
+      "channel": "scoreboard",
+      "messageType": "scoreboard",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "stage": 22,
+          "scores": [
+            {
+              "interval": 18,
+              "result": 1,
+              "score": "0-2"
+            },
+            {
+              "interval": 19,
+              "result": 1,
+              "score": "1-1"
+            },
+            {
+              "interval": 1,
+              "result": 1,
+              "score": "1-3"
+            },
+            {
+              "interval": 18,
+              "result": 43,
+              "score": "3-2"
+            },
+            {
+              "interval": 1,
+              "result": 43,
+              "score": "3-2"
+            },
+            {
+              "interval": 19,
+              "result": 43,
+              "score": "0-0"
+            }
+          ],
+          "playerProps": [],
+          "winners": [],
+          "timer": {
+            "timeStamp": 1797541586689,
+            "timerValue": 4710000,
+            "accelerationFactor": 11.25,
+            "enabled": true,
+            "direction": 0
+          },
+          "regulations": {
+            "realTimeDuration": 4
+          },
+          "timestamp": 1797541587044,
+          "msgType": 1,
+          "offset": 1704778583423
+        }
+      ]
+    },
+    {
+      "at": 185241,
+      "channel": "incident",
+      "messageType": "incident",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "index": 126462619,
+          "type": "1031",
+          "date": "2026-12-17T21:06:26.689Z",
+          "params": [
+            {
+              "key": "6",
+              "value": "0:2"
+            },
+            {
+              "key": "3",
+              "value": "1:1"
+            },
+            {
+              "key": "5",
+              "value": "1:3"
+            },
+            {
+              "key": "8",
+              "value": "06:58"
+            },
+            {
+              "key": "9",
+              "value": "78:30"
+            },
+            {
+              "key": "1",
+              "value": "2"
+            }
+          ],
+          "msgType": 1,
+          "offset": 1704778583424
+        }
+      ]
+    },
+    {
+      "at": 185242,
+      "channel": "scoreboard",
+      "messageType": "scoreboard",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "stage": 22,
+          "scores": [
+            {
+              "interval": 18,
+              "result": 1,
+              "score": "0-2"
+            },
+            {
+              "interval": 19,
+              "result": 1,
+              "score": "1-1"
+            },
+            {
+              "interval": 1,
+              "result": 1,
+              "score": "1-3"
+            },
+            {
+              "interval": 18,
+              "result": 43,
+              "score": "3-2"
+            },
+            {
+              "interval": 1,
+              "result": 43,
+              "score": "3-2"
+            },
+            {
+              "interval": 19,
+              "result": 43,
+              "score": "0-0"
+            }
+          ],
+          "playerProps": [],
+          "winners": [],
+          "timer": {
+            "timeStamp": 1797541586691,
+            "timerValue": 4710000,
+            "accelerationFactor": 11.25,
+            "enabled": true,
+            "direction": 0
+          },
+          "regulations": {
+            "realTimeDuration": 4
+          },
+          "timestamp": 1797541587084,
+          "msgType": 1,
+          "offset": 1704778583426
+        }
+      ]
+    },
+    {
+      "at": 185253,
+      "channel": "trading",
+      "messageType": "trading",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "tradingStatus": 1,
+          "lineType": 1,
+          "markets": [
+            {
+              "id": "[12,1,1,0,[]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 12,
+              "marketValue": "",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[9,[]]",
+                  "outcomeType": 9,
+                  "outcomeValue": "",
+                  "price": 4,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 4
+                  }
+                },
+                {
+                  "id": "[10,[]]",
+                  "outcomeType": 10,
+                  "outcomeValue": "",
+                  "price": 1.17,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.17
+                  }
+                },
+                {
+                  "id": "[11,[]]",
+                  "outcomeType": 11,
+                  "outcomeValue": "",
+                  "price": 1.01,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.01
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[2,1,1,0,[4.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 2,
+              "marketValue": "4.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.09,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.09
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 6.1,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 6.1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[18,1,1,0,[4.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 18,
+              "marketValue": "4.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.14,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.14
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 4.9,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 4.9
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[18,1,1,0,[3.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 18,
+              "marketValue": "3.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.53,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.53
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.35,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.35
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[27,1,1,0,[4.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 27,
+              "marketValue": "4.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[27,1,1,0,[3.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 27,
+              "marketValue": "3.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.53,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.53
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.35,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.35
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[17,1,1,0,[1.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 17,
+              "marketValue": "1.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[17,1,1,0,[2.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 17,
+              "marketValue": "2.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[26,1,1,0,[-0.25,0-2]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 26,
+              "marketValue": "-0.25,0-2",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[26,1,1,0,[0.25,0-2]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 26,
+              "marketValue": "0.25,0-2",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  }
+                }
+              ]
+            }
+          ],
+          "timestamp": 1797541587099,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704778583425
+        }
+      ]
+    },
+    {
+      "at": 185301,
+      "channel": "incident",
+      "messageType": "incident",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "index": 126462620,
+          "type": "1042",
+          "date": "2026-12-17T21:06:26.69Z",
+          "params": [
+            {
+              "key": "6",
+              "value": "0:2"
+            },
+            {
+              "key": "3",
+              "value": "1:1"
+            },
+            {
+              "key": "5",
+              "value": "1:3"
+            },
+            {
+              "key": "8",
+              "value": "06:58"
+            },
+            {
+              "key": "9",
+              "value": "78:30"
+            },
+            {
+              "key": "1",
+              "value": "2"
+            }
+          ],
+          "msgType": 1,
+          "offset": 1704778583427
+        }
+      ]
+    },
+    {
+      "at": 185329,
+      "channel": "trading",
+      "messageType": "trading",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "tradingStatus": 1,
+          "lineType": 1,
+          "markets": [
+            {
+              "id": "[12,1,1,0,[]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 12,
+              "marketValue": "",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[9,[]]",
+                  "outcomeType": 9,
+                  "outcomeValue": "",
+                  "price": 23,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 23
+                  }
+                },
+                {
+                  "id": "[10,[]]",
+                  "outcomeType": 10,
+                  "outcomeValue": "",
+                  "price": 1.01,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.01
+                  }
+                },
+                {
+                  "id": "[11,[]]",
+                  "outcomeType": 11,
+                  "outcomeValue": "",
+                  "price": 1.01,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.01
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[2,1,1,0,[4.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 2,
+              "marketValue": "4.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.7,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.7
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.05,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.05
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[18,1,1,0,[4.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 18,
+              "marketValue": "4.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.14,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.14
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 4.9,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 4.9
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[18,1,1,0,[3.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 18,
+              "marketValue": "3.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.53,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.53
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.35,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.35
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[27,1,1,0,[4.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 27,
+              "marketValue": "4.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[27,1,1,0,[3.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 27,
+              "marketValue": "3.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.53,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.53
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.35,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.35
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[17,1,1,0,[1.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 17,
+              "marketValue": "1.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 3.05,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 3.05
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 1.33,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.33
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[17,1,1,0,[2.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 17,
+              "marketValue": "2.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.3,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.3
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 3.25,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 3.25
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[26,1,1,0,[-0.25,0-2]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 26,
+              "marketValue": "-0.25,0-2",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[26,1,1,0,[0.25,0-2]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 26,
+              "marketValue": "0.25,0-2",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 1.5
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 2,
+                  "outcomeResult": 0,
+                  "prices": {
+                    "decimal": 2.4
+                  }
+                }
+              ]
+            }
+          ],
+          "timestamp": 1797541587173,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704778583428
+        }
+      ]
+    },
+    {
+      "at": 185360,
+      "channel": "incident",
+      "messageType": "incident",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "index": 126462621,
+          "type": "1089",
+          "date": "2026-12-17T21:06:26.691Z",
+          "params": [
+            {
+              "key": "6",
+              "value": "0:2"
+            },
+            {
+              "key": "3",
+              "value": "1:1"
+            },
+            {
+              "key": "5",
+              "value": "1:3"
+            },
+            {
+              "key": "8",
+              "value": "06:58"
+            },
+            {
+              "key": "9",
+              "value": "78:30"
+            }
+          ],
+          "msgType": 1,
+          "offset": 1704778583429
+        }
+      ]
+    },
+    {
+      "at": 280431,
+      "channel": "incident",
+      "messageType": "incident",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "index": 126462780,
+          "type": "1034",
+          "date": "2026-12-17T21:08:01.464Z",
+          "params": [
+            {
+              "key": "6",
+              "value": "0:2 1:1"
+            },
+            {
+              "key": "3",
+              "value": "1:1"
+            },
+            {
+              "key": "5",
+              "value": "1:3"
+            },
+            {
+              "key": "8",
+              "value": "08:33"
+            },
+            {
+              "key": "9",
+              "value": "96:19"
+            },
+            {
+              "key": "7",
+              "value": "2"
+            }
+          ],
+          "msgType": 1,
+          "offset": 1704778584430
+        }
+      ]
+    },
+    {
+      "at": 280477,
+      "channel": "scoreboard",
+      "messageType": "scoreboard",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "stage": 7,
+          "scores": [
+            {
+              "interval": 18,
+              "result": 1,
+              "score": "0-2"
+            },
+            {
+              "interval": 19,
+              "result": 1,
+              "score": "1-1"
+            },
+            {
+              "interval": 1,
+              "result": 1,
+              "score": "1-3"
+            },
+            {
+              "interval": 18,
+              "result": 43,
+              "score": "3-2"
+            },
+            {
+              "interval": 1,
+              "result": 43,
+              "score": "3-2"
+            },
+            {
+              "interval": 19,
+              "result": 43,
+              "score": "0-0"
+            }
+          ],
+          "playerProps": [],
+          "winners": [],
+          "timer": {
+            "timeStamp": 1797541681464,
+            "timerValue": 5580000,
+            "accelerationFactor": 11.25,
+            "enabled": false,
+            "direction": 0
+          },
+          "regulations": {
+            "realTimeDuration": 4
+          },
+          "timestamp": 1797541682308,
+          "msgType": 1,
+          "offset": 1704778584431
+        }
+      ]
+    },
+    {
+      "at": 280490,
+      "channel": "incident",
+      "messageType": "incident",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "index": 126462781,
+          "type": "1030",
+          "date": "2026-12-17T21:08:01.465Z",
+          "params": [
+            {
+              "key": "6",
+              "value": "0:2 1:1"
+            },
+            {
+              "key": "3",
+              "value": "1:1"
+            },
+            {
+              "key": "5",
+              "value": "1:3"
+            },
+            {
+              "key": "8",
+              "value": "08:33"
+            },
+            {
+              "key": "9",
+              "value": "96:19"
+            },
+            {
+              "key": "7",
+              "value": "2"
+            }
+          ],
+          "msgType": 1,
+          "offset": 1704778584432
+        }
+      ]
+    },
+    {
+      "at": 280697,
+      "channel": "trading",
+      "messageType": "trading",
+      "value": [
+        {
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "sportId": 6,
+          "tradingStatus": 3,
+          "lineType": 1,
+          "markets": [
+            {
+              "id": "[12,1,1,0,[]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 12,
+              "marketValue": "",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[9,[]]",
+                  "outcomeType": 9,
+                  "outcomeValue": "",
+                  "price": 101,
+                  "status": 3,
+                  "outcomeResult": 3,
+                  "prices": {
+                    "decimal": 101
+                  }
+                },
+                {
+                  "id": "[10,[]]",
+                  "outcomeType": 10,
+                  "outcomeValue": "",
+                  "price": 1.01,
+                  "status": 3,
+                  "outcomeResult": 2,
+                  "prices": {
+                    "decimal": 1.01
+                  }
+                },
+                {
+                  "id": "[11,[]]",
+                  "outcomeType": 11,
+                  "outcomeValue": "",
+                  "price": 1.01,
+                  "status": 3,
+                  "outcomeResult": 2,
+                  "prices": {
+                    "decimal": 1.01
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[2,1,1,0,[4.5]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 2,
+              "marketValue": "4.5",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.01,
+                  "status": 3,
+                  "outcomeResult": 2,
+                  "prices": {
+                    "decimal": 1.01
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 11.6,
+                  "status": 3,
+                  "outcomeResult": 3,
+                  "prices": {
+                    "decimal": 11.6
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[18,1,1,0,[4.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 18,
+              "marketValue": "4.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.14,
+                  "status": 3,
+                  "outcomeResult": 6,
+                  "prices": {
+                    "decimal": 1.14
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 4.9,
+                  "status": 3,
+                  "outcomeResult": 5,
+                  "prices": {
+                    "decimal": 4.9
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[18,1,1,0,[3.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 18,
+              "marketValue": "3.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.53,
+                  "status": 3,
+                  "outcomeResult": 5,
+                  "prices": {
+                    "decimal": 1.53
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.35,
+                  "status": 3,
+                  "outcomeResult": 6,
+                  "prices": {
+                    "decimal": 2.35
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[27,1,1,0,[4.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 27,
+              "marketValue": "4.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 3,
+                  "outcomeResult": 6,
+                  "prices": {
+                    "decimal": 1.5
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 3,
+                  "outcomeResult": 5,
+                  "prices": {
+                    "decimal": 2.4
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[27,1,1,0,[3.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 27,
+              "marketValue": "3.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[5,[]]",
+                  "outcomeType": 5,
+                  "outcomeValue": "",
+                  "price": 1.53,
+                  "status": 3,
+                  "outcomeResult": 5,
+                  "prices": {
+                    "decimal": 1.53
+                  }
+                },
+                {
+                  "id": "[4,[]]",
+                  "outcomeType": 4,
+                  "outcomeValue": "",
+                  "price": 2.35,
+                  "status": 3,
+                  "outcomeResult": 6,
+                  "prices": {
+                    "decimal": 2.35
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[17,1,1,0,[1.75]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 17,
+              "marketValue": "1.75",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 11.6,
+                  "status": 3,
+                  "outcomeResult": 5,
+                  "prices": {
+                    "decimal": 11.6
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 1.01,
+                  "status": 3,
+                  "outcomeResult": 6,
+                  "prices": {
+                    "decimal": 1.01
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[17,1,1,0,[2.25]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 17,
+              "marketValue": "2.25",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.01,
+                  "status": 3,
+                  "outcomeResult": 6,
+                  "prices": {
+                    "decimal": 1.01
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 11.6,
+                  "status": 3,
+                  "outcomeResult": 5,
+                  "prices": {
+                    "decimal": 11.6
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[26,1,1,0,[-0.25,0-2]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 26,
+              "marketValue": "-0.25,0-2",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 2.2,
+                  "status": 3,
+                  "outcomeResult": 5,
+                  "prices": {
+                    "decimal": 2.2
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 1.6,
+                  "status": 3,
+                  "outcomeResult": 6,
+                  "prices": {
+                    "decimal": 1.6
+                  }
+                }
+              ]
+            },
+            {
+              "id": "[26,1,1,0,[0.25,0-2]]",
+              "interval": 1,
+              "resultType": 1,
+              "marketType": 26,
+              "marketValue": "0.25,0-2",
+              "subinterval": 0,
+              "outcomes": [
+                {
+                  "id": "[1,[]]",
+                  "outcomeType": 1,
+                  "outcomeValue": "",
+                  "price": 1.5,
+                  "status": 3,
+                  "outcomeResult": 6,
+                  "prices": {
+                    "decimal": 1.5
+                  }
+                },
+                {
+                  "id": "[3,[]]",
+                  "outcomeType": 3,
+                  "outcomeValue": "",
+                  "price": 2.4,
+                  "status": 3,
+                  "outcomeResult": 5,
+                  "prices": {
+                    "decimal": 2.4
+                  }
+                }
+              ]
+            }
+          ],
+          "timestamp": 1797541682553,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704778584437
+        }
+      ]
+    },
+    {
+      "at": 280757,
+      "channel": "time_table",
+      "messageType": "time_table",
+      "value": [
+        {
+          "sport": "Fifa",
+          "sportId": 6,
+          "startDate": "2026-12-17T20:58:00Z",
+          "status": 3,
+          "country": {
+            "id": "54dee6c1-fbe7-421e-b717-29f3bb0eca66",
+            "name": {
+              "en": "Ukraine (UA)",
+              "ru": "Ukraine (UA)"
+            }
+          },
+          "category": {
+            "id": "659ce81f-999b-451c-9787-8f19c9d860ca",
+            "name": {
+              "en": "Ukraine",
+              "ru": "Ukraine"
+            }
+          },
+          "league": {
+            "competitorType": 1,
+            "brand": {
+              "id": "7199497d-8208-4ad6-b0ba-3ccbeb5a056b",
+              "name": {
+                "en": "Virtual EСomp",
+                "ru": "Virtual EСomp"
+              }
+            },
+            "id": "f4b42225-fd53-436b-92dd-31b489197153",
+            "name": {
+              "en": "Seria A (Virtual eComp)",
+              "ru": "Seria A (Virtual eComp)"
+            }
+          },
+          "tournament": {
+            "id": "01a27867-5b81-7537-8b82-813607fb4515",
+            "name": {
+              "en": "Seria A (Virtual eComp) 2026-12-17",
+              "ru": "Seria A (Virtual eComp) 2026-12-17"
+            }
+          },
+          "venue": {
+            "console": "SPOGA_FIFA_console-1",
+            "id": "06a4c293-90be-47bc-8e94-2ac782c49cb2",
+            "name": {
+              "en": "SPOGA FIFA",
+              "ru": "SPOGA FIFA"
+            }
+          },
+          "participants": [
+            {
+              "team": {
+                "id": "c78cb0c6-099f-41a0-946c-5f147ab73468",
+                "name": {
+                  "en": "Roma",
+                  "ru": "Roma"
+                }
+              },
+              "id": "5ae27705-22bf-4888-af75-31c900a27f2a",
+              "name": {
+                "en": "Virtual_5",
+                "ru": "Virtual_5"
+              }
+            },
+            {
+              "team": {
+                "id": "8d332ab2-b1cb-40d3-851f-820150d8913a",
+                "name": {
+                  "en": "Juventus",
+                  "ru": "Juventus"
+                }
+              },
+              "id": "34fd9bb5-505b-4b4b-84c6-53301beb4ed0",
+              "name": {
+                "en": "Virtual_1",
+                "ru": "Virtual_1"
+              }
+            }
+          ],
+          "participantStructure": [
+            {
+              "id": "5ae27705-22bf-4888-af75-31c900a27f2a",
+              "participantType": 3,
+              "order": 1,
+              "name": "Virtual_5",
+              "attributes": {
+                "nickname": "Virtual_5"
+              },
+              "composition": [
+                {
+                  "id": "c78cb0c6-099f-41a0-946c-5f147ab73468",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Roma",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            },
+            {
+              "id": "34fd9bb5-505b-4b4b-84c6-53301beb4ed0",
+              "participantType": 3,
+              "order": 2,
+              "name": "Virtual_1",
+              "attributes": {
+                "nickname": "Virtual_1"
+              },
+              "composition": [
+                {
+                  "id": "8d332ab2-b1cb-40d3-851f-820150d8913a",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Juventus",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            }
+          ],
+          "broadcastUrl": "https://smdvks.live/embed.php/?match_id=47947618&type=s",
+          "timestamp": 1797541682602,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704778584438,
+          "extra": {
+            "realTimeDuration": "4",
+            "format": "2x4",
+            "onlineMode": "0"
+          },
+          "excludedParticipants": [],
+          "id": "01a27867-7754-70d7-bb63-2544d5e05964",
+          "name": {
+            "en": "Roma (Virtual_5) - Juventus (Virtual_1)",
+            "ru": "Roma (Virtual_5) - Juventus (Virtual_1)"
+          }
+        }
+      ]
+    }
+  ],
+  "expected": [
+    {
+      "id": "EX-1037-1",
+      "when": 1,
+      "behaviour": "The integration takes the ConnectionSnapshot of a channel as over only when the `OnUpdate` with the empty array arrives: a connection the server closed before that array did not deliver the whole snapshot, and the incidents received on it are not taken as the whole list of the match.",
+      "cites": [
+        {
+          "page": "feed/integration/general-recommendation",
+          "section": "Usage with snapshotBatchSize in OnUpdate Event"
+        }
+      ],
+      "basis": "documented"
+    },
+    {
+      "id": "EX-1037-2",
+      "when": 1,
+      "behaviour": "The integration reconnects with its own reconnect logic, because the server side has none, and handles the reconnect as a usual connect: it expects a snapshot first and live updates after.",
+      "cites": [
+        {
+          "page": "feed/integration/general-recommendation",
+          "section": "Disconnected by server. Case"
+        },
+        {
+          "page": "feed/integration/general-recommendation",
+          "section": "Reconnection Strategy with SignalR"
+        }
+      ],
+      "basis": "documented"
+    },
+    {
+      "id": "EX-1037-3",
+      "when": 1,
+      "behaviour": "The integration receives the incidents of the match again as the group of ConnectionSnapshot messages, index 1 to the last index, on the connection made after the drop, and adds none of those it took from the cut snapshot a second time.",
+      "cites": [
+        {
+          "page": "feed/incident-feed/general-info-in",
+          "section": "Feed Consumer reconnects"
+        }
+      ],
+      "basis": "documented"
+    }
+  ],
+  "exposes": {
+    "terminal": "Finished",
+    "messages": {
+      "time_table": {
+        "sent": 2,
+        "byMsgType": {
+          "1": 1,
+          "3": 1
+        }
+      },
+      "trading": {
+        "sent": 11,
+        "byMsgType": {
+          "1": 10,
+          "3": 1
+        }
+      },
+      "scoreboard": {
+        "sent": 11,
+        "byMsgType": {
+          "1": 10,
+          "3": 1
+        }
+      },
+      "incident": {
+        "sent": 35,
+        "byMsgType": {
+          "1": 16,
+          "3": 19
+        }
+      }
+    },
+    "offsets": {
+      "time_table": {
+        "first": 1,
+        "last": 59,
+        "resent": 0
+      },
+      "trading": {
+        "first": 2,
+        "last": 58,
+        "resent": 0
+      },
+      "scoreboard": {
+        "first": 3,
+        "last": 56,
+        "resent": 0
+      },
+      "incident": {
+        "first": 4,
+        "last": 57,
+        "resent": 0
+      }
+    },
+    "matches": [
+      {
+        "finalState": "Finished",
+        "marketsByStatus": {
+          "Opened": 0,
+          "Removed": 0,
+          "Resulted": 10
+        },
+        "incidentsByType": {
+          "1029": 1,
+          "1030": 1,
+          "1031": 4,
+          "1033": 2,
+          "1034": 2,
+          "1042": 4,
+          "1044": 1,
+          "1045": 1,
+          "1048": 5,
+          "1053": 1,
+          "1055": 4,
+          "1086": 1,
+          "1088": 4,
+          "1089": 4
+        }
+      }
+    ],
+    "directives": [
+      {
+        "scriptIndex": 1,
+        "directive": "connectionDrop",
+        "channels": [
+          "incident"
+        ]
+      }
+    ],
+    "observed": [
+      "connections",
+      "snapshots"
+    ]
+  }
+}
