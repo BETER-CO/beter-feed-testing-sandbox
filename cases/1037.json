@@ -1,7 +1,7 @@
 {
   "caseId": 1037,
   "version": "2.0.0",
-  "description": "Drop in the middle of a snapshot: the case starts at the end of the first half of an Efootball (FIFA) match booked with Prematch and Live odds; the server closes the first connection of the incident channel right after the first batch of its ConnectionSnapshot, as a feed host does when it shuts down, before the empty array that ends a snapshot, so a consumer holds a part of the snapshot, reconnects and receives the whole snapshot, and then the Updates of the second half up to the settled finish.",
+  "description": "Drop in the middle of a snapshot: the case starts at the end of the first half of an Efootball (FIFA) match booked with Prematch and Live odds; the server closes the first connection of the incident channel right after the first batch of its ConnectionSnapshot, as a feed host does when it shuts down, before the empty array that ends a snapshot, so a consumer holds the first batch only, without that empty array, reconnects and receives the whole snapshot, and then the Updates of the second half up to the settled finish.",
   "class": "transport-faults",
   "sport": 6,
   "tags": [
@@ -6039,7 +6039,7 @@
     {
       "id": "EX-1037-1",
       "when": 1,
-      "behaviour": "The integration takes the ConnectionSnapshot of a channel as over only when the `OnUpdate` with the empty array arrives: a connection the server closed before it delivered only a part of the snapshot, and the incidents received on it are not the whole list of the match.",
+      "behaviour": "The integration takes the ConnectionSnapshot of a channel as over only when the `OnUpdate` with the empty array arrives: a connection the server closed before that array did not deliver the whole snapshot, and the incidents received on it are not taken as the whole list of the match.",
       "cites": [
         {
           "page": "feed/integration/general-recommendation",

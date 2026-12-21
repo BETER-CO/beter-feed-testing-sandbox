@@ -1,7 +1,7 @@
 {
   "caseId": 1035,
   "version": "2.0.0",
-  "description": "Heartbeat silence on the trading channel alone: an Efootball (FIFA) match booked with Prematch and Live odds plays from its start to the settled finish; 2 minutes into the first half the heartbeats of the trading channel stop for 60 seconds, as in the QoS degradation mode of the feed, while the time_table, scoreboard and incident channels keep theirs and the messages of every channel continue, then the trading heartbeats resume. The case accepts an acceleration of 3 at most, so the silence lasts at least 20 seconds of real time and at least three heartbeats are missed.",
+  "description": "Heartbeat silence on the trading channel alone: an Efootball (FIFA) match booked with Prematch and Live odds plays from its start to the settled finish; 2 minutes into the first half the heartbeats of the trading channel stop for 60 seconds, as in the QoS degradation mode of the feed, while the time_table, scoreboard and incident channels keep theirs and the messages of the trading, scoreboard and incident channels continue, then the trading heartbeats resume. The case accepts an acceleration of 3 at most, so the silence lasts at least 20 seconds of real time and at least three heartbeats are missed.",
   "class": "transport-faults",
   "sport": 6,
   "tags": [
