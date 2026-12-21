@@ -12,7 +12,7 @@ namespace Beter.Feed.TestingSandbox.EndToEndTests;
 /// count of every non-empty <c>OnUpdate</c> per hub, per match the trading message of the
 /// highest offset, per hub the <c>msgType</c> and offset of every item in arrival order
 /// with the count of the empty <c>OnUpdate</c> messages, each the end of a snapshot, and per
-/// hub the arrival time of every <c>OnHeartbeat</c>.
+/// hub the arrival time of every <c>OnHeartbeat</c> and of every non-empty <c>OnUpdate</c>.
 /// </summary>
 public sealed class RecordingSink : IFeedMessageSink
 {
@@ -22,6 +22,7 @@ public sealed class RecordingSink : IFeedMessageSink
     private readonly ConcurrentDictionary<string, ConcurrentQueue<(int MsgType, long Offset)>> _items = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, int> _endedSnapshots = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, ConcurrentQueue<DateTimeOffset>> _heartbeats = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, ConcurrentQueue<DateTimeOffset>> _updateArrivals = new(StringComparer.Ordinal);
 
     /// <summary>Gets the trading message of the highest offset the consumer received, per match.</summary>
     public IReadOnlyDictionary<string, TradingInfoModel> LastTrading => _lastTrading;
@@ -42,6 +43,7 @@ public sealed class RecordingSink : IFeedMessageSink
         if (method == HubMethods.OnUpdate && CountOf(payload) is var count and > 0)
         {
             _updates.GetOrAdd(channel, _ => new ConcurrentQueue<int>()).Enqueue(count);
+            _updateArrivals.GetOrAdd(channel, _ => new ConcurrentQueue<DateTimeOffset>()).Enqueue(DateTimeOffset.UtcNow);
         }
 
         if (method == HubMethods.OnUpdate)
@@ -91,6 +93,12 @@ public sealed class RecordingSink : IFeedMessageSink
     /// <returns>The arrival times.</returns>
     public IReadOnlyList<DateTimeOffset> Heartbeats(string channel) =>
         _heartbeats.TryGetValue(channel, out var arrivals) ? arrivals.ToArray() : [];
+
+    /// <summary>The arrival times of the non-empty updates of a hub, by the clock of the test, in arrival order.</summary>
+    /// <param name="channel">The hub.</param>
+    /// <returns>The arrival times.</returns>
+    public IReadOnlyList<DateTimeOffset> UpdateArrivals(string channel) =>
+        _updateArrivals.TryGetValue(channel, out var arrivals) ? arrivals.ToArray() : [];
 
     /// <summary>Waits for the first message of a hub method on a hub.</summary>
     /// <param name="channel">The hub.</param>

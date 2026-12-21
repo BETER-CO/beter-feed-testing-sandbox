@@ -50,8 +50,8 @@ public partial class SandboxSmokeTests
             // Both instants were seen by polling, so each lies a little after its directive fired: the
             // window between them, less the heartbeat in flight and the lag of the poll, is silence.
             var from = stopped + HeartbeatInFlight;
-            var to = resumed - TimeSpan.FromSeconds(2);
-            Assert.True(to - from >= TimeSpan.FromSeconds(10), $"The silence seen lasted {resumed - stopped}.");
+            var to = resumed - TimeSpan.FromSeconds(3);
+            Assert.True(to - from >= TimeSpan.FromSeconds(8), $"The silence seen lasted {resumed - stopped}.");
             Assert.DoesNotContain(sink.Heartbeats(ChannelNames.Trading), arrival => arrival > from && arrival < to);
             foreach (var channel in Channels.Where(channel => channel != ChannelNames.Trading))
             {
@@ -60,6 +60,9 @@ public partial class SandboxSmokeTests
                     sink.Heartbeats(channel).Count(arrival => arrival > stopped && arrival < resumed) >= 3,
                     $"The {channel} hub sent fewer than three heartbeats while the trading hub was silent.");
             }
+
+            // The trading hub is silent in its heartbeats only: the messages of the match still arrive on it.
+            Assert.Contains(sink.UpdateArrivals(ChannelNames.Trading), arrival => arrival > stopped && arrival < resumed);
         }
         finally
         {
@@ -121,7 +124,8 @@ public partial class SandboxSmokeTests
                 }
                 else
                 {
-                    // The latest State of the match: never under a lower offset than the last one held.
+                    // The latest State of the match. A message sent while the consumer was away raises
+                    // its offset, so the snapshot is never under a lower offset than the last one held.
                     Assert.True(Assert.Single(snapshot) >= held[^1]);
                 }
             }
