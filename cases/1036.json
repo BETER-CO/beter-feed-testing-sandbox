@@ -49,6 +49,10 @@
     {
       "page": "feed/integration/logging-and-metrics",
       "section": "Log connection, disconnection and reconnection events"
+    },
+    {
+      "page": "feed/integration/general-recommendation",
+      "section": "Maintaining Persistent Connection with SignalR"
     }
   ],
   "terminal": "Finished",

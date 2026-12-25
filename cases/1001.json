@@ -74,6 +74,106 @@
     {
       "page": "feed/trading-feed/meta-data",
       "section": "ResultType for Efootball"
+    },
+    {
+      "page": "feed/general-feed-info/types-of-messages",
+      "section": "Match has Prematch and Prematch changes to Live"
+    },
+    {
+      "page": "feed/general-feed-info/offset-logic",
+      "section": "What is offset?"
+    },
+    {
+      "page": "feed/general-feed-info/offset-logic",
+      "section": "Connections, reconnections, updates and booking of the Match"
+    },
+    {
+      "page": "feed/incident-feed/data-contracts-in",
+      "section": "SportId"
+    },
+    {
+      "page": "feed/trading-feed/general-market-list",
+      "section": "ExactScore (4)"
+    },
+    {
+      "page": "feed/trading-feed/general-market-list",
+      "section": "PointWinner3Way (14)"
+    },
+    {
+      "page": "feed/trading-feed/general-market-list",
+      "section": "TimeMatchWinner (15)"
+    },
+    {
+      "page": "feed/trading-feed/general-market-list",
+      "section": "ResultAndBothToScore(37)"
+    },
+    {
+      "page": "feed/trading-feed/general-market-list",
+      "section": "EmptyString"
+    },
+    {
+      "page": "feed/trading-feed/general-market-list",
+      "section": "Total"
+    },
+    {
+      "page": "feed/trading-feed/general-market-list",
+      "section": "Handicap"
+    },
+    {
+      "page": "feed/trading-feed/general-market-list",
+      "section": "Number"
+    },
+    {
+      "page": "feed/trading-feed/meta-data",
+      "section": "Trading Feed Meta Data"
+    },
+    {
+      "page": "feed/trading-feed/meta-data",
+      "section": "MarketType for Efootball"
+    },
+    {
+      "page": "feed/trading-feed/meta-data",
+      "section": "OutcomeType for Efootball"
+    },
+    {
+      "page": "feed/trading-feed/data-contracts-tr",
+      "section": "With market value"
+    },
+    {
+      "page": "feed/trading-feed/data-contracts-tr",
+      "section": "Markets Array"
+    },
+    {
+      "page": "feed/trading-feed/data-contracts-tr",
+      "section": "Market and Outcome IDs"
+    },
+    {
+      "page": "feed/trading-feed/data-contracts-tr",
+      "section": "Line Type Before Match Start"
+    },
+    {
+      "page": "feed/time-table-feed/general-info-tt",
+      "section": "time_table channel"
+    },
+    {
+      "page": "feed/time-table-feed/general-info-tt",
+      "section": "scoreboard channel"
+    },
+    {
+      "page": "feed/time-table-feed/data-contracts-tt",
+      "section": "Name object"
+    },
+    {
+      "page": "feed/time-table-feed/data-contracts-tt",
+      "section": "Possible key-value pairs"
+    },
+    {
+      "page": "feed/time-table-feed/data-contracts-tt",
+      "section": "BroadcastUrl"
+    },
+    {
+      "page": "feed/scoreboard-feed/data-contracts-sc",
+      "section": "Regulation for Efootball, Ebasketball"
     }
   ],
   "terminal": "Finished",

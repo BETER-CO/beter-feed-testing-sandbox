@@ -43,6 +43,26 @@
     {
       "page": "feed/scoreboard-feed/general-info-sc",
       "section": "Overview"
+    },
+    {
+      "page": "feed/incident-feed/general-info-in",
+      "section": "Source of incidents"
+    },
+    {
+      "page": "feed/incident-feed/incidents",
+      "section": "Source (11)"
+    },
+    {
+      "page": "feed/incident-feed/data-contracts-in",
+      "section": "NextStage detailed logic"
+    },
+    {
+      "page": "feed/incident-feed/data-contracts-in",
+      "section": "MatchMinute and VirtualMatchMinute Description"
+    },
+    {
+      "page": "feed/incident-feed/data-contracts-in",
+      "section": "Example from the Efootball"
     }
   ],
   "terminal": "Finished",

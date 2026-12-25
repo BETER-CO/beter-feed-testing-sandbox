@@ -91,6 +91,94 @@
     {
       "page": "feed/trading-feed/meta-data",
       "section": "MarketType for Counter-Strike"
+    },
+    {
+      "page": "feed/incident-feed/general-info-in",
+      "section": "Source of incidents"
+    },
+    {
+      "page": "feed/incident-feed/general-info-in",
+      "section": "State of Match and special logic for incident channel"
+    },
+    {
+      "page": "feed/incident-feed/data-contracts-in",
+      "section": "JSON example"
+    },
+    {
+      "page": "feed/incident-feed/incidents",
+      "section": "Incidents"
+    },
+    {
+      "page": "feed/incident-feed/incident-sources",
+      "section": "Switching Modes"
+    },
+    {
+      "page": "feed/trading-feed/general-market-list",
+      "section": "Market categories"
+    },
+    {
+      "page": "feed/trading-feed/general-market-list",
+      "section": "Winner2Way (1)"
+    },
+    {
+      "page": "feed/trading-feed/general-market-list",
+      "section": "WinnerAndRange (24)"
+    },
+    {
+      "page": "feed/trading-feed/general-market-list",
+      "section": "FirstHalfAndMapWinner (30)"
+    },
+    {
+      "page": "feed/trading-feed/meta-data",
+      "section": "ResultType for Counter-Strike"
+    },
+    {
+      "page": "feed/scoreboard-feed/data-contracts-sc",
+      "section": "Counter-Strike"
+    },
+    {
+      "page": "feed/scoreboard-feed/data-contracts-sc",
+      "section": "Scores Object"
+    },
+    {
+      "page": "feed/scoreboard-feed/data-contracts-sc",
+      "section": "Timer Object"
+    },
+    {
+      "page": "feed/scoreboard-feed/data-contracts-sc",
+      "section": "Match Format for Counter-Strike, Dota, LOL, Valorant"
+    },
+    {
+      "page": "feed/scoreboard-feed/data-contracts-sc",
+      "section": "interval for Counter-Strike"
+    },
+    {
+      "page": "feed/scoreboard-feed/data-contracts-sc",
+      "section": "result for Counter-Strike"
+    },
+    {
+      "page": "feed/trading-feed/data-contracts-tr",
+      "section": "Markets Array"
+    },
+    {
+      "page": "feed/trading-feed/data-contracts-tr",
+      "section": "Market categories"
+    },
+    {
+      "page": "feed/time-table-feed/data-contracts-tt",
+      "section": "Tournament object"
+    },
+    {
+      "page": "feed/time-table-feed/data-contracts-tt",
+      "section": "Venue object"
+    },
+    {
+      "page": "feed/time-table-feed/data-contracts-tt",
+      "section": "Possible key-value pairs for attributes"
+    },
+    {
+      "page": "feed/scoreboard-feed/data-contracts-sc",
+      "section": "Regulations Object"
     }
   ],
   "terminal": "Finished",
