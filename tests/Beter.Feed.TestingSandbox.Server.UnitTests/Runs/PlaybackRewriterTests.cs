@@ -11,7 +11,8 @@ namespace Beter.Feed.TestingSandbox.Server.UnitTests.Runs;
 
 /// <summary>
 /// The rewrite of the ids, offsets and timestamps of one run, on a script of one recorded
-/// match "m1" whose first items carry the recorded times below.
+/// match "m1" whose first items carry the recorded times below, and on a script of two
+/// matches, the second booked after the first is deleted.
 /// </summary>
 public class PlaybackRewriterTests
 {
@@ -47,18 +48,70 @@ public class PlaybackRewriterTests
         }
         """;
 
+    // Two matches with one recorded startDate: "m1" is deleted 96 s in, "m2" is booked 3 s later.
+    private const string PairScript = """
+        {
+          "script": [
+            { "at": 0, "channel": "time_table", "messageType": "time_table", "value": [
+              { "id": "m1", "status": 1, "startDate": "2024-07-03T10:46:40Z", "timestamp": 1720000000000, "msgType": 1 } ] },
+            { "at": 100, "channel": "trading", "messageType": "trading", "value": [ { "id": "m1", "timestamp": 1720000000100, "msgType": 1 } ] },
+            { "at": 500, "channel": "incident", "messageType": "incident", "value": [ { "id": "m1", "index": 1, "type": "1", "date": "2024-07-03T09:46:40.500Z", "msgType": 1 } ] },
+            { "at": 96000, "channel": "time_table", "messageType": "time_table", "value": [
+              { "id": "m1", "status": 5, "startDate": "2024-07-03T10:46:40Z", "deleted": "2024-07-04T03:00:00Z", "timestamp": 1720000096000, "msgType": 1 } ] },
+            { "at": 99000, "channel": "time_table", "messageType": "time_table", "value": [
+              { "id": "m2", "status": 1, "startDate": "2024-07-03T10:46:40Z", "timestamp": 1720000099000, "msgType": 1 } ] },
+            { "at": 99500, "channel": "trading", "messageType": "trading", "value": [ { "id": "m2", "timestamp": 1720000099600, "msgType": 1 } ] },
+            { "at": 100000, "channel": "incident", "messageType": "incident", "value": [ { "id": "m2", "index": 1, "type": "1", "date": "2024-07-03T09:48:20Z", "msgType": 1 } ] }
+          ]
+        }
+        """;
+
     private static readonly DateTimeOffset StartedAt = new(2026, 11, 12, 10, 0, 0, TimeSpan.Zero);
 
     [Fact]
-    public void Script_IsOrderedByAt_AndTakesTheBaseOfEachMatchAndChannelFromTheFirstItem()
+    public void Script_IsOrderedByAt_AndTakesTheBaseOfEachChannelFromItsFirstItem()
     {
         using var script = CaseScript.Parse(JsonDocument.Parse(Script));
 
         Assert.Equal(Enumerable.Range(0, 11), script.Timeline.Select(entry => entry.Index));
-        Assert.Equal(TimeTableBase, script.Bases[("m1", ChannelNames.Timetable)]);
-        Assert.Equal(TradingBase, script.Bases[("m1", ChannelNames.Trading)]);
-        Assert.Equal(ScoreboardBase, script.Bases[("m1", ChannelNames.Scoreboard)]);
-        Assert.Equal(TimeTableBase + 900, script.Bases[("m1", ChannelNames.Incident)]);
+        Assert.Equal(TimeTableBase, script.Bases[ChannelNames.Timetable]);
+        Assert.Equal(TradingBase, script.Bases[ChannelNames.Trading]);
+        Assert.Equal(ScoreboardBase, script.Bases[ChannelNames.Scoreboard]);
+        Assert.Equal(TimeTableBase + 900, script.Bases[ChannelNames.Incident]);
+    }
+
+    [Fact]
+    public void Script_OfTwoMatches_HasOneBasePerChannel_TheFirstItemOfTheChannel()
+    {
+        using var script = CaseScript.Parse(JsonDocument.Parse(PairScript));
+
+        Assert.Equal(3, script.Bases.Count);
+        Assert.Equal(TimeTableBase, script.Bases[ChannelNames.Timetable]);
+        Assert.Equal(TradingBase, script.Bases[ChannelNames.Trading]);
+        Assert.Equal(TimeTableBase + 500, script.Bases[ChannelNames.Incident]);
+    }
+
+    [Fact]
+    public void Script_TakesTheBaseOfAChannelItNeverSends_FromTheFirstInitialStateItemOfThatChannel()
+    {
+        using var script = CaseScript.Parse(JsonDocument.Parse("""
+            {
+              "initialState": { "matches": [
+                { "time_table": { "id": "m1", "timestamp": 1720000000300 }, "trading": { "id": "m1", "timestamp": 1720000000400 } },
+                { "time_table": { "id": "m2", "timestamp": 1720000000700 } } ] },
+              "script": [ { "at": 0, "channel": "trading", "messageType": "trading", "value": [ { "id": "m2", "timestamp": 1720000000900, "msgType": 1 } ] } ]
+            }
+            """));
+
+        Assert.Equal(TimeTableBase + 300, script.Bases[ChannelNames.Timetable]);
+        Assert.Equal(TimeTableBase + 900, script.Bases[ChannelNames.Trading]);
+
+        var rewriter = new PlaybackRewriter(StartedAt, 1, new OffsetSequence(), script.Bases);
+        var initial = script.InitialState.Select(rewriter.RewriteInitial).ToArray();
+        var started = StartedAt.ToUnixTimeMilliseconds();
+        Assert.Equal(started, Item<TimeTableItemModel>(initial[0]).Timestamp);
+        Assert.Equal(started - 500, Item<TradingInfoModel>(initial[1]).Timestamp);
+        Assert.Equal(started + 400, Item<TimeTableItemModel>(initial[2]).Timestamp);
     }
 
     [Fact]
@@ -213,6 +266,48 @@ public class PlaybackRewriterTests
             Assert.Equal(DateTimeKind.Utc, Item<IncidentModel>(messages[3]).Date.Kind);
             Assert.Equal(Shifted(TimeTableBase + 2900, TimeTableBase + 900), new DateTimeOffset(Item<IncidentModel>(messages[7]).Date).ToUnixTimeMilliseconds());
         }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(20)]
+    public void Rewrite_MovesEveryMatchOfACaseByTheBaseOfItsChannel_SoOneRecordedStartDateStaysOne(double acceleration)
+    {
+        using var script = CaseScript.Parse(JsonDocument.Parse(PairScript));
+        var rewriter = new PlaybackRewriter(StartedAt, acceleration, new OffsetSequence(), script.Bases);
+        var started = StartedAt.ToUnixTimeMilliseconds();
+        long Shifted(long recorded, long start) => started + (long)Math.Round((recorded - start) / acceleration);
+
+        var messages = script.Timeline.Select(rewriter.Rewrite).ToArray();
+
+        var first = Item<TimeTableItemModel>(messages[0]);
+        var deleted = Item<TimeTableItemModel>(messages[3]);
+        var second = Item<TimeTableItemModel>(messages[4]);
+        Assert.Equal(first.StartDate, second.StartDate);
+        Assert.Equal(first.StartDate, deleted.StartDate);
+        Assert.Equal(Shifted(TimeTableBase + 99_000, TimeTableBase), second.Timestamp);
+        Assert.True(first.Timestamp < deleted.Timestamp && deleted.Timestamp < second.Timestamp);
+        Assert.Equal(started, Item<TradingInfoModel>(messages[1]).Timestamp);
+        Assert.Equal(Shifted(TradingBase + 99_500, TradingBase), Item<TradingInfoModel>(messages[5]).Timestamp);
+        Assert.Equal(StartedAt.UtcDateTime, Item<IncidentModel>(messages[2]).Date);
+        Assert.Equal(Shifted(TimeTableBase + 100_000, TimeTableBase + 500), new DateTimeOffset(Item<IncidentModel>(messages[6]).Date).ToUnixTimeMilliseconds());
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(20)]
+    public void Rewrite_GivesDeletedTheNewTimestampOfItsItem_AndAddsNoneToAnItemWithoutOne(double acceleration)
+    {
+        using var script = CaseScript.Parse(JsonDocument.Parse(PairScript));
+        var rewriter = new PlaybackRewriter(StartedAt, acceleration, new OffsetSequence(), script.Bases);
+
+        var messages = script.Timeline.Select(rewriter.Rewrite).ToArray();
+
+        var deleted = Item<TimeTableItemModel>(messages[3]);
+        Assert.Equal(DateTimeOffset.FromUnixTimeMilliseconds(deleted.Timestamp).UtcDateTime, deleted.Deleted);
+        Assert.Equal(DateTimeKind.Utc, deleted.Deleted!.Value.Kind);
+        Assert.Null(Item<TimeTableItemModel>(messages[0]).Deleted);
+        Assert.Null(Item<TimeTableItemModel>(messages[4]).Deleted);
     }
 
     [Fact]

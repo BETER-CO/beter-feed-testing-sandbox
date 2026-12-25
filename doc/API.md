@@ -133,10 +133,14 @@ Each run rewrites the recorded content:
   number an earlier item of the match on that channel took under the same recorded offset, which is the same State
   sent again and may be lower than the last number; else the last number of the match on that channel; else the next
   number. `system_event` and `subscriptions_removed` carry no offset.
-- Timestamps: for each match and channel, the first item in script order is the base, and
+- Timestamps: each channel has one base for all matches of the case, the first item of the channel in script order,
+  or the first `initialState` item of the channel when the script never sends on it, and
   `new = startedAt + (recorded - base) / acceleration`. This applies to `timestamp` of time_table, trading and
-  scoreboard, `date` of incident, and `startDate` of time_table, which takes the time_table base of its match. A
-  scoreboard `timer.timeStamp` takes the item's new `timestamp`. No other field changes.
+  scoreboard, `date` of incident, and `startDate` of time_table, which takes the time_table base. Two matches with
+  the same recorded `startDate` keep one `startDate`, and the times of a channel keep their recorded order across
+  matches. The base differs from channel to channel, so the times of two channels do not compare. A scoreboard
+  `timer.timeStamp` takes the item's new `timestamp`. `deleted` of a time_table item takes the item's new
+  `timestamp`. No other field changes.
 
 ### Connect state
 
@@ -145,8 +149,8 @@ State of each match, on `incident` every incident of each match. A connection re
 
 - Initial state. A case file may carry `initialState`: per match, the State on each channel at offset 0, one item or
   an array of items, in the form the feed carries them. It becomes the state of the run when the script clock starts.
-  Each item takes its offset then, once. Its timestamps are rewritten against the same base as the script's, so they
-  lie before `startedAt` when the script sends the match on that channel later. A connection open at that moment
+  Each item takes its offset then, once. Its timestamps are rewritten against the base of its channel, so they lie
+  before `startedAt` when the script sends on that channel. A connection open at that moment
   receives the items as `msgType` `3` (BookingSnapshot); a connection that starts an `onConnect` run by connecting
   receives them as its snapshot.
 - Snapshot. On connect, a connection receives every item of the state of its channel with `msgType` `2`

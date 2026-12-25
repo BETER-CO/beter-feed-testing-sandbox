@@ -25,7 +25,7 @@ internal sealed class PlaybackRewriter
     private readonly long _startedAt;
     private readonly double _acceleration;
     private readonly OffsetSequence _offsets;
-    private readonly IReadOnlyDictionary<(string matchId, string channel), long> _bases;
+    private readonly IReadOnlyDictionary<string, long> _bases;
     private readonly Dictionary<string, string> _matchIds = new(StringComparer.Ordinal);
     private readonly Dictionary<(string matchId, string channel), long> _lastOffsets = new();
     private readonly Dictionary<(string recordedId, string channel, long recordedOffset), long> _byRecordedOffset = new();
@@ -34,12 +34,12 @@ internal sealed class PlaybackRewriter
     /// <param name="startedAt">The instant the run's script clock started.</param>
     /// <param name="acceleration">The run's acceleration.</param>
     /// <param name="offsets">The offset counter of the container.</param>
-    /// <param name="bases">The recorded timestamp each match starts from on each channel, <see cref="CaseScript.Bases"/>.</param>
+    /// <param name="bases">The recorded timestamp each channel starts from, <see cref="CaseScript.Bases"/>.</param>
     public PlaybackRewriter(
         DateTimeOffset startedAt,
         double acceleration,
         OffsetSequence offsets,
-        IReadOnlyDictionary<(string matchId, string channel), long> bases)
+        IReadOnlyDictionary<string, long> bases)
     {
         _startedAt = startedAt.ToUnixTimeMilliseconds();
         _acceleration = acceleration;
@@ -146,7 +146,7 @@ internal sealed class PlaybackRewriter
     private static DateTimeOffset AsUtc(DateTime value) =>
         new(value.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(value, DateTimeKind.Utc) : value.ToUniversalTime());
 
-    private PlaybackMessage Update<T>(ScriptEntry entry, T[] items, Action<T, string> rewrite)
+    private PlaybackMessage Update<T>(ScriptEntry entry, T[] items, Action<T> rewrite)
         where T : class, IFeedMessage
     {
         var channel = entry.Channel!;
@@ -164,7 +164,7 @@ internal sealed class PlaybackRewriter
             }
 
             var recordedId = item.Id;
-            rewrite(item, recordedId);
+            rewrite(item);
             item.Id = NewId(recordedId);
             item.Offset = OffsetOf(recordedId, item.Id, channel, item.MsgType, item.Offset);
         }
@@ -172,7 +172,7 @@ internal sealed class PlaybackRewriter
         return new PlaybackMessage(channel, HubMethods.OnUpdate, items);
     }
 
-    private PlaybackMessage Initial<T>(InitialChannelState state, Action<T, string> rewrite)
+    private PlaybackMessage Initial<T>(InitialChannelState state, Action<T> rewrite)
         where T : class, IFeedMessage
     {
         RequireFields(state.Items, state.Channel == ChannelNames.Incident ? "date" : "timestamp");
@@ -180,7 +180,7 @@ internal sealed class PlaybackRewriter
         foreach (var item in items)
         {
             var recordedId = item.Id;
-            rewrite(item, recordedId);
+            rewrite(item);
             item.Id = NewId(recordedId);
             item.Offset = OffsetOf(recordedId, item.Id, state.Channel, (int)MessageType.Update, item.Offset);
             item.MsgType = (int)MessageType.BookingSnapshot;
@@ -189,32 +189,38 @@ internal sealed class PlaybackRewriter
         return new PlaybackMessage(state.Channel, HubMethods.OnUpdate, items);
     }
 
-    private void TimeTable(TimeTableItemModel item, string recordedId)
+    private void TimeTable(TimeTableItemModel item)
     {
-        var start = Base(recordedId, ChannelNames.Timetable, item.Timestamp);
+        var start = Base(ChannelNames.Timetable, item.Timestamp);
         item.Timestamp = Shift(item.Timestamp, start);
         if (item.StartDate is { } startDate)
         {
             item.StartDate = DateTimeOffset.FromUnixTimeMilliseconds(Shift(AsUtc(startDate).ToUnixTimeMilliseconds(), start)).UtcDateTime;
         }
+
+        // The item that carries deleted is the one that reports the deletion.
+        if (item.Deleted is not null)
+        {
+            item.Deleted = DateTimeOffset.FromUnixTimeMilliseconds(item.Timestamp).UtcDateTime;
+        }
     }
 
-    private void Trading(TradingInfoModel item, string recordedId) =>
-        item.Timestamp = Shift(item.Timestamp, Base(recordedId, ChannelNames.Trading, item.Timestamp));
+    private void Trading(TradingInfoModel item) =>
+        item.Timestamp = Shift(item.Timestamp, Base(ChannelNames.Trading, item.Timestamp));
 
-    private void Scoreboard(ScoreBoardModel item, string recordedId)
+    private void Scoreboard(ScoreBoardModel item)
     {
-        item.Timestamp = Shift(item.Timestamp, Base(recordedId, ChannelNames.Scoreboard, item.Timestamp));
+        item.Timestamp = Shift(item.Timestamp, Base(ChannelNames.Scoreboard, item.Timestamp));
         if (item.Timer is { } timer)
         {
             timer.TimeStamp = item.Timestamp;
         }
     }
 
-    private void Incident(IncidentModel item, string recordedId)
+    private void Incident(IncidentModel item)
     {
         var recorded = AsUtc(item.Date).ToUnixTimeMilliseconds();
-        item.Date = DateTimeOffset.FromUnixTimeMilliseconds(Shift(recorded, Base(recordedId, ChannelNames.Incident, recorded))).UtcDateTime;
+        item.Date = DateTimeOffset.FromUnixTimeMilliseconds(Shift(recorded, Base(ChannelNames.Incident, recorded))).UtcDateTime;
     }
 
     private PlaybackMessage SystemEvent(string channel, GlobalMessageModel[] events)
@@ -285,8 +291,7 @@ internal sealed class PlaybackRewriter
         return next;
     }
 
-    private long Base(string recordedId, string channel, long recorded) =>
-        recordedId is not null && _bases.TryGetValue((recordedId, channel), out var start) ? start : recorded;
+    private long Base(string channel, long recorded) => _bases.TryGetValue(channel, out var start) ? start : recorded;
 
     private long Shift(long recorded, long start) => _startedAt + (long)Math.Round((recorded - start) / _acceleration);
 }
