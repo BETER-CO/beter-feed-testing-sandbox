@@ -3,6 +3,8 @@
 Each line is one change a client sees: a case added, changed or retired, or a change of the contract. Newest first.
 
 ## Unreleased
+- Added case 1028 2.0.0: A match replaced by another on a player substitution: an Efootball (Volta) match is booked, then canceled and deleted before its start; about 5 seconds later a new match of the same Tournament is published with another player in place of one of the two, and is played to its finish 0:3.
+- Added case 1026 2.0.0: A fixture created again with the sides exchanged: an Efootball (FIFA) match is booked, then canceled and deleted before its start; about 4 seconds later a new match of the same Tournament is published with the same two players, home and away exchanged, and is played to its finish 4:2.
 - Added case 1049 2.0.0: Keys that appear in `extra`: a Counter-Strike 2 match is booked with an empty `extra` and `willBeLive` false; before the start one time_table message sets `willBeLive` to true and the next adds the keys `gridId` and `gridWidgetAvailable` to `extra`; the match plays to the settled finish, on four channels.
 - Added case 1048 2.0.0: A League renamed under its id: during an Efootball (FIFA) match, from one time_table message on, the League of the match carries a new name and the same `id`; the match plays to the settled finish under the new name.
 - Added case 1047 2.0.0: An incident of the type 0: in the first half of an Efootball (FIFA) match the incident channel delivers an incident whose `type` is 0, which the documentation lists as Undefined and gives no keys; the match plays to the settled finish.
