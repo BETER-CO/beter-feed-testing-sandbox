@@ -9,8 +9,8 @@ namespace Beter.Feed.TestingSandbox.Server.Runs;
 
 /// <summary>
 /// The script of one case, read for one run: the entries in the order they are sent, and the
-/// recorded timestamp each match starts from on each channel. It holds the parsed case file
-/// until it is disposed.
+/// recorded timestamp each channel starts from. It holds the parsed case file until it is
+/// disposed.
 /// </summary>
 internal sealed class CaseScript : IDisposable
 {
@@ -23,7 +23,7 @@ internal sealed class CaseScript : IDisposable
         IReadOnlyList<ScriptEntry> timeline,
         IReadOnlyList<ScriptEntry> waiting,
         IReadOnlyList<InitialChannelState> initialState,
-        IReadOnlyDictionary<(string matchId, string channel), long> bases)
+        IReadOnlyDictionary<string, long> bases)
     {
         _document = document;
         Timeline = timeline;
@@ -51,11 +51,12 @@ internal sealed class CaseScript : IDisposable
     public IReadOnlyList<InitialChannelState> InitialState { get; }
 
     /// <summary>
-    /// Gets the recorded timestamp, in Unix milliseconds, of the first item of each recorded
-    /// match on each channel, in script order: <c>timestamp</c>, or <c>date</c> on incident.
-    /// A match the script never sends on a channel starts from its <c>initialState</c> item.
+    /// Gets the recorded timestamp, in Unix milliseconds, of the first item of each channel
+    /// in script order, whatever its match: <c>timestamp</c>, or <c>date</c> on incident.
+    /// Every match of the case starts from it on that channel. A channel the script never
+    /// sends starts from its first <c>initialState</c> item.
     /// </summary>
-    public IReadOnlyDictionary<(string matchId, string channel), long> Bases { get; }
+    public IReadOnlyDictionary<string, long> Bases { get; }
 
     /// <summary>Reads the script of a case file.</summary>
     /// <param name="entry">The case.</param>
@@ -245,9 +246,9 @@ internal sealed class CaseScript : IDisposable
         return [.. states];
     }
 
-    private static Dictionary<(string matchId, string channel), long> BasesOf(IEnumerable<ScriptEntry> inScriptOrder)
+    private static Dictionary<string, long> BasesOf(IEnumerable<ScriptEntry> inScriptOrder)
     {
-        var bases = new Dictionary<(string matchId, string channel), long>();
+        var bases = new Dictionary<string, long>(StringComparer.Ordinal);
         foreach (var entry in inScriptOrder)
         {
             if (entry.IsDirective || entry.Value.ValueKind != JsonValueKind.Array
@@ -262,15 +263,21 @@ internal sealed class CaseScript : IDisposable
         return bases;
     }
 
-    private static void AddBases(Dictionary<(string matchId, string channel), long> bases, string channel, IEnumerable<JsonElement> items)
+    private static void AddBases(Dictionary<string, long> bases, string channel, IEnumerable<JsonElement> items)
     {
+        if (bases.ContainsKey(channel))
+        {
+            return;
+        }
+
         foreach (var item in items)
         {
             if (item.ValueKind == JsonValueKind.Object
                 && item.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String
                 && RecordedTimeOf(item, channel) is { } recorded)
             {
-                bases.TryAdd((id.GetString()!, channel), recorded);
+                bases.Add(channel, recorded);
+                return;
             }
         }
     }

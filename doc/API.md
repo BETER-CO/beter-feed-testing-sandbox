@@ -133,10 +133,12 @@ Each run rewrites the recorded content:
   number an earlier item of the match on that channel took under the same recorded offset, which is the same State
   sent again and may be lower than the last number; else the last number of the match on that channel; else the next
   number. `system_event` and `subscriptions_removed` carry no offset.
-- Timestamps: for each match and channel, the first item in script order is the base, and
-  `new = startedAt + (recorded - base) / acceleration`. This applies to `timestamp` of time_table, trading and
-  scoreboard, `date` of incident, and `startDate` of time_table, which takes the time_table base of its match. A
-  scoreboard `timer.timeStamp` takes the item's new `timestamp`. No other field changes.
+- Timestamps: each channel has one base for all matches of the case, the first item of the channel in script order,
+  and `new = startedAt + (recorded - base) / acceleration`. This applies to `timestamp` of time_table, trading and
+  scoreboard, `date` of incident, and `startDate` of time_table, which takes the time_table base. Two matches with
+  the same recorded `startDate` keep one `startDate`, and the times of a channel keep their recorded order across
+  matches. A scoreboard `timer.timeStamp` takes the item's new `timestamp`. `deleted` of a time_table item takes
+  the item's new `timestamp`. No other field changes.
 
 ### Connect state
 
