@@ -55,11 +55,13 @@ public class PlaybackRewriterTests
             { "at": 0, "channel": "time_table", "messageType": "time_table", "value": [
               { "id": "m1", "status": 1, "startDate": "2024-07-03T10:46:40Z", "timestamp": 1720000000000, "msgType": 1 } ] },
             { "at": 100, "channel": "trading", "messageType": "trading", "value": [ { "id": "m1", "timestamp": 1720000000100, "msgType": 1 } ] },
+            { "at": 500, "channel": "incident", "messageType": "incident", "value": [ { "id": "m1", "index": 1, "type": "1", "date": "2024-07-03T09:46:40.500Z", "msgType": 1 } ] },
             { "at": 96000, "channel": "time_table", "messageType": "time_table", "value": [
               { "id": "m1", "status": 5, "startDate": "2024-07-03T10:46:40Z", "deleted": "2024-07-04T03:00:00Z", "timestamp": 1720000096000, "msgType": 1 } ] },
             { "at": 99000, "channel": "time_table", "messageType": "time_table", "value": [
               { "id": "m2", "status": 1, "startDate": "2024-07-03T10:46:40Z", "timestamp": 1720000099000, "msgType": 1 } ] },
-            { "at": 99500, "channel": "trading", "messageType": "trading", "value": [ { "id": "m2", "timestamp": 1720000099600, "msgType": 1 } ] }
+            { "at": 99500, "channel": "trading", "messageType": "trading", "value": [ { "id": "m2", "timestamp": 1720000099600, "msgType": 1 } ] },
+            { "at": 100000, "channel": "incident", "messageType": "incident", "value": [ { "id": "m2", "index": 1, "type": "1", "date": "2024-07-03T09:48:20Z", "msgType": 1 } ] }
           ]
         }
         """;
@@ -83,9 +85,10 @@ public class PlaybackRewriterTests
     {
         using var script = CaseScript.Parse(JsonDocument.Parse(PairScript));
 
-        Assert.Equal(2, script.Bases.Count);
+        Assert.Equal(3, script.Bases.Count);
         Assert.Equal(TimeTableBase, script.Bases[ChannelNames.Timetable]);
         Assert.Equal(TradingBase, script.Bases[ChannelNames.Trading]);
+        Assert.Equal(TimeTableBase + 500, script.Bases[ChannelNames.Incident]);
     }
 
     [Fact]
@@ -102,6 +105,13 @@ public class PlaybackRewriterTests
 
         Assert.Equal(TimeTableBase + 300, script.Bases[ChannelNames.Timetable]);
         Assert.Equal(TimeTableBase + 900, script.Bases[ChannelNames.Trading]);
+
+        var rewriter = new PlaybackRewriter(StartedAt, 1, new OffsetSequence(), script.Bases);
+        var initial = script.InitialState.Select(rewriter.RewriteInitial).ToArray();
+        var started = StartedAt.ToUnixTimeMilliseconds();
+        Assert.Equal(started, Item<TimeTableItemModel>(initial[0]).Timestamp);
+        Assert.Equal(started - 500, Item<TradingInfoModel>(initial[1]).Timestamp);
+        Assert.Equal(started + 400, Item<TimeTableItemModel>(initial[2]).Timestamp);
     }
 
     [Fact]
@@ -271,14 +281,16 @@ public class PlaybackRewriterTests
         var messages = script.Timeline.Select(rewriter.Rewrite).ToArray();
 
         var first = Item<TimeTableItemModel>(messages[0]);
-        var deleted = Item<TimeTableItemModel>(messages[2]);
-        var second = Item<TimeTableItemModel>(messages[3]);
+        var deleted = Item<TimeTableItemModel>(messages[3]);
+        var second = Item<TimeTableItemModel>(messages[4]);
         Assert.Equal(first.StartDate, second.StartDate);
         Assert.Equal(first.StartDate, deleted.StartDate);
         Assert.Equal(Shifted(TimeTableBase + 99_000, TimeTableBase), second.Timestamp);
         Assert.True(first.Timestamp < deleted.Timestamp && deleted.Timestamp < second.Timestamp);
         Assert.Equal(started, Item<TradingInfoModel>(messages[1]).Timestamp);
-        Assert.Equal(Shifted(TradingBase + 99_500, TradingBase), Item<TradingInfoModel>(messages[4]).Timestamp);
+        Assert.Equal(Shifted(TradingBase + 99_500, TradingBase), Item<TradingInfoModel>(messages[5]).Timestamp);
+        Assert.Equal(StartedAt.UtcDateTime, Item<IncidentModel>(messages[2]).Date);
+        Assert.Equal(Shifted(TimeTableBase + 100_000, TimeTableBase + 500), new DateTimeOffset(Item<IncidentModel>(messages[6]).Date).ToUnixTimeMilliseconds());
     }
 
     [Theory]
@@ -291,11 +303,11 @@ public class PlaybackRewriterTests
 
         var messages = script.Timeline.Select(rewriter.Rewrite).ToArray();
 
-        var deleted = Item<TimeTableItemModel>(messages[2]);
+        var deleted = Item<TimeTableItemModel>(messages[3]);
         Assert.Equal(DateTimeOffset.FromUnixTimeMilliseconds(deleted.Timestamp).UtcDateTime, deleted.Deleted);
         Assert.Equal(DateTimeKind.Utc, deleted.Deleted!.Value.Kind);
         Assert.Null(Item<TimeTableItemModel>(messages[0]).Deleted);
-        Assert.Null(Item<TimeTableItemModel>(messages[3]).Deleted);
+        Assert.Null(Item<TimeTableItemModel>(messages[4]).Deleted);
     }
 
     [Fact]

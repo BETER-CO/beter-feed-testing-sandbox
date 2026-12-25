@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Text.Json;
 using Beter.Feed.TestingSandbox.Common.Constants;
+using Beter.Feed.TestingSandbox.Models.Incidents;
 using Beter.Feed.TestingSandbox.Models.Scoreboards;
 using Beter.Feed.TestingSandbox.Models.TimeTableItems;
 using Beter.Feed.TestingSandbox.Models.TradingInfos;
@@ -54,15 +56,16 @@ public class CaseSetRunTimesTests
         var distances = new Dictionary<string, HashSet<long>>(StringComparer.Ordinal);
         var matches = new HashSet<string>(StringComparer.Ordinal);
 
-        foreach (var entry in script.Timeline.Where(entry => entry.MessageType is ChannelNames.Timetable or ChannelNames.Trading or ChannelNames.Scoreboard))
+        foreach (var entry in script.Timeline.Where(entry => entry.MessageType is ChannelNames.Timetable or ChannelNames.Trading or ChannelNames.Scoreboard or ChannelNames.Incident))
         {
-            var recorded = entry.Value.EnumerateArray().Select(item => item.GetProperty("timestamp").GetInt64()).ToArray();
+            var recorded = entry.Value.EnumerateArray().Select(item => RecordedTime(item, entry.MessageType)).ToArray();
             matches.UnionWith(entry.Value.EnumerateArray().Select(item => item.GetProperty("id").GetString()));
             var delivered = rewriter.Rewrite(entry).Payload switch
             {
                 TimeTableItemModel[] items => items.Select(item => item.Timestamp).ToArray(),
                 TradingInfoModel[] items => items.Select(item => item.Timestamp).ToArray(),
                 ScoreBoardModel[] items => items.Select(item => item.Timestamp).ToArray(),
+                IncidentModel[] items => items.Select(item => new DateTimeOffset(item.Date).ToUnixTimeMilliseconds()).ToArray(),
                 var other => throw new InvalidOperationException(other.GetType().Name),
             };
             if (!distances.TryGetValue(entry.MessageType, out var ofChannel))
@@ -76,6 +79,10 @@ public class CaseSetRunTimesTests
         Assert.Equal(2, matches.Count);
         Assert.All(distances.Values, ofChannel => Assert.Single(ofChannel));
     }
+
+    private static long RecordedTime(JsonElement item, string channel) => channel == ChannelNames.Incident
+        ? DateTimeOffset.Parse(item.GetProperty("date").GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal).ToUnixTimeMilliseconds()
+        : item.GetProperty("timestamp").GetInt64();
 
     private static TimeTableItemModel[] TimeTableOf(int caseId, double acceleration)
     {
