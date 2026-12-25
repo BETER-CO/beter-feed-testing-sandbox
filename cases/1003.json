@@ -50,6 +50,10 @@
     {
       "page": "feed/time-table-feed/general-info-tt",
       "section": "Managing Bookings and Event Updates"
+    },
+    {
+      "page": "feed/incident-feed/general-info-in",
+      "section": "State of Match and special logic for incident channel"
     }
   ],
   "terminal": "Finished",

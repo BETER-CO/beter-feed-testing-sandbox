@@ -31,6 +31,10 @@
     {
       "page": "feed/trading-feed/data-contracts-tr",
       "section": "Probability"
+    },
+    {
+      "page": "feed/time-table-feed/data-contracts-tt",
+      "section": "Possible key-value pairs"
     }
   ],
   "terminal": "Finished",

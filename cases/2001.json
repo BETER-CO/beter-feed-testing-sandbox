@@ -74,6 +74,14 @@
     {
       "page": "feed/trading-feed/meta-data",
       "section": "ResultType for Efootball"
+    },
+    {
+      "page": "feed/scoreboard-feed/data-contracts-sc",
+      "section": "Regulation for Efootball, Ebasketball"
+    },
+    {
+      "page": "feed/scoreboard-feed/data-contracts-sc",
+      "section": "Timer Object"
     }
   ],
   "terminal": "Finished",

@@ -35,6 +35,10 @@
     {
       "page": "feed/time-table-feed/data-contracts-tt",
       "section": "Match Status"
+    },
+    {
+      "page": "feed/general-feed-info/offset-logic",
+      "section": "What is offset?"
     }
   ],
   "terminal": "Finished",

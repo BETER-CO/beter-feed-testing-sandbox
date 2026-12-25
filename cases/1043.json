@@ -30,6 +30,10 @@
     {
       "page": "feed/trading-feed/data-contracts-tr",
       "section": "OutcomeStatus"
+    },
+    {
+      "page": "feed/scoreboard-feed/data-contracts-sc",
+      "section": "Regulation for Efootball, Ebasketball"
     }
   ],
   "terminal": "Finished",

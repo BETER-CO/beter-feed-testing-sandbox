@@ -59,6 +59,34 @@
     {
       "page": "feed/trading-feed/data-contracts-tr",
       "section": "OutcomeResult"
+    },
+    {
+      "page": "feed/incident-feed/data-contracts-in",
+      "section": "JSON example"
+    },
+    {
+      "page": "feed/incident-feed/data-contracts-in",
+      "section": "NextStage detailed logic"
+    },
+    {
+      "page": "feed/incident-feed/incidents",
+      "section": "Interval (19)"
+    },
+    {
+      "page": "feed/incident-feed/general-info-in",
+      "section": "Source of incidents"
+    },
+    {
+      "page": "feed/incident-feed/incidents",
+      "section": "Source (11)"
+    },
+    {
+      "page": "feed/incident-feed/incident-sources",
+      "section": "Match is covered by Scout Mode"
+    },
+    {
+      "page": "feed/scoreboard-feed/timer",
+      "section": "Phase 4. Game timer stops. Break."
     }
   ],
   "terminal": "Finished",

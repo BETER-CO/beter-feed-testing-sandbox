@@ -74,6 +74,14 @@
     {
       "page": "feed/trading-feed/meta-data",
       "section": "ResultType for Efootball"
+    },
+    {
+      "page": "feed/trading-feed/general-market-list",
+      "section": "CombinedAsianHandicap (26)"
+    },
+    {
+      "page": "feed/trading-feed/meta-data",
+      "section": "MarketType for Efootball"
     }
   ],
   "terminal": "Finished",
