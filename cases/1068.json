@@ -1,0 +1,338 @@
+{
+  "caseId": 1068,
+  "version": "2.0.0",
+  "description": "Lineup published ahead: an Efootball (FIFA) match is booked 33 hours before its start, with both players and their teams named; one minute later the server closes the connections of the four channels, so a consumer that reconnects finds the match in the ConnectionSnapshot, still Not Started and more than a day away; 2 minutes later the server closes the connections again and the case ends. The case plays at acceleration 1 only, so that the start stays more than a day ahead.",
+  "class": "lifecycle",
+  "sport": 6,
+  "tags": [
+    "content",
+    "lifecycle",
+    "efootball"
+  ],
+  "source": {
+    "kind": "mixed",
+    "matchId": "01a29855-1c4f-7971-9134-3e4845d514c4",
+    "date": "2026-12-21",
+    "authoredSteps": [
+      "connectionDrop on time_table, trading, scoreboard, incident at 60000 ms",
+      "connectionDrop on time_table, trading, scoreboard, incident at 180000 ms"
+    ]
+  },
+  "contract": {
+    "fetchedAt": "2026-10-31",
+    "newestChange": "2026-10-01"
+  },
+  "covers": [
+    {
+      "page": "feed/general/matches-lifecycle",
+      "section": "Creating Schedules for Events"
+    },
+    {
+      "page": "feed/general-feed-info/types-of-messages",
+      "section": "Snapshots"
+    }
+  ],
+  "terminal": "abandoned",
+  "start": "onConnect",
+  "maxAcceleration": 1,
+  "duration": 180,
+  "initialState": {
+    "matches": []
+  },
+  "script": [
+    {
+      "at": 0,
+      "channel": "time_table",
+      "messageType": "time_table",
+      "value": [
+        {
+          "sport": "Fifa",
+          "sportId": 6,
+          "startDate": "2026-12-22T20:30:00Z",
+          "status": 1,
+          "country": {
+            "id": "2dcda443-ad5e-4ed4-855f-3a0819cfe7af",
+            "name": {
+              "en": "Ukraine (UA)",
+              "ru": "Ukraine (UA)"
+            }
+          },
+          "category": {
+            "id": "6aec34b2-17d3-4678-86ca-a45d01ee86bf",
+            "name": {
+              "en": "Ukraine",
+              "ru": "Ukraine"
+            }
+          },
+          "league": {
+            "competitorType": 0,
+            "brand": {
+              "id": "3c119bb7-cffd-4eec-a970-0d75b2c756ec",
+              "name": {
+                "en": "ESportsBattle",
+                "ru": "ESportsBattle"
+              }
+            },
+            "id": "e4e2cd8e-ab39-4b76-8e29-3a8940137da6",
+            "name": {
+              "en": "Volta Champions League A",
+              "ru": "Volta Champions League A"
+            }
+          },
+          "tournament": {
+            "id": "01a29854-f77b-7738-937e-4303fc07f571",
+            "name": {
+              "en": "Volta Champions League A 2026-12-22",
+              "ru": "Volta Champions League A 2026-12-22"
+            }
+          },
+          "venue": {
+            "console": "ECF-console-8",
+            "id": "330bb0eb-198f-415d-bf26-66c9632b596f",
+            "name": {
+              "en": "Hillsborough",
+              "ru": "Hillsborough"
+            }
+          },
+          "participants": [
+            {
+              "team": {
+                "id": "84d29053-32a7-4f03-8e08-e33837b0138f",
+                "name": {
+                  "en": "Real Madrid",
+                  "ru": "Real Madrid"
+                }
+              },
+              "id": "ba21e7b6-397a-4e4e-bd49-21bd7f2d5440",
+              "name": {
+                "en": "Groma",
+                "ru": "Groma"
+              }
+            },
+            {
+              "team": {
+                "id": "22af83a7-7303-43c7-a00a-b77a42e79c3f",
+                "name": {
+                  "en": "Liverpool",
+                  "ru": "Liverpool"
+                }
+              },
+              "id": "346e40ef-3383-44bc-9583-51a3317d6023",
+              "name": {
+                "en": "Sheva",
+                "ru": "Sheva"
+              }
+            }
+          ],
+          "participantStructure": [
+            {
+              "id": "ba21e7b6-397a-4e4e-bd49-21bd7f2d5440",
+              "participantType": 3,
+              "order": 1,
+              "name": "Groma",
+              "attributes": {
+                "nickname": "Groma"
+              },
+              "composition": [
+                {
+                  "id": "84d29053-32a7-4f03-8e08-e33837b0138f",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Real Madrid",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            },
+            {
+              "id": "346e40ef-3383-44bc-9583-51a3317d6023",
+              "participantType": 3,
+              "order": 2,
+              "name": "Sheva",
+              "attributes": {
+                "nickname": "Sheva"
+              },
+              "composition": [
+                {
+                  "id": "22af83a7-7303-43c7-a00a-b77a42e79c3f",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Liverpool",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            }
+          ],
+          "timestamp": 1797852045057,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 3,
+          "offset": 461711877,
+          "extra": {
+            "realTimeDuration": "3",
+            "format": "2x3",
+            "onlineMode": "0"
+          },
+          "excludedParticipants": [],
+          "id": "01a29855-1c4f-7971-9134-3e4845d514c4",
+          "name": {
+            "en": "Real Madrid (Groma) - Liverpool (Sheva)",
+            "ru": "Real Madrid (Groma) - Liverpool (Sheva)"
+          }
+        }
+      ]
+    },
+    {
+      "at": 0,
+      "channel": "scoreboard",
+      "messageType": "scoreboard",
+      "value": [
+        {
+          "id": "01a29855-1c4f-7971-9134-3e4845d514c4",
+          "sportId": 6,
+          "stage": 1,
+          "scores": [
+            {
+              "interval": 1,
+              "result": 1,
+              "score": "0-0"
+            },
+            {
+              "interval": 18,
+              "result": 1,
+              "score": "0-0"
+            }
+          ],
+          "playerProps": [],
+          "winners": [],
+          "timer": {
+            "timeStamp": 1797852044868,
+            "timerValue": 180000,
+            "accelerationFactor": 1,
+            "enabled": false,
+            "direction": 1
+          },
+          "regulations": {
+            "realTimeDuration": 3
+          },
+          "timestamp": 1797852044894,
+          "msgType": 3,
+          "offset": 461711869
+        }
+      ]
+    },
+    {
+      "at": 60000,
+      "directive": "connectionDrop",
+      "channels": [
+        "time_table",
+        "trading",
+        "scoreboard",
+        "incident"
+      ]
+    },
+    {
+      "at": 180000,
+      "directive": "connectionDrop",
+      "channels": [
+        "time_table",
+        "trading",
+        "scoreboard",
+        "incident"
+      ]
+    }
+  ],
+  "expected": [
+    {
+      "id": "EX-1068-1",
+      "when": 0,
+      "behaviour": "The integration accepts this booking message, which arrives 33 hours before the `startDate` with both participants of the Match named: the final schedule with a specific Lineup is published 1-2 days before the Match.",
+      "cites": [
+        {
+          "page": "feed/general/matches-lifecycle",
+          "section": "Creating Schedules for Events"
+        }
+      ],
+      "basis": "documented"
+    },
+    {
+      "id": "EX-1068-2",
+      "when": 2,
+      "behaviour": "The integration that reconnects after this drop receives the Match on the time_table channel as `msgType` 2 (ConnectionSnapshot), with `status` 1 and a `startDate` still more than a day ahead: when the Feed Consumer connects to the Feed, it receives the current and most fresh snapshot of the States available for the channel.",
+      "cites": [
+        {
+          "page": "feed/general-feed-info/types-of-messages",
+          "section": "Snapshots"
+        }
+      ],
+      "basis": "documented"
+    }
+  ],
+  "exposes": {
+    "terminal": "abandoned",
+    "messages": {
+      "time_table": {
+        "sent": 1,
+        "byMsgType": {
+          "3": 1
+        }
+      },
+      "scoreboard": {
+        "sent": 1,
+        "byMsgType": {
+          "3": 1
+        }
+      }
+    },
+    "offsets": {
+      "time_table": {
+        "first": 1,
+        "last": 1,
+        "resent": 0
+      },
+      "scoreboard": {
+        "first": 2,
+        "last": 2,
+        "resent": 0
+      }
+    },
+    "matches": [
+      {
+        "finalState": "Not Started",
+        "marketsByStatus": {
+          "Opened": 0,
+          "Removed": 0,
+          "Resulted": 0
+        },
+        "incidentsByType": {}
+      }
+    ],
+    "directives": [
+      {
+        "scriptIndex": 2,
+        "directive": "connectionDrop",
+        "channels": [
+          "time_table",
+          "trading",
+          "scoreboard",
+          "incident"
+        ]
+      },
+      {
+        "scriptIndex": 3,
+        "directive": "connectionDrop",
+        "channels": [
+          "time_table",
+          "trading",
+          "scoreboard",
+          "incident"
+        ]
+      }
+    ],
+    "observed": [
+      "connections",
+      "snapshots"
+    ]
+  }
+}

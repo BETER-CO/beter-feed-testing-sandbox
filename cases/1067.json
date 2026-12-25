@@ -1,0 +1,748 @@
+{
+  "caseId": 1067,
+  "version": "2.0.0",
+  "description": "Missed start: a Counter-Strike 2 match booked 10 minutes before its start never starts: the time_table messages sent after the `startDate` change only `willBeLive` and keep the status Not Started, and the scoreboard stays at 0-0; 6 hours after the `startDate`, on the clock of the script, the server closes the connections of the four channels, so a consumer that reconnects finds the match in the ConnectionSnapshot of the time_table channel, still Not Started; 2 minutes later the server closes the connections again and the case ends. No trading or incident message plays. The clock of the run starts at its creation, and the case takes 19 minutes at acceleration 20.",
+  "class": "lifecycle",
+  "sport": 3,
+  "tags": [
+    "content",
+    "lifecycle",
+    "counterstrike"
+  ],
+  "source": {
+    "kind": "mixed",
+    "matchId": "01a28cfe-0cd7-7f78-8066-d68801f9958a",
+    "date": "2026-12-19",
+    "authoredSteps": [
+      "connectionDrop on time_table, trading, scoreboard, incident at 22200000 ms",
+      "connectionDrop on time_table, trading, scoreboard, incident at 22320000 ms"
+    ]
+  },
+  "contract": {
+    "fetchedAt": "2026-10-31",
+    "newestChange": "2026-10-01"
+  },
+  "covers": [
+    {
+      "page": "feed/time-table-feed/data-contracts-tt",
+      "section": "Match Status"
+    },
+    {
+      "page": "feed/time-table-feed/general-info-tt",
+      "section": "Managing Bookings and Event Updates"
+    }
+  ],
+  "terminal": "abandoned",
+  "start": "now",
+  "maxAcceleration": 20,
+  "duration": 22320,
+  "initialState": {
+    "matches": []
+  },
+  "script": [
+    {
+      "at": 0,
+      "channel": "time_table",
+      "messageType": "time_table",
+      "value": [
+        {
+          "sport": "CounterStrike",
+          "sportId": 3,
+          "startDate": "2026-12-19T06:40:00Z",
+          "status": 1,
+          "country": {
+            "id": "5f3d1cf2-d958-4704-a77f-5f05d390f249",
+            "name": {
+              "en": "Whole world",
+              "ru": "Whole world"
+            }
+          },
+          "category": {
+            "id": "6804f1cf-a91b-47aa-bf77-77e011c0f487",
+            "name": {
+              "en": "Counter-Strike",
+              "ru": "Counter-Strike"
+            }
+          },
+          "league": {
+            "competitorType": 0,
+            "brand": {
+              "id": "2d39cc83-9bf8-4fbf-8457-d24fd5041326",
+              "name": {
+                "en": "Global",
+                "ru": "Global"
+              }
+            },
+            "id": "f6da83f9-d1ce-4638-bcb4-298e7ed04283",
+            "name": {
+              "en": "eXTREMESLAND",
+              "ru": "eXTREMESLAND"
+            }
+          },
+          "participants": [
+            {
+              "id": "01a0ef44-4d4c-76ee-ab5f-606fdf689c34",
+              "name": {
+                "en": "100RA",
+                "ru": "100RA"
+              }
+            },
+            {
+              "id": "0190ac45-3236-7fb6-8963-1c3f423b87f9",
+              "name": {
+                "en": "BC.Game",
+                "ru": "BC.Game"
+              }
+            }
+          ],
+          "participantStructure": [
+            {
+              "id": "01a0ef44-4d4c-76ee-ab5f-606fdf689c34",
+              "participantType": 1,
+              "order": 1,
+              "name": "100RA",
+              "attributes": {},
+              "composition": []
+            },
+            {
+              "id": "0190ac45-3236-7fb6-8963-1c3f423b87f9",
+              "participantType": 1,
+              "order": 2,
+              "name": "BC.Game",
+              "attributes": {},
+              "composition": []
+            }
+          ],
+          "timestamp": 1797661791012,
+          "willBeLive": false,
+          "willBePrematch": false,
+          "msgType": 3,
+          "offset": 459773230,
+          "extra": {},
+          "excludedParticipants": [],
+          "id": "01a28cfe-0cd7-7f78-8066-d68801f9958a",
+          "name": {
+            "en": "100RA - BC.Game",
+            "ru": "100RA - BC.Game"
+          }
+        }
+      ]
+    },
+    {
+      "at": 60539,
+      "channel": "scoreboard",
+      "messageType": "scoreboard",
+      "value": [
+        {
+          "id": "01a28cfe-0cd7-7f78-8066-d68801f9958a",
+          "sportId": 3,
+          "stage": 1,
+          "scores": [
+            {
+              "interval": 1,
+              "result": 7,
+              "score": "0-0"
+            },
+            {
+              "interval": 11,
+              "result": 8,
+              "score": "0-0"
+            }
+          ],
+          "playerProps": [],
+          "winners": [],
+          "timestamp": 1797661861080,
+          "msgType": 1,
+          "offset": 459773979
+        }
+      ]
+    },
+    {
+      "at": 60553,
+      "channel": "time_table",
+      "messageType": "time_table",
+      "value": [
+        {
+          "sport": "CounterStrike",
+          "sportId": 3,
+          "startDate": "2026-12-19T06:40:00Z",
+          "status": 1,
+          "country": {
+            "id": "5f3d1cf2-d958-4704-a77f-5f05d390f249",
+            "name": {
+              "en": "Whole world",
+              "ru": "Whole world"
+            }
+          },
+          "category": {
+            "id": "6804f1cf-a91b-47aa-bf77-77e011c0f487",
+            "name": {
+              "en": "Counter-Strike",
+              "ru": "Counter-Strike"
+            }
+          },
+          "league": {
+            "competitorType": 0,
+            "brand": {
+              "id": "2d39cc83-9bf8-4fbf-8457-d24fd5041326",
+              "name": {
+                "en": "Global",
+                "ru": "Global"
+              }
+            },
+            "id": "f6da83f9-d1ce-4638-bcb4-298e7ed04283",
+            "name": {
+              "en": "eXTREMESLAND",
+              "ru": "eXTREMESLAND"
+            }
+          },
+          "participants": [
+            {
+              "id": "01a0ef44-4d4c-76ee-ab5f-606fdf689c34",
+              "name": {
+                "en": "100RA",
+                "ru": "100RA"
+              }
+            },
+            {
+              "id": "0190ac45-3236-7fb6-8963-1c3f423b87f9",
+              "name": {
+                "en": "BC.Game",
+                "ru": "BC.Game"
+              }
+            }
+          ],
+          "participantStructure": [
+            {
+              "id": "01a0ef44-4d4c-76ee-ab5f-606fdf689c34",
+              "participantType": 1,
+              "order": 1,
+              "name": "100RA",
+              "attributes": {},
+              "composition": []
+            },
+            {
+              "id": "0190ac45-3236-7fb6-8963-1c3f423b87f9",
+              "participantType": 1,
+              "order": 2,
+              "name": "BC.Game",
+              "attributes": {},
+              "composition": []
+            }
+          ],
+          "timestamp": 1797661861172,
+          "willBeLive": false,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 459773981,
+          "extra": {},
+          "excludedParticipants": [],
+          "id": "01a28cfe-0cd7-7f78-8066-d68801f9958a",
+          "name": {
+            "en": "100RA - BC.Game",
+            "ru": "100RA - BC.Game"
+          }
+        }
+      ]
+    },
+    {
+      "at": 69713,
+      "channel": "time_table",
+      "messageType": "time_table",
+      "value": [
+        {
+          "sport": "CounterStrike",
+          "sportId": 3,
+          "startDate": "2026-12-19T06:40:00Z",
+          "status": 1,
+          "country": {
+            "id": "5f3d1cf2-d958-4704-a77f-5f05d390f249",
+            "name": {
+              "en": "Whole world",
+              "ru": "Whole world"
+            }
+          },
+          "category": {
+            "id": "6804f1cf-a91b-47aa-bf77-77e011c0f487",
+            "name": {
+              "en": "Counter-Strike",
+              "ru": "Counter-Strike"
+            }
+          },
+          "league": {
+            "competitorType": 0,
+            "brand": {
+              "id": "2d39cc83-9bf8-4fbf-8457-d24fd5041326",
+              "name": {
+                "en": "Global",
+                "ru": "Global"
+              }
+            },
+            "id": "f6da83f9-d1ce-4638-bcb4-298e7ed04283",
+            "name": {
+              "en": "eXTREMESLAND",
+              "ru": "eXTREMESLAND"
+            }
+          },
+          "participants": [
+            {
+              "id": "01a0ef44-4d4c-76ee-ab5f-606fdf689c34",
+              "name": {
+                "en": "100RA",
+                "ru": "100RA"
+              }
+            },
+            {
+              "id": "0190ac45-3236-7fb6-8963-1c3f423b87f9",
+              "name": {
+                "en": "BC.Game",
+                "ru": "BC.Game"
+              }
+            }
+          ],
+          "participantStructure": [
+            {
+              "id": "01a0ef44-4d4c-76ee-ab5f-606fdf689c34",
+              "participantType": 1,
+              "order": 1,
+              "name": "100RA",
+              "attributes": {},
+              "composition": []
+            },
+            {
+              "id": "0190ac45-3236-7fb6-8963-1c3f423b87f9",
+              "participantType": 1,
+              "order": 2,
+              "name": "BC.Game",
+              "attributes": {},
+              "composition": []
+            }
+          ],
+          "timestamp": 1797661870279,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 459774072,
+          "extra": {},
+          "excludedParticipants": [],
+          "id": "01a28cfe-0cd7-7f78-8066-d68801f9958a",
+          "name": {
+            "en": "100RA - BC.Game",
+            "ru": "100RA - BC.Game"
+          }
+        }
+      ]
+    },
+    {
+      "at": 119195,
+      "channel": "scoreboard",
+      "messageType": "scoreboard",
+      "value": [
+        {
+          "id": "01a28cfe-0cd7-7f78-8066-d68801f9958a",
+          "sportId": 3,
+          "stage": 1,
+          "scores": [
+            {
+              "interval": 1,
+              "result": 7,
+              "score": "0-0"
+            },
+            {
+              "interval": 11,
+              "result": 8,
+              "score": "0-0"
+            }
+          ],
+          "playerProps": [],
+          "winners": [],
+          "regulations": {
+            "matchFormat": 3,
+            "canBeDrawInMap": false,
+            "roundQty": 12
+          },
+          "timestamp": 1797661919744,
+          "msgType": 1,
+          "offset": 459774521
+        }
+      ]
+    },
+    {
+      "at": 649796,
+      "channel": "time_table",
+      "messageType": "time_table",
+      "value": [
+        {
+          "sport": "CounterStrike",
+          "sportId": 3,
+          "startDate": "2026-12-19T06:40:00Z",
+          "status": 1,
+          "country": {
+            "id": "5f3d1cf2-d958-4704-a77f-5f05d390f249",
+            "name": {
+              "en": "Whole world",
+              "ru": "Whole world"
+            }
+          },
+          "category": {
+            "id": "6804f1cf-a91b-47aa-bf77-77e011c0f487",
+            "name": {
+              "en": "Counter-Strike",
+              "ru": "Counter-Strike"
+            }
+          },
+          "league": {
+            "competitorType": 0,
+            "brand": {
+              "id": "2d39cc83-9bf8-4fbf-8457-d24fd5041326",
+              "name": {
+                "en": "Global",
+                "ru": "Global"
+              }
+            },
+            "id": "f6da83f9-d1ce-4638-bcb4-298e7ed04283",
+            "name": {
+              "en": "eXTREMESLAND",
+              "ru": "eXTREMESLAND"
+            }
+          },
+          "participants": [
+            {
+              "id": "01a0ef44-4d4c-76ee-ab5f-606fdf689c34",
+              "name": {
+                "en": "100RA",
+                "ru": "100RA"
+              }
+            },
+            {
+              "id": "0190ac45-3236-7fb6-8963-1c3f423b87f9",
+              "name": {
+                "en": "BC.Game",
+                "ru": "BC.Game"
+              }
+            }
+          ],
+          "participantStructure": [
+            {
+              "id": "01a0ef44-4d4c-76ee-ab5f-606fdf689c34",
+              "participantType": 1,
+              "order": 1,
+              "name": "100RA",
+              "attributes": {},
+              "composition": []
+            },
+            {
+              "id": "0190ac45-3236-7fb6-8963-1c3f423b87f9",
+              "participantType": 1,
+              "order": 2,
+              "name": "BC.Game",
+              "attributes": {},
+              "composition": []
+            }
+          ],
+          "timestamp": 1797662450414,
+          "willBeLive": false,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 459779628,
+          "extra": {},
+          "excludedParticipants": [],
+          "id": "01a28cfe-0cd7-7f78-8066-d68801f9958a",
+          "name": {
+            "en": "100RA - BC.Game",
+            "ru": "100RA - BC.Game"
+          }
+        }
+      ]
+    },
+    {
+      "at": 775398,
+      "channel": "time_table",
+      "messageType": "time_table",
+      "value": [
+        {
+          "sport": "CounterStrike",
+          "sportId": 3,
+          "startDate": "2026-12-19T06:40:00Z",
+          "status": 1,
+          "country": {
+            "id": "5f3d1cf2-d958-4704-a77f-5f05d390f249",
+            "name": {
+              "en": "Whole world",
+              "ru": "Whole world"
+            }
+          },
+          "category": {
+            "id": "6804f1cf-a91b-47aa-bf77-77e011c0f487",
+            "name": {
+              "en": "Counter-Strike",
+              "ru": "Counter-Strike"
+            }
+          },
+          "league": {
+            "competitorType": 0,
+            "brand": {
+              "id": "2d39cc83-9bf8-4fbf-8457-d24fd5041326",
+              "name": {
+                "en": "Global",
+                "ru": "Global"
+              }
+            },
+            "id": "f6da83f9-d1ce-4638-bcb4-298e7ed04283",
+            "name": {
+              "en": "eXTREMESLAND",
+              "ru": "eXTREMESLAND"
+            }
+          },
+          "participants": [
+            {
+              "id": "01a0ef44-4d4c-76ee-ab5f-606fdf689c34",
+              "name": {
+                "en": "100RA",
+                "ru": "100RA"
+              }
+            },
+            {
+              "id": "0190ac45-3236-7fb6-8963-1c3f423b87f9",
+              "name": {
+                "en": "BC.Game",
+                "ru": "BC.Game"
+              }
+            }
+          ],
+          "participantStructure": [
+            {
+              "id": "01a0ef44-4d4c-76ee-ab5f-606fdf689c34",
+              "participantType": 1,
+              "order": 1,
+              "name": "100RA",
+              "attributes": {},
+              "composition": []
+            },
+            {
+              "id": "0190ac45-3236-7fb6-8963-1c3f423b87f9",
+              "participantType": 1,
+              "order": 2,
+              "name": "BC.Game",
+              "attributes": {},
+              "composition": []
+            }
+          ],
+          "timestamp": 1797662576000,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 459780914,
+          "extra": {},
+          "excludedParticipants": [],
+          "id": "01a28cfe-0cd7-7f78-8066-d68801f9958a",
+          "name": {
+            "en": "100RA - BC.Game",
+            "ru": "100RA - BC.Game"
+          }
+        }
+      ]
+    },
+    {
+      "at": 924854,
+      "channel": "time_table",
+      "messageType": "time_table",
+      "value": [
+        {
+          "sport": "CounterStrike",
+          "sportId": 3,
+          "startDate": "2026-12-19T06:40:00Z",
+          "status": 1,
+          "country": {
+            "id": "5f3d1cf2-d958-4704-a77f-5f05d390f249",
+            "name": {
+              "en": "Whole world",
+              "ru": "Whole world"
+            }
+          },
+          "category": {
+            "id": "6804f1cf-a91b-47aa-bf77-77e011c0f487",
+            "name": {
+              "en": "Counter-Strike",
+              "ru": "Counter-Strike"
+            }
+          },
+          "league": {
+            "competitorType": 0,
+            "brand": {
+              "id": "2d39cc83-9bf8-4fbf-8457-d24fd5041326",
+              "name": {
+                "en": "Global",
+                "ru": "Global"
+              }
+            },
+            "id": "f6da83f9-d1ce-4638-bcb4-298e7ed04283",
+            "name": {
+              "en": "eXTREMESLAND",
+              "ru": "eXTREMESLAND"
+            }
+          },
+          "participants": [
+            {
+              "id": "01a0ef44-4d4c-76ee-ab5f-606fdf689c34",
+              "name": {
+                "en": "100RA",
+                "ru": "100RA"
+              }
+            },
+            {
+              "id": "0190ac45-3236-7fb6-8963-1c3f423b87f9",
+              "name": {
+                "en": "BC.Game",
+                "ru": "BC.Game"
+              }
+            }
+          ],
+          "participantStructure": [
+            {
+              "id": "01a0ef44-4d4c-76ee-ab5f-606fdf689c34",
+              "participantType": 1,
+              "order": 1,
+              "name": "100RA",
+              "attributes": {},
+              "composition": []
+            },
+            {
+              "id": "0190ac45-3236-7fb6-8963-1c3f423b87f9",
+              "participantType": 1,
+              "order": 2,
+              "name": "BC.Game",
+              "attributes": {},
+              "composition": []
+            }
+          ],
+          "timestamp": 1797662725422,
+          "willBeLive": false,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 459782211,
+          "extra": {},
+          "excludedParticipants": [],
+          "id": "01a28cfe-0cd7-7f78-8066-d68801f9958a",
+          "name": {
+            "en": "100RA - BC.Game",
+            "ru": "100RA - BC.Game"
+          }
+        }
+      ]
+    },
+    {
+      "at": 22200000,
+      "directive": "connectionDrop",
+      "channels": [
+        "time_table",
+        "trading",
+        "scoreboard",
+        "incident"
+      ]
+    },
+    {
+      "at": 22320000,
+      "directive": "connectionDrop",
+      "channels": [
+        "time_table",
+        "trading",
+        "scoreboard",
+        "incident"
+      ]
+    }
+  ],
+  "expected": [
+    {
+      "id": "EX-1067-1",
+      "when": 7,
+      "behaviour": "The integration takes the Match of this message, sent after its `startDate` with `status` 1, as Not Started: the `status` field reflects the current status of the Match, and Not Started is assigned to Matches that were scheduled but never started due to specific circumstances.",
+      "cites": [
+        {
+          "page": "feed/time-table-feed/data-contracts-tt",
+          "section": "Match Status"
+        }
+      ],
+      "basis": "documented"
+    },
+    {
+      "id": "EX-1067-2",
+      "when": 8,
+      "behaviour": "The integration that reconnects after this drop, 6 hours after the `startDate` on the clock of the script, finds the Match in the ConnectionSnapshot of the time_table channel, still Not Started: the load on connect also selects NotStarted Matches whose `startDate` passed more than 5 and up to 12 hours ago, for events that were scheduled to start but didn't start for some reason and are not rescheduled, canceled, or postponed.",
+      "cites": [
+        {
+          "page": "feed/time-table-feed/general-info-tt",
+          "section": "Managing Bookings and Event Updates"
+        }
+      ],
+      "basis": "documented"
+    }
+  ],
+  "exposes": {
+    "terminal": "abandoned",
+    "messages": {
+      "time_table": {
+        "sent": 6,
+        "byMsgType": {
+          "1": 5,
+          "3": 1
+        }
+      },
+      "scoreboard": {
+        "sent": 2,
+        "byMsgType": {
+          "1": 2
+        }
+      }
+    },
+    "offsets": {
+      "time_table": {
+        "first": 1,
+        "last": 8,
+        "resent": 0
+      },
+      "scoreboard": {
+        "first": 2,
+        "last": 5,
+        "resent": 0
+      }
+    },
+    "matches": [
+      {
+        "finalState": "Not Started",
+        "marketsByStatus": {
+          "Opened": 0,
+          "Removed": 0,
+          "Resulted": 0
+        },
+        "incidentsByType": {}
+      }
+    ],
+    "directives": [
+      {
+        "scriptIndex": 8,
+        "directive": "connectionDrop",
+        "channels": [
+          "time_table",
+          "trading",
+          "scoreboard",
+          "incident"
+        ]
+      },
+      {
+        "scriptIndex": 9,
+        "directive": "connectionDrop",
+        "channels": [
+          "time_table",
+          "trading",
+          "scoreboard",
+          "incident"
+        ]
+      }
+    ],
+    "observed": [
+      "connections",
+      "snapshots"
+    ]
+  }
+}
