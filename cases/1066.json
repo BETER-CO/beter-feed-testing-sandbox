@@ -1,0 +1,348 @@
+{
+  "caseId": 1066,
+  "version": "2.0.0",
+  "description": "Early booking: an Efootball (FIFA) match is booked more than two days before its start, with both participants named; one minute later the server closes the connections of the four channels, so a consumer that reconnects finds the match in the ConnectionSnapshot, still Not Started and more than two days away; 2 minutes later the server closes the connections again and the case ends. The case plays at acceleration 1 only, so that the start stays days ahead.",
+  "class": "lifecycle",
+  "sport": 6,
+  "tags": [
+    "content",
+    "lifecycle",
+    "efootball"
+  ],
+  "source": {
+    "kind": "mixed",
+    "matchId": "01a29711-74f6-74be-9994-fa33b02abf91",
+    "date": "2026-12-21",
+    "authoredSteps": [
+      "connectionDrop on time_table, trading, scoreboard, incident at 60000 ms",
+      "connectionDrop on time_table, trading, scoreboard, incident at 180000 ms"
+    ]
+  },
+  "contract": {
+    "fetchedAt": "2026-10-31",
+    "newestChange": "2026-10-01"
+  },
+  "covers": [
+    {
+      "page": "feed/general/matches-lifecycle",
+      "section": "Creating Schedules for Events"
+    },
+    {
+      "page": "feed/general-feed-info/types-of-messages",
+      "section": "Snapshots"
+    }
+  ],
+  "terminal": "abandoned",
+  "start": "onConnect",
+  "maxAcceleration": 1,
+  "duration": 180,
+  "initialState": {
+    "matches": []
+  },
+  "script": [
+    {
+      "at": 0,
+      "channel": "time_table",
+      "messageType": "time_table",
+      "value": [
+        {
+          "sport": "Fifa",
+          "sportId": 6,
+          "startDate": "2026-12-23T20:34:00Z",
+          "status": 1,
+          "country": {
+            "id": "54dee6c1-fbe7-421e-b717-29f3bb0eca66",
+            "name": {
+              "en": "Ukraine (UA)",
+              "ru": "Ukraine (UA)"
+            }
+          },
+          "category": {
+            "id": "659ce81f-999b-451c-9787-8f19c9d860ca",
+            "name": {
+              "en": "Ukraine",
+              "ru": "Ukraine"
+            }
+          },
+          "league": {
+            "competitorType": 1,
+            "brand": {
+              "id": "7199497d-8208-4ad6-b0ba-3ccbeb5a056b",
+              "name": {
+                "en": "Virtual EСomp",
+                "ru": "Virtual EСomp"
+              }
+            },
+            "id": "f4b42225-fd53-436b-92dd-31b489197153",
+            "name": {
+              "en": "Seria A (Virtual eComp)",
+              "ru": "Seria A (Virtual eComp)"
+            }
+          },
+          "tournament": {
+            "id": "01a29711-4afd-75cb-af2c-c2b15bfe974e",
+            "name": {
+              "en": "Seria A (Virtual eComp) 2026-12-23",
+              "ru": "Seria A (Virtual eComp) 2026-12-23"
+            }
+          },
+          "venue": {
+            "console": "SPOGA_FIFA_console-1",
+            "id": "06a4c293-90be-47bc-8e94-2ac782c49cb2",
+            "name": {
+              "en": "SPOGA FIFA",
+              "ru": "SPOGA FIFA"
+            }
+          },
+          "participants": [
+            {
+              "team": {
+                "id": "772b6a91-41d7-4baf-9459-5697d7f42596",
+                "name": {
+                  "en": "Como",
+                  "ru": "Como"
+                }
+              },
+              "id": "a02c7c86-5129-4b6e-94a1-e6bb852308e1",
+              "name": {
+                "en": "Virtual_2",
+                "ru": "Virtual_2"
+              }
+            },
+            {
+              "team": {
+                "id": "7618ba09-147f-4c6c-9282-303a4a7755e2",
+                "name": {
+                  "en": "Fiorentina",
+                  "ru": "Fiorentina"
+                }
+              },
+              "id": "ffc8e654-f9ef-41d1-a6c4-1a1fcd4d53c4",
+              "name": {
+                "en": "Virtual_3",
+                "ru": "Virtual_3"
+              }
+            }
+          ],
+          "participantStructure": [
+            {
+              "id": "a02c7c86-5129-4b6e-94a1-e6bb852308e1",
+              "participantType": 3,
+              "order": 1,
+              "name": "Virtual_2",
+              "attributes": {
+                "nickname": "Virtual_2"
+              },
+              "composition": [
+                {
+                  "id": "772b6a91-41d7-4baf-9459-5697d7f42596",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Como",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            },
+            {
+              "id": "ffc8e654-f9ef-41d1-a6c4-1a1fcd4d53c4",
+              "participantType": 3,
+              "order": 2,
+              "name": "Virtual_3",
+              "attributes": {
+                "nickname": "Virtual_3"
+              },
+              "composition": [
+                {
+                  "id": "7618ba09-147f-4c6c-9282-303a4a7755e2",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Fiorentina",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            }
+          ],
+          "timestamp": 1797830834458,
+          "willBeLive": false,
+          "willBePrematch": false,
+          "msgType": 3,
+          "offset": 461493676,
+          "extra": {
+            "realTimeDuration": "4",
+            "format": "2x4",
+            "onlineMode": "0"
+          },
+          "excludedParticipants": [],
+          "id": "01a29711-74f6-74be-9994-fa33b02abf91",
+          "name": {
+            "en": "Como (Virtual_2) - Fiorentina (Virtual_3)",
+            "ru": "Como (Virtual_2) - Fiorentina (Virtual_3)"
+          }
+        }
+      ]
+    },
+    {
+      "at": 95,
+      "channel": "scoreboard",
+      "messageType": "scoreboard",
+      "value": [
+        {
+          "id": "01a29711-74f6-74be-9994-fa33b02abf91",
+          "sportId": 6,
+          "stage": 1,
+          "scores": [
+            {
+              "interval": 1,
+              "result": 1,
+              "score": "0-0"
+            },
+            {
+              "interval": 18,
+              "result": 1,
+              "score": "0-0"
+            },
+            {
+              "interval": 1,
+              "result": 43,
+              "score": "0-0"
+            },
+            {
+              "interval": 18,
+              "result": 43,
+              "score": "0-0"
+            }
+          ],
+          "playerProps": [],
+          "winners": [],
+          "timer": {
+            "timeStamp": 1797830834522,
+            "timerValue": 0,
+            "accelerationFactor": 11.25,
+            "enabled": false,
+            "direction": 0
+          },
+          "regulations": {
+            "realTimeDuration": 4
+          },
+          "timestamp": 1797830834547,
+          "msgType": 3,
+          "offset": 461493795
+        }
+      ]
+    },
+    {
+      "at": 60000,
+      "directive": "connectionDrop",
+      "channels": [
+        "time_table",
+        "trading",
+        "scoreboard",
+        "incident"
+      ]
+    },
+    {
+      "at": 180000,
+      "directive": "connectionDrop",
+      "channels": [
+        "time_table",
+        "trading",
+        "scoreboard",
+        "incident"
+      ]
+    }
+  ],
+  "expected": [
+    {
+      "id": "EX-1066-1",
+      "when": 0,
+      "behaviour": "The integration accepts the Match of this booking message, published ahead of the main schedule for the next day: some Matches may be published in advance, even 2 or more days ahead.",
+      "cites": [
+        {
+          "page": "feed/general/matches-lifecycle",
+          "section": "Creating Schedules for Events"
+        }
+      ],
+      "basis": "documented"
+    },
+    {
+      "id": "EX-1066-2",
+      "when": 2,
+      "behaviour": "The integration that reconnects after this drop receives the Match on the time_table channel as `msgType` 2 (ConnectionSnapshot), with `status` 1 and a `startDate` still more than two days ahead: when the Feed Consumer connects to the Feed, it receives the current and most fresh snapshot of the States available for the channel.",
+      "cites": [
+        {
+          "page": "feed/general-feed-info/types-of-messages",
+          "section": "Snapshots"
+        }
+      ],
+      "basis": "documented"
+    }
+  ],
+  "exposes": {
+    "terminal": "abandoned",
+    "messages": {
+      "time_table": {
+        "sent": 1,
+        "byMsgType": {
+          "3": 1
+        }
+      },
+      "scoreboard": {
+        "sent": 1,
+        "byMsgType": {
+          "3": 1
+        }
+      }
+    },
+    "offsets": {
+      "time_table": {
+        "first": 1,
+        "last": 1,
+        "resent": 0
+      },
+      "scoreboard": {
+        "first": 2,
+        "last": 2,
+        "resent": 0
+      }
+    },
+    "matches": [
+      {
+        "finalState": "Not Started",
+        "marketsByStatus": {
+          "Opened": 0,
+          "Removed": 0,
+          "Resulted": 0
+        },
+        "incidentsByType": {}
+      }
+    ],
+    "directives": [
+      {
+        "scriptIndex": 2,
+        "directive": "connectionDrop",
+        "channels": [
+          "time_table",
+          "trading",
+          "scoreboard",
+          "incident"
+        ]
+      },
+      {
+        "scriptIndex": 3,
+        "directive": "connectionDrop",
+        "channels": [
+          "time_table",
+          "trading",
+          "scoreboard",
+          "incident"
+        ]
+      }
+    ],
+    "observed": [
+      "connections",
+      "snapshots"
+    ]
+  }
+}
