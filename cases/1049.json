@@ -39,6 +39,18 @@
     {
       "page": "feed/time-table-feed/data-contracts-tt",
       "section": "WillBe Live/Prematch"
+    },
+    {
+      "page": "feed/incident-feed/incidents",
+      "section": "MethodOfWin (16)"
+    },
+    {
+      "page": "feed/incident-feed/incidents",
+      "section": "KillingType (15)"
+    },
+    {
+      "page": "feed/incident-feed/incidents",
+      "section": "Incidents"
     }
   ],
   "terminal": "Finished",

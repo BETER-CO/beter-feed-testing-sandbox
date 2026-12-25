@@ -75,6 +75,10 @@
     {
       "page": "feed/general-feed-info/offset-logic",
       "section": "RecoverySnapshot"
+    },
+    {
+      "page": "feed/general-feed-info/types-of-messages",
+      "section": "Type of Messages delivered via Feed"
     }
   ],
   "terminal": "Finished",

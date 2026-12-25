@@ -35,6 +35,82 @@
     {
       "page": "feed/scoreboard-feed/general-info-sc",
       "section": "Overview"
+    },
+    {
+      "page": "feed/incident-feed/data-contracts-in",
+      "section": "JSON specification"
+    },
+    {
+      "page": "feed/incident-feed/data-contracts-in",
+      "section": "MatchMinute and VirtualMatchMinute Description"
+    },
+    {
+      "page": "feed/incident-feed/data-contracts-in",
+      "section": "Example from the Efootball"
+    },
+    {
+      "page": "feed/incident-feed/incidents",
+      "section": "ScoreHistory (6)"
+    },
+    {
+      "page": "feed/incident-feed/incidents",
+      "section": "Winner (7)"
+    },
+    {
+      "page": "feed/incident-feed/incidents",
+      "section": "MatchMinute (8)"
+    },
+    {
+      "page": "feed/trading-feed/meta-data",
+      "section": "Match Markets for Efootball"
+    },
+    {
+      "page": "feed/scoreboard-feed/timer",
+      "section": "Phase 3. Timer correction"
+    },
+    {
+      "page": "feed/scoreboard-feed/timer",
+      "section": "Phase 4. Game timer stops. Break."
+    },
+    {
+      "page": "feed/scoreboard-feed/timer",
+      "section": "Phase 5. Game timer continues. Next stage."
+    },
+    {
+      "page": "feed/scoreboard-feed/data-contracts-sc",
+      "section": "JSON specification"
+    },
+    {
+      "page": "feed/scoreboard-feed/data-contracts-sc",
+      "section": "Efootball"
+    },
+    {
+      "page": "feed/scoreboard-feed/data-contracts-sc",
+      "section": "Timer Object"
+    },
+    {
+      "page": "feed/scoreboard-feed/data-contracts-sc",
+      "section": "stage for Efootball"
+    },
+    {
+      "page": "feed/scoreboard-feed/data-contracts-sc",
+      "section": "interval for Efootball"
+    },
+    {
+      "page": "feed/scoreboard-feed/data-contracts-sc",
+      "section": "result for Efootball"
+    },
+    {
+      "page": "feed/scoreboard-feed/data-contracts-sc",
+      "section": "Regulation for Efootball, Ebasketball"
+    },
+    {
+      "page": "feed/scoreboard-feed/timer",
+      "section": "Phase 1: Initial State"
+    },
+    {
+      "page": "feed/scoreboard-feed/timer",
+      "section": "Phase 2. Start of the Match."
     }
   ],
   "terminal": "Finished",

@@ -39,6 +39,10 @@
     {
       "page": "feed/scoreboard-feed/general-info-sc",
       "section": "Overview"
+    },
+    {
+      "page": "feed/trading-feed/general-market-list",
+      "section": "ExactTotal (25)"
     }
   ],
   "terminal": "Finished",

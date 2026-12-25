@@ -35,6 +35,14 @@
     {
       "page": "feed/time-table-feed/data-contracts-tt",
       "section": "Match Status"
+    },
+    {
+      "page": "feed/faq/bet-event-lifecycle",
+      "section": "Bet Event Lifecycle"
+    },
+    {
+      "page": "feed/time-table-feed/general-info-tt",
+      "section": "Match cancellation and rescheduling"
     }
   ],
   "terminal": "Canceled",

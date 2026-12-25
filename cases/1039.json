@@ -38,6 +38,10 @@
     {
       "page": "feed/time-table-feed/data-contracts-tt",
       "section": "Match Status"
+    },
+    {
+      "page": "feed/incident-feed/incidents",
+      "section": "Dangerous situation"
     }
   ],
   "terminal": "Canceled",

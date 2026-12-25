@@ -40,6 +40,10 @@
     {
       "page": "feed/integration/general-recommendation",
       "section": "Heartbeat Freshness Determination"
+    },
+    {
+      "page": "feed/integration/general-recommendation",
+      "section": "Events description and usage"
     }
   ],
   "terminal": "Finished",

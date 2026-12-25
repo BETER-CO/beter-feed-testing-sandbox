@@ -43,6 +43,18 @@
     {
       "page": "feed/general-feed-info/types-of-messages",
       "section": "Match has Prematch and Prematch changes to Live"
+    },
+    {
+      "page": "feed/general-feed-info/types-of-messages",
+      "section": "Type of Messages delivered via Feed"
+    },
+    {
+      "page": "feed/incident-feed/general-info-in",
+      "section": "Match was booked before Match started while Feed Consumer was connected"
+    },
+    {
+      "page": "feed/scoreboard-feed/general-info-sc",
+      "section": "Overview"
     }
   ],
   "terminal": "Finished",
