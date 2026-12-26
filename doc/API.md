@@ -182,7 +182,8 @@ Where the public feed documentation leaves the behaviour open, the sandbox does 
 
 A script entry with `directive` in place of a message produces a fault the feed itself can produce, on the
 connections of the run's `ApiKey` on the hubs its `channels` name. Connections of another key are never touched, and
-no directive holds data back.
+no directive holds data back, but for the 250 ms a `connectionDrop` waits before its abort: the run sends nothing
+to the key in that time.
 
 | `directive`       | Effect                                                                                           |
 | ----------------- | ------------------------------------------------------------------------------------------------ |
@@ -198,10 +199,15 @@ no directive holds data back.
 - `connectionDrop` at `at` closes every connection of the key on the named hubs that has received its snapshot. With
   `after` it closes the one connection whose batch it waited for, right after that batch: the connection receives
   no further batch and no empty array.
-- How a connection is closed. The client receives the SignalR close message with `allowReconnect` set, the one a
-  feed host sends when it shuts down, and the connection ends. A client with automatic reconnect reconnects; a
-  client without one sees its connection closed with no error. The reconnect is a connect and receives a whole
+- How a connection is closed. As a feed host does when it shuts down, the sandbox aborts the HTTP connection and
+  sends no SignalR close message: the connection ends with an error. A client with automatic reconnect reconnects;
+  a client without one sees its connection closed with that error. The reconnect is a connect and receives a whole
   snapshot ([Connect state](#connect-state)).
+- The abort comes 250 ms after the directive fires, so that the last message sent before it arrives; an abort
+  discards what is still on its way, on the feed as here. A connection the client closes in those 250 ms is
+  written to the timeline as closed by the server.
+- A long-polling connection has no HTTP connection of its own to abort. It receives the SignalR close message with
+  `allowReconnect` set and ends with no error; a client with automatic reconnect reconnects.
 - A heartbeat the hub is sending at the moment a `heartbeatStop` fires, or a connection opens during a silence,
   can still arrive; the one after it does not.
 - A silence ends with its run. A run that completes, fails or is stopped with a `heartbeatStop` not yet resumed

@@ -2,6 +2,8 @@
 
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
+using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.Http.Connections.Features;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Protocol;
 
@@ -13,8 +15,14 @@ namespace Beter.Feed.TestingSandbox.Server.Runs;
 /// </summary>
 internal sealed class HubConnections
 {
-    /// <summary>How long a connection may take to receive the close message before it is closed regardless.</summary>
+    /// <summary>How long a long-polling connection may take to receive the close message before it is closed regardless.</summary>
     public static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// How long a drop waits before it aborts the HTTP connection. An abort discards what the
+    /// host has written and not yet sent, so the wait lets the last message before the drop arrive.
+    /// </summary>
+    public static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(250);
 
     private readonly ConcurrentDictionary<string, HubConnectionContext> _connections = new(StringComparer.Ordinal);
 
@@ -37,9 +45,11 @@ internal sealed class HubConnections
     public void Remove(string connectionId) => _connections.TryRemove(connectionId, out _);
 
     /// <summary>
-    /// Closes a connection from the server side. The client first receives the SignalR close
-    /// message that allows a reconnect, the one a feed host sends when it shuts down; a close
-    /// without it tells a SignalR client not to reconnect. An unknown connection is passed over.
+    /// Closes a connection from the server side as a feed host closes one when it shuts down:
+    /// it aborts the HTTP connection and sends no SignalR close message, so the client sees its
+    /// connection end with an error. A long-polling connection has no HTTP connection of its
+    /// own to abort: the client receives the SignalR close message that allows a reconnect and
+    /// the connection ends with no error. An unknown connection is passed over.
     /// </summary>
     /// <param name="connectionId">The connection.</param>
     /// <returns>The close.</returns>
@@ -48,6 +58,29 @@ internal sealed class HubConnections
     {
         if (!_connections.TryGetValue(connectionId, out var connection))
         {
+            return;
+        }
+
+        var transport = connection.Features.Get<IHttpTransportFeature>()?.TransportType;
+        if (transport is HttpTransportType.WebSockets or HttpTransportType.ServerSentEvents && connection.GetHttpContext() is { } http)
+        {
+            await Task.Delay(Settle);
+            if (!_connections.ContainsKey(connectionId))
+            {
+                // The client left while the drop waited.
+                return;
+            }
+
+            try
+            {
+                // The dispatch of the hub ends with the transport; the close message it then writes reaches no one.
+                http.Abort();
+            }
+            catch (ObjectDisposedException)
+            {
+                // The request ended between the look and the abort.
+            }
+
             return;
         }
 
@@ -61,6 +94,7 @@ internal sealed class HubConnections
             // The connection does not read or is gone already.
         }
 
+        // An abort alone ends in a close message that forbids the reconnect.
         connection.Abort();
     }
 }
