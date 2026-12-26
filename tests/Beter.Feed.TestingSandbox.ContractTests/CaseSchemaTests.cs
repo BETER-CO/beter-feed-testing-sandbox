@@ -7,6 +7,7 @@ public class CaseSchemaTests
 {
     private const string ReshapedCase1001 = "schemas/case/examples/1001.excerpt.json";
     private const string FaultDirectivesCase = "schemas/case/examples/fault-directives.json";
+    private const string ConnectionHoldCase = "schemas/case/examples/connection-hold.json";
 
     private static readonly JsonValidator CaseSchema = ContractFiles.ValidatorOf(ContractFiles.CaseSchema);
 
@@ -58,6 +59,32 @@ public class CaseSchemaTests
     {
         var sample = ContractFiles.Load(FaultDirectivesCase);
         Directive(sample, "heartbeatStop")["after"] = new JsonObject { ["event"] = "snapshotServed", ["batch"] = 1 };
+
+        Assert.NotNull(CaseSchema.Failure(sample));
+    }
+
+    [Fact]
+    public void Case_with_a_connection_hold_and_its_release_validates()
+    {
+        var sample = ContractFiles.Load(ConnectionHoldCase);
+
+        Assert.Null(CaseSchema.Failure(sample));
+        Assert.Equal(
+            new[] { "connectionHold", "connectionRelease" },
+            sample["script"]!.AsArray()
+                .Where(entry => entry!["directive"] is not null)
+                .Select(entry => entry!["directive"]!.GetValue<string>()));
+    }
+
+    [Theory]
+    [InlineData("connectionHold")]
+    [InlineData("connectionRelease")]
+    public void Connection_hold_or_release_that_waits_for_a_snapshot_batch_is_rejected(string directive)
+    {
+        var sample = ContractFiles.Load(ConnectionHoldCase);
+        var entry = Directive(sample, directive);
+        entry.Remove("at");
+        entry["after"] = new JsonObject { ["event"] = "snapshotServed", ["batch"] = 1 };
 
         Assert.NotNull(CaseSchema.Failure(sample));
     }

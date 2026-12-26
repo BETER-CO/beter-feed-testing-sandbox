@@ -53,7 +53,14 @@ internal sealed class RunBindingFilter : IHubFilter
         // Known before the hub adds the connection to its heartbeat group, so a connection of
         // a key under a heartbeat stop receives no heartbeat from its first moment.
         var connectionId = context.Context.ConnectionId;
-        _faults.Opened(connectionId, apiKey, channel, _protocolOf(connectionId), context.Context.GetSnapshotBatchSize());
+        if (!_faults.Opened(connectionId, apiKey, channel, _protocolOf(connectionId), context.Context.GetSnapshotBatchSize()))
+        {
+            // A connectionHold fired after this connect was let through: the connection is
+            // closed as the hold closed the others, and it leaves no line.
+            context.Context.Abort();
+            return;
+        }
+
         try
         {
             await next(context);
@@ -90,8 +97,8 @@ internal sealed class RunBindingFilter : IHubFilter
 
         if (!bound)
         {
-            // A connectionDrop closed the connection during its snapshot. The connect does not
-            // fail here: SignalR tells a client whose connect failed not to reconnect.
+            // A directive closed the connection during its snapshot, or before it. The connect
+            // does not fail here: SignalR tells a client whose connect failed not to reconnect.
             return;
         }
 

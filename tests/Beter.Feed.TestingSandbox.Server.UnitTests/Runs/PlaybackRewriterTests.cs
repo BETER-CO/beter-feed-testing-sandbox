@@ -136,7 +136,9 @@ public class PlaybackRewriterTests
     }
 
     [Theory]
-    [InlineData("""{ "at": 0, "directive": "reconnect", "channels": ["trading"] }""", "directive is not connectionDrop, heartbeatStop or heartbeatResume")]
+    [InlineData("""{ "at": 0, "directive": "reconnect", "channels": ["trading"] }""", "directive is not connectionDrop, connectionHold, connectionRelease, heartbeatStop or heartbeatResume")]
+    [InlineData("""{ "after": { "event": "snapshotServed", "batch": 1 }, "directive": "connectionHold", "channels": ["trading"] }""", "a connectionHold and a connectionRelease carry at, not after")]
+    [InlineData("""{ "after": { "event": "snapshotServed", "batch": 1 }, "directive": "connectionRelease", "channels": ["trading"] }""", "a connectionHold and a connectionRelease carry at, not after")]
     [InlineData("""{ "at": 0, "directive": "heartbeatStop" }""", "a directive names at least one of the channels")]
     [InlineData("""{ "at": 0, "directive": "heartbeatStop", "channels": [] }""", "a directive names at least one of the channels")]
     [InlineData("""{ "at": 0, "directive": "heartbeatStop", "channels": ["odds"] }""", "a directive names at least one of the channels")]
@@ -149,6 +151,49 @@ public class PlaybackRewriterTests
         var defect = Assert.Throws<InvalidDataException>(() => CaseScript.Parse(JsonDocument.Parse($"{{ \"script\": [ {entry} ] }}")));
 
         Assert.StartsWith("script entry 0: " + cause, defect.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Script_RefusesAHoldOnAChannelOfAnEarlierHoldNotYetReleasedOnEveryChannel_NamingTheScriptIndex()
+    {
+        const string Holds = """
+            { "script": [
+              { "at": 0, "directive": "connectionHold", "channels": ["trading", "scoreboard"] },
+              { "at": 100, "directive": "connectionRelease", "channels": ["trading"] },
+              { "at": 200, "directive": "connectionHold", "channels": ["trading"] },
+              { "at": 300, "directive": "connectionRelease", "channels": ["trading", "scoreboard"] } ] }
+            """;
+
+        var defect = Assert.Throws<InvalidDataException>(() => CaseScript.Parse(JsonDocument.Parse(Holds)));
+
+        Assert.StartsWith(
+            "script entry 2: a connectionHold names a channel of an earlier connectionHold that is not yet released on every channel it names",
+            defect.Message,
+            StringComparison.Ordinal);
+
+        // Released on every channel, the first hold leaves its channels to the next.
+        using var script = CaseScript.Parse(JsonDocument.Parse(Holds.Replace("\"at\": 200", "\"at\": 400", StringComparison.Ordinal)));
+        Assert.Equal(4, script.Timeline.Count);
+    }
+
+    [Fact]
+    public void Rewrite_AfterTheScriptClockStoodStill_MovesTimestampsAndIncidentDatesByTheWait_AndLeavesEveryStartDate()
+    {
+        using var script = CaseScript.Parse(JsonDocument.Parse(PairScript));
+        var straight = new PlaybackRewriter(StartedAt, 1, new OffsetSequence(), script.Bases);
+        var waited = new PlaybackRewriter(StartedAt, 1, new OffsetSequence(), script.Bases) { Paused = 4000 };
+
+        var before = script.Timeline.Select(straight.Rewrite).ToArray();
+        var after = script.Timeline.Select(waited.Rewrite).ToArray();
+
+        foreach (var index in new[] { 0, 3, 4 })
+        {
+            Assert.Equal(Item<TimeTableItemModel>(before[index]).Timestamp + 4000, Item<TimeTableItemModel>(after[index]).Timestamp);
+            Assert.Equal(Item<TimeTableItemModel>(before[index]).StartDate, Item<TimeTableItemModel>(after[index]).StartDate);
+        }
+
+        Assert.Equal(Item<TradingInfoModel>(before[1]).Timestamp + 4000, Item<TradingInfoModel>(after[1]).Timestamp);
+        Assert.Equal(Item<IncidentModel>(before[2]).Date.AddSeconds(4), Item<IncidentModel>(after[2]).Date);
     }
 
     [Fact]

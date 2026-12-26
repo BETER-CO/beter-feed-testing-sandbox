@@ -59,7 +59,8 @@ internal sealed class SnapshotServer
     /// <param name="aborted">Cancelled when the connection closes.</param>
     /// <returns>
     /// True when the connection has its snapshot and is bound; false when a <c>connectionDrop</c>
-    /// directive that waited for one of its batches closed it, and it is not bound.
+    /// directive that waited for one of its batches closed it, or a directive closed it while
+    /// it waited for the gate of its key, and it is not bound.
     /// </returns>
     /// <exception cref="OperationCanceledException">
     /// The connection closed, or did not take its snapshot within <see cref="Patience"/>. It is not bound.
@@ -79,13 +80,19 @@ internal sealed class SnapshotServer
             var serving = new List<Served>();
             var owners = new Dictionary<IFeedMessage, Served>(ReferenceEqualityComparer.Instance);
             var connection = _faults.Find(connectionId);
+            if (connection is { Dropped: true })
+            {
+                // A directive closed the connection while it waited for the gate: it is served nothing.
+                return false;
+            }
+
             foreach (var run in _registry.StartWaiting(apiKey))
             {
                 if (await FeedOfAsync(run, token) is { } feed)
                 {
                     var ofRun = new Served(run, feed);
                     serving.Add(ofRun);
-                    foreach (var item in feed.State.Snapshot(channel, _time.GetUtcNow(), run.Acceleration))
+                    foreach (var item in feed.State.Snapshot(channel, run.OnScriptClock(_time.GetUtcNow()), run.Acceleration))
                     {
                         items.Add(item);
                         owners.Add(item, ofRun);

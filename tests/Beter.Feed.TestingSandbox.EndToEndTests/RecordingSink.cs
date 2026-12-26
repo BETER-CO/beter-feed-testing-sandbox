@@ -12,7 +12,8 @@ namespace Beter.Feed.TestingSandbox.EndToEndTests;
 /// count of every non-empty <c>OnUpdate</c> per hub, per match the trading message of the
 /// highest offset, per hub the <c>msgType</c> and offset of every item in arrival order
 /// with the count of the empty <c>OnUpdate</c> messages, each the end of a snapshot, and per
-/// hub the arrival time of every <c>OnHeartbeat</c> and of every non-empty <c>OnUpdate</c>.
+/// hub the arrival time of every <c>OnHeartbeat</c> and of every non-empty <c>OnUpdate</c>,
+/// and the <c>sportId</c> and <c>msgType</c> of the items of every non-empty trading <c>OnUpdate</c>.
 /// </summary>
 public sealed class RecordingSink : IFeedMessageSink
 {
@@ -23,9 +24,13 @@ public sealed class RecordingSink : IFeedMessageSink
     private readonly ConcurrentDictionary<string, int> _endedSnapshots = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, ConcurrentQueue<DateTimeOffset>> _heartbeats = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, ConcurrentQueue<DateTimeOffset>> _updateArrivals = new(StringComparer.Ordinal);
+    private readonly ConcurrentQueue<(int? SportId, int MsgType)[]> _tradingUpdates = new();
 
     /// <summary>Gets the trading message of the highest offset the consumer received, per match.</summary>
     public IReadOnlyDictionary<string, TradingInfoModel> LastTrading => _lastTrading;
+
+    /// <summary>Gets the <c>sportId</c> and the <c>msgType</c> of the items of every non-empty trading update, in arrival order.</summary>
+    public IReadOnlyList<(int? SportId, int MsgType)[]> TradingUpdates => _tradingUpdates.ToArray();
 
     /// <summary>Counts the items of a collection payload.</summary>
     /// <param name="payload">The payload.</param>
@@ -62,6 +67,12 @@ public sealed class RecordingSink : IFeedMessageSink
 
         if (method == HubMethods.OnUpdate && channel == ChannelNames.Trading)
         {
+            var update = ((IEnumerable)payload).OfType<TradingInfoModel>().Select(item => (item.SportId, item.MsgType)).ToArray();
+            if (update.Length > 0)
+            {
+                _tradingUpdates.Enqueue(update);
+            }
+
             foreach (var item in ((IEnumerable)payload).OfType<TradingInfoModel>())
             {
                 _lastTrading.AddOrUpdate(item.Id, item, (_, kept) => item.Offset >= kept.Offset ? item : kept);

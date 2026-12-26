@@ -170,12 +170,36 @@
             "required": ["scriptIndex", "directive", "channels", "at"],
             "properties": {
               "scriptIndex": { "type": "integer", "minimum": 0 },
-              "directive": { "type": "string", "enum": ["connectionDrop", "heartbeatStop", "heartbeatResume"] },
+              "directive": { "type": "string", "enum": ["connectionDrop", "heartbeatStop", "heartbeatResume", "connectionHold", "connectionRelease"] },
               "channels": {
                 "type": "array",
                 "items": { "$ref": "#/$defs/channel" }
               },
               "at": { "$ref": "#/$defs/timestamp" }
+            }
+          }
+        },
+        "connectionHolds": {
+          "description": "Every connectionHold fired, in the order they fired: when it began, when the last of its channels was released and when the script clock ran again. A test waits on releasedAt before it expects a connect to be served. Absent when the run fired no hold.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["scriptIndex", "channels", "heldAt", "releasedAt", "returnedAt"],
+            "properties": {
+              "scriptIndex": { "type": "integer", "minimum": 0 },
+              "channels": {
+                "type": "array",
+                "items": { "$ref": "#/$defs/channel" }
+              },
+              "heldAt": { "$ref": "#/$defs/timestamp" },
+              "releasedAt": {
+                "description": "Null while a channel of the hold is still held.",
+                "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/timestamp" }]
+              },
+              "returnedAt": {
+                "description": "Null until the script clock runs again after the release.",
+                "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/timestamp" }]
+              }
             }
           }
         },

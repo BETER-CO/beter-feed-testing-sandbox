@@ -2,6 +2,7 @@
 using Beter.Feed.TestingSandbox.Server.Description;
 using Beter.Feed.TestingSandbox.Server.Extensions;
 using Beter.Feed.TestingSandbox.Server.Publishers.Extensions;
+using Beter.Feed.TestingSandbox.Server.Runs;
 
 namespace Beter.Feed.TestingSandbox.Server;
 
@@ -31,6 +32,9 @@ public class Startup
         }
 
         app.UseRouting();
+
+        // After routing, which names the hub of a request; before the hubs take it.
+        app.UseMiddleware<ConnectionHoldMiddleware>();
         app.UseCors(FeedHubEndpoints.CorsPolicy);
         app.UseSwaggerUI(options =>
         {

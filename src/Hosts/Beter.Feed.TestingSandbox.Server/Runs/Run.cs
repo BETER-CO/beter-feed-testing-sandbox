@@ -21,6 +21,9 @@ internal sealed class Run : IDisposable
     private readonly TaskCompletionSource<Task<CaseScript>> _script = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly CaseSummary _summary;
     private readonly List<(ScriptEntry directive, DateTimeOffset at)> _directives = [];
+    private readonly List<ConnectionHold> _holds = [];
+    private TimeSpan _stood = TimeSpan.Zero;
+    private DateTimeOffset? _standsSince;
     private string _status = RunStatus.Waiting;
     private string? _error;
     private DateTimeOffset? _startedAt;
@@ -213,6 +216,125 @@ internal sealed class Run : IDisposable
     }
 
     /// <summary>
+    /// A <c>connectionHold</c> of the run fired: the hold is listed in the manifest, which is
+    /// rewritten. The caller has written the directive to the timeline.
+    /// </summary>
+    /// <param name="directive">The directive entry.</param>
+    /// <param name="at">The instant it fired.</param>
+    /// <param name="closed">The channels on which the hold closed a connection.</param>
+    public void Held(ScriptEntry directive, DateTimeOffset at, IEnumerable<string> closed)
+    {
+        ArgumentNullException.ThrowIfNull(directive);
+        ArgumentNullException.ThrowIfNull(closed);
+        lock (_gate)
+        {
+            if (RunStatus.IsTerminal(_status))
+            {
+                // The run was stopped between the timeline line of the directive and here.
+                return;
+            }
+
+            _holds.Add(new ConnectionHold(directive.Index, directive.Channels, at, closed));
+            Output.WriteManifest(ToManifest());
+        }
+    }
+
+    /// <summary>
+    /// A <c>connectionRelease</c> of the run fired: the channels it names are no longer held,
+    /// a hold with no channel left has its release instant, and the manifest is rewritten.
+    /// </summary>
+    /// <param name="directive">The directive entry.</param>
+    /// <param name="at">The instant it fired.</param>
+    public void Released(ScriptEntry directive, DateTimeOffset at)
+    {
+        ArgumentNullException.ThrowIfNull(directive);
+        lock (_gate)
+        {
+            if (RunStatus.IsTerminal(_status))
+            {
+                return;
+            }
+
+            foreach (var hold in _holds)
+            {
+                hold.Release(directive.Channels, at);
+            }
+
+            Output.WriteManifest(ToManifest());
+        }
+    }
+
+    /// <summary>
+    /// The channels a release of the run waits on: those a hold closed a connection on, now
+    /// released, with no connection back yet.
+    /// </summary>
+    /// <returns>The channels; empty when the script clock has nothing to wait for.</returns>
+    public IReadOnlyList<string> AwaitedChannels()
+    {
+        lock (_gate)
+        {
+            return _holds.SelectMany(hold => hold.Awaited).Distinct(StringComparer.Ordinal).ToArray();
+        }
+    }
+
+    /// <summary>
+    /// The script clock stands still from an instant on, until <see cref="Returned"/>.
+    /// </summary>
+    /// <param name="since">The instant: the one the release was due at.</param>
+    public void Stands(DateTimeOffset since)
+    {
+        lock (_gate)
+        {
+            _standsSince = since;
+        }
+    }
+
+    /// <summary>
+    /// An instant on the script clock: the time the clock stood still after the releases of
+    /// the run is taken off it, and while the clock stands still it reads the instant it
+    /// stopped at.
+    /// </summary>
+    /// <param name="now">The instant on the clock of the sandbox.</param>
+    /// <returns>The instant the script clock reads.</returns>
+    public DateTimeOffset OnScriptClock(DateTimeOffset now)
+    {
+        lock (_gate)
+        {
+            var reads = _standsSince is { } since && since < now ? since : now;
+            return reads - _stood;
+        }
+    }
+
+    /// <summary>
+    /// The connections a release waited on are back and the script clock runs again: every
+    /// released hold has its return instant, and the manifest is rewritten.
+    /// </summary>
+    /// <param name="at">The instant.</param>
+    public void Returned(DateTimeOffset at)
+    {
+        lock (_gate)
+        {
+            if (_standsSince is { } since)
+            {
+                _stood += at > since ? at - since : TimeSpan.Zero;
+                _standsSince = null;
+            }
+
+            if (RunStatus.IsTerminal(_status))
+            {
+                return;
+            }
+
+            foreach (var hold in _holds)
+            {
+                hold.Return(at);
+            }
+
+            Output.WriteManifest(ToManifest());
+        }
+    }
+
+    /// <summary>
     /// The manifest, <c>run.json</c> of <c>schemas/run-output/v1/run.schema.json</c>, with
     /// the figures of its <c>summary</c> as they stand.
     /// </summary>
@@ -284,16 +406,34 @@ internal sealed class Run : IDisposable
     private static string Timestamp(DateTimeOffset instant) => RunOutput.Timestamp(instant);
 
     /// <summary>
-    /// The <c>summary</c> block: the figures the output keeps, and the directives fired, in
-    /// the order they fired. The caller holds the gate of the run.
+    /// The <c>summary</c> block: the figures the output keeps, the directives fired, in the
+    /// order they fired, and the holds, in the same order, when the run fired one. The caller
+    /// holds the gate of the run.
     /// </summary>
-    private JsonObject Summary() => Output.Summary(new JsonArray(_directives.Select(fired => (JsonNode?)new JsonObject
+    private JsonObject Summary()
     {
-        ["scriptIndex"] = fired.directive.Index,
-        ["directive"] = fired.directive.Directive,
-        ["channels"] = new JsonArray(fired.directive.Channels.Select(channel => (JsonNode?)channel).ToArray()),
-        ["at"] = Timestamp(fired.at),
-    }).ToArray()));
+        var summary = Output.Summary(new JsonArray(_directives.Select(fired => (JsonNode?)new JsonObject
+        {
+            ["scriptIndex"] = fired.directive.Index,
+            ["directive"] = fired.directive.Directive,
+            ["channels"] = new JsonArray(fired.directive.Channels.Select(channel => (JsonNode?)channel).ToArray()),
+            ["at"] = Timestamp(fired.at),
+        }).ToArray()));
+        if (_holds.Count == 0)
+        {
+            return summary;
+        }
+
+        summary["connectionHolds"] = new JsonArray(_holds.Select(hold => (JsonNode?)new JsonObject
+        {
+            ["scriptIndex"] = hold.ScriptIndex,
+            ["channels"] = new JsonArray(hold.Channels.Select(channel => (JsonNode?)channel).ToArray()),
+            ["heldAt"] = Timestamp(hold.HeldAt),
+            ["releasedAt"] = hold.ReleasedAt is { } releasedAt ? Timestamp(releasedAt) : null,
+            ["returnedAt"] = hold.ReturnedAt is { } returnedAt ? Timestamp(returnedAt) : null,
+        }).ToArray());
+        return summary;
+    }
 
     private bool TryFinish(string status, string? error, DateTimeOffset at, string? from)
     {

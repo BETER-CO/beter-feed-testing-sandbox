@@ -11,7 +11,9 @@ namespace Beter.Feed.TestingSandbox.Server.Runs;
 /// is read. Every send happens under the gate of the run's key, and the run keeps the state
 /// its messages leave and writes each message it sends to its transcript, once per
 /// connection that receives it. A directive entry due at an offset fires then, under the
-/// same gate; a silence a run leaves open ends with the run. A case that cannot be played,
+/// same gate; a silence or a hold a run leaves open ends with the run. After a
+/// <c>connectionRelease</c> the clock stands still until the connections the hold closed are
+/// back, and every later entry is due later by that time. A case that cannot be played,
 /// or an output that cannot be written, ends the run <c>failed</c>; the playback itself
 /// never throws.
 /// </summary>
@@ -19,6 +21,9 @@ internal sealed partial class RunPlayer
 {
     /// <summary>The error of an <c>onConnect</c> run no connection joined in time.</summary>
     public const string NoConnectionJoined = "no connection joined";
+
+    /// <summary>The error of a run whose consumer did not come back in time after a <c>connectionRelease</c>.</summary>
+    public const string NoConnectionReturned = "no connection returned";
 
     /// <summary>The start of the error of a run whose output cannot be written.</summary>
     public const string OutputNotWrittenPrefix = "the run output cannot be written: ";
@@ -205,11 +210,15 @@ internal sealed partial class RunPlayer
 
         ThrowIfNotWritten(run);
 
+        // The time the clock stood still after the releases so far.
+        var paused = TimeSpan.Zero;
         foreach (var entry in script.Timeline)
         {
-            await DelayUntilAsync(Later(startedAt, entry.At / run.Acceleration), token);
+            var due = Later(startedAt + paused, entry.At / run.Acceleration);
+            await DelayUntilAsync(due, token);
 
             token.ThrowIfCancellationRequested();
+            var released = false;
             await gate.WaitAsync(token);
             try
             {
@@ -217,19 +226,21 @@ internal sealed partial class RunPlayer
                 {
                     // A connection the directive closes is on the timeline before its close.
                     run.Output.Connected(_faults.BoundOf(run.ApiKey), _time.GetUtcNow());
-                    await _faults.FireAsync(run, entry);
-                    continue;
+                    released = await _faults.FireAsync(run, entry) && entry.Directive == Directives.ConnectionRelease;
                 }
+                else
+                {
+                    feed.Rewriter.Paused = (long)paused.TotalMilliseconds;
+                    var message = feed.Rewriter.Rewrite(entry);
+                    feed.State.Apply(message, entry.Index);
+                    run.Output.Played(message);
 
-                var message = feed.Rewriter.Rewrite(entry);
-                feed.State.Apply(message, entry.Index);
-                run.Output.Played(message);
-
-                // The receivers are those bound when the send began: one that closes meanwhile is on the timeline first.
-                var bound = _faults.BoundOf(run.ApiKey);
-                run.Output.Connected(bound, _time.GetUtcNow());
-                await _sender.SendAsync(run.ApiKey, message, token);
-                run.Output.Sent(_time.GetUtcNow(), bound, entry.Index, message);
+                    // The receivers are those bound when the send began: one that closes meanwhile is on the timeline first.
+                    var bound = _faults.BoundOf(run.ApiKey);
+                    run.Output.Connected(bound, _time.GetUtcNow());
+                    await _sender.SendAsync(run.ApiKey, message, token);
+                    run.Output.Sent(_time.GetUtcNow(), bound, entry.Index, message);
+                }
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -243,6 +254,49 @@ internal sealed partial class RunPlayer
             }
 
             ThrowIfNotWritten(run);
+            if (released)
+            {
+                // Outside the gate: a connection that comes back takes its snapshot under it.
+                paused += await WaitForReturnAsync(run, due, token);
+                ThrowIfNotWritten(run);
+            }
         }
+    }
+
+    /// <summary>
+    /// Holds the script clock after a <c>connectionRelease</c> until every channel on which
+    /// the hold closed a connection has a connection of the key with its snapshot.
+    /// </summary>
+    /// <param name="run">The run.</param>
+    /// <param name="released">The instant the release was due: the clock stands still from it.</param>
+    /// <param name="token">Cancelled when the run is stopped.</param>
+    /// <returns>How long the clock stood still; zero when the hold closed no connection.</returns>
+    /// <exception cref="TimeoutException">No such connection within the run's wait timeout.</exception>
+    private async Task<TimeSpan> WaitForReturnAsync(Run run, DateTimeOffset released, CancellationToken token)
+    {
+        var awaited = run.AwaitedChannels();
+        if (awaited.Count == 0)
+        {
+            run.Returned(_time.GetUtcNow());
+            return TimeSpan.Zero;
+        }
+
+        // The clock stands still from the instant the release was due; the timeout runs from
+        // now, the instant it fired, so a release that fired late leaves the consumer its whole wait.
+        run.Stands(released);
+        using var waiting = CancellationTokenSource.CreateLinkedTokenSource(token);
+        var back = _faults.ReturnedAsync(run.ApiKey, awaited, waiting.Token);
+        var timeout = DelayUntilAsync(Later(_time.GetUtcNow(), run.WaitTimeout.TotalMilliseconds), waiting.Token);
+        await Task.WhenAny(back, timeout);
+        await waiting.CancelAsync();
+        token.ThrowIfCancellationRequested();
+        if (!back.IsCompletedSuccessfully)
+        {
+            throw new TimeoutException(NoConnectionReturned);
+        }
+
+        var now = _time.GetUtcNow();
+        run.Returned(now);
+        return now > released ? now - released : TimeSpan.Zero;
     }
 }

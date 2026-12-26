@@ -106,7 +106,7 @@
     "directive": {
       "description": "A transport fault the feed itself can produce.",
       "type": "string",
-      "enum": ["connectionDrop", "heartbeatStop", "heartbeatResume"]
+      "enum": ["connectionDrop", "heartbeatStop", "heartbeatResume", "connectionHold", "connectionRelease"]
     },
     "channels": {
       "type": "array",
@@ -195,7 +195,7 @@
       "additionalProperties": false
     },
     "directiveEntry": {
-      "description": "A fault directive. It fires at its at offset, or at after in place of at.",
+      "description": "A fault directive. It fires at its at offset, or at after in place of at. A connectionHold and a connectionRelease fire at at only. Until a connectionHold is released on every channel it names, no other connectionHold names one of those channels.",
       "type": "object",
       "required": ["directive", "channels"],
       "properties": {
@@ -208,7 +208,12 @@
       "oneOf": [
         { "required": ["at"] },
         { "required": ["after"] }
-      ]
+      ],
+      "if": {
+        "properties": { "directive": { "enum": ["connectionHold", "connectionRelease"] } },
+        "required": ["directive"]
+      },
+      "then": { "required": ["at"] }
     },
     "at": {
       "description": "The offset from the case start, in milliseconds of feed time.",

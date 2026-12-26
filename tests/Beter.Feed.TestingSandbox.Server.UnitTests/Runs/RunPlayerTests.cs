@@ -15,13 +15,14 @@ public sealed class RunPlayerTests : IDisposable
 {
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
-    private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 11, 12, 10, 0, 0, TimeSpan.Zero));
+    private readonly CountingTime _time = new(new DateTimeOffset(2026, 11, 12, 10, 0, 0, TimeSpan.Zero));
     private readonly RecordingSender _sender;
     private readonly RunGates _gates = new();
     private readonly RunFaults _faults;
     private readonly ConcurrentQueue<string> _dropped = new();
     private readonly RunPlayer _player;
     private readonly List<Run> _runs = [];
+    private int _timersSeen;
 
     public RunPlayerTests()
     {
@@ -216,6 +217,175 @@ public sealed class RunPlayerTests : IDisposable
         Assert.Equal(6_000_000_000, (long)(_sender.Sent[1].at - run.CreatedAt).TotalMilliseconds);
     }
 
+    [Fact]
+    public async Task Player_AfterAReleaseOfSomeChannelsOfAHold_PlaysOn_AndHoldsTheClockFromTheReleaseOfTheLastUntilEachClosedChannelIsBack()
+    {
+        const string both = "\"trading\", \"scoreboard\"";
+        var run = NewRun(acceleration: 2, start: RunStart.Now);
+        Bind("c1", run.ApiKey, "trading");
+        Bind("c2", run.ApiKey, "scoreboard");
+        var playback = _player.PlayAsync(run, Script(
+            Trading(0, 0),
+            Fault(Directives.ConnectionHold, 1000, both),
+            Fault(Directives.ConnectionRelease, 2000),
+            Trading(1, 3000),
+            Fault(Directives.ConnectionRelease, 4000, "\"scoreboard\""),
+            Trading(2, 5000)));
+        await _sender.WaitForCountAsync(1);
+
+        await AdvanceAsync(TimeSpan.FromMilliseconds(500));
+        await WaitForAsync(() => _faults.IsHeld(run.ApiKey, "scoreboard"));
+        _faults.Closed("c1");
+        _faults.Closed("c2");
+
+        // The release of one channel ends its refusal; the hold is not released and the clock runs.
+        await AdvanceAsync(TimeSpan.FromMilliseconds(500));
+        await WaitForAsync(() => !_faults.IsHeld(run.ApiKey, "trading"));
+        Assert.True(_faults.IsHeld(run.ApiKey, "scoreboard"));
+        Assert.Null(Hold(run)["releasedAt"]);
+        await AdvanceAsync(TimeSpan.FromMilliseconds(500));
+        await _sender.WaitForCountAsync(2);
+
+        // The release of the last channel: the clock waits for both closed channels.
+        await AdvanceAsync(TimeSpan.FromMilliseconds(500));
+        await WaitForAsync(() => Hold(run)["releasedAt"] is not null);
+        Bind("c3", run.ApiKey, "trading");
+        await AdvanceAsync(TimeSpan.FromSeconds(7));
+        await AssertStaysAsync(2);
+        Assert.Null(Hold(run)["returnedAt"]);
+
+        Bind("c4", run.ApiKey, "scoreboard");
+        await WaitForAsync(() => Hold(run)["returnedAt"] is not null);
+        await AdvanceAsync(TimeSpan.FromMilliseconds(500));
+        await playback.WaitAsync(Patience);
+
+        Assert.Equal(RunStatus.Completed, run.Status);
+        Assert.Equal(new long[] { 0, 1500, 9500 }, _sender.Sent.Select(sent => (long)(sent.at - run.CreatedAt).TotalMilliseconds));
+    }
+
+    [Fact]
+    public async Task Player_AfterAConnectionRelease_HoldsTheClockUntilTheClosedChannelHasAConnectionAgain_AndEveryLaterEntryIsLaterByTheWait()
+    {
+        var run = NewRun(acceleration: 2, start: RunStart.Now);
+        Bind("c1", run.ApiKey, "trading");
+        var playback = _player.PlayAsync(run, Script(
+            Trading(0, 0),
+            Fault(Directives.ConnectionHold, 1000),
+            Trading(1, 2000),
+            Fault(Directives.ConnectionRelease, 3000),
+            Trading(2, 4000)));
+        await _sender.WaitForCountAsync(1);
+
+        await AdvanceAsync(TimeSpan.FromMilliseconds(500));
+        await WaitForAsync(() => _faults.IsHeld(run.ApiKey, "trading"));
+        Assert.Equal(new[] { "c1" }, _dropped);
+        _faults.Closed("c1");
+
+        // The entry inside the hold is played to no one.
+        await AdvanceAsync(TimeSpan.FromMilliseconds(500));
+        await _sender.WaitForCountAsync(2);
+        await AdvanceAsync(TimeSpan.FromMilliseconds(500));
+        await WaitForAsync(() => Hold(run)["releasedAt"] is not null);
+        Assert.False(_faults.IsHeld(run.ApiKey, "trading"));
+
+        // The clock stands still: the entry due 500 ms after the release is not sent 7 s after it.
+        await AdvanceAsync(TimeSpan.FromSeconds(7));
+        await AssertStaysAsync(2);
+        Assert.Null(Hold(run)["returnedAt"]);
+        Assert.Equal(RunStatus.Playing, run.Status);
+
+        Bind("c2", run.ApiKey, "trading");
+        await WaitForAsync(() => Hold(run)["returnedAt"] is not null);
+        await AdvanceAsync(TimeSpan.FromMilliseconds(499));
+        await AssertStaysAsync(2);
+        _time.Advance(TimeSpan.FromMilliseconds(1));
+        await playback.WaitAsync(Patience);
+
+        Assert.Equal(RunStatus.Completed, run.Status);
+        Assert.Equal(new long[] { 0, 1000, 9000 }, _sender.Sent.Select(sent => (long)(sent.at - run.CreatedAt).TotalMilliseconds));
+        Assert.Equal(
+            new long[] { 0, 0, 7000 },
+            _sender.Sent.Select(sent => ((Models.TradingInfos.TradingInfoModel[])sent.message.Payload)[0].Timestamp - run.CreatedAt.ToUnixTimeMilliseconds()));
+        var hold = Hold(run);
+        Assert.Equal(1, hold["scriptIndex"]!.GetValue<int>());
+        Assert.Equal(RunOutput.Timestamp(run.CreatedAt + TimeSpan.FromMilliseconds(500)), hold["heldAt"]!.GetValue<string>());
+        Assert.Equal(RunOutput.Timestamp(run.CreatedAt + TimeSpan.FromMilliseconds(1500)), hold["releasedAt"]!.GetValue<string>());
+        Assert.Equal(RunOutput.Timestamp(run.CreatedAt + TimeSpan.FromMilliseconds(8500)), hold["returnedAt"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Player_AfterAConnectionRelease_FailsWhenNoConnectionReturnsWithinTheWaitTimeout()
+    {
+        var run = NewRun(acceleration: 1, start: RunStart.Now, waitTimeout: TimeSpan.FromSeconds(5));
+        Bind("c1", run.ApiKey, "trading");
+        var playback = _player.PlayAsync(run, Script(
+            Trading(0, 0),
+            Fault(Directives.ConnectionHold, 1000),
+            Fault(Directives.ConnectionRelease, 2000),
+            Trading(1, 3000)));
+        await _sender.WaitForCountAsync(1);
+        await AdvanceAsync(TimeSpan.FromSeconds(1));
+        await WaitForAsync(() => _faults.IsHeld(run.ApiKey, "trading"));
+        _faults.Closed("c1");
+        await AdvanceAsync(TimeSpan.FromSeconds(1));
+        await WaitForAsync(() => Hold(run)["releasedAt"] is not null);
+
+        await AdvanceAsync(TimeSpan.FromMilliseconds(4999));
+        await AssertStaysAsync(1);
+        Assert.Equal(RunStatus.Playing, run.Status);
+        _time.Advance(TimeSpan.FromMilliseconds(1));
+        await playback.WaitAsync(Patience);
+
+        Assert.Equal(RunStatus.Failed, run.Status);
+        Assert.Equal(RunPlayer.NoConnectionReturned, run.ToManifest()["error"]!.GetValue<string>());
+        Assert.Null(Hold(run)["returnedAt"]);
+        Assert.Single(_sender.Sent);
+    }
+
+    [Fact]
+    public async Task Player_AfterAConnectionRelease_OfAHoldThatClosedNoConnection_WaitsForNone()
+    {
+        var run = NewRun(acceleration: 1, start: RunStart.Now);
+        var playback = _player.PlayAsync(run, Script(
+            Trading(0, 0),
+            Fault(Directives.ConnectionHold, 1000),
+            Fault(Directives.ConnectionRelease, 2000),
+            Trading(1, 3000)));
+        await _sender.WaitForCountAsync(1);
+        await AdvanceAsync(TimeSpan.FromSeconds(1));
+        await WaitForAsync(() => _faults.IsHeld(run.ApiKey, "trading"));
+        await AdvanceAsync(TimeSpan.FromSeconds(1));
+        await WaitForAsync(() => Hold(run)["returnedAt"] is not null);
+        await AdvanceAsync(TimeSpan.FromSeconds(1));
+        await playback.WaitAsync(Patience);
+
+        Assert.Equal(RunStatus.Completed, run.Status);
+        Assert.Equal(new long[] { 0, 3000 }, _sender.Sent.Select(sent => (long)(sent.at - run.CreatedAt).TotalMilliseconds));
+        Assert.Equal(Hold(run)["releasedAt"]!.GetValue<string>(), Hold(run)["returnedAt"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Player_EndsAHoldItsRunLeavesOpen_WithTheRun()
+    {
+        var run = NewRun(acceleration: 1, start: RunStart.Now);
+        var playback = _player.PlayAsync(run, Script(Trading(0, 0), Fault(Directives.ConnectionHold, 1000), Trading(1, 5000)));
+        await _sender.WaitForCountAsync(1);
+        await AdvanceAsync(TimeSpan.FromSeconds(1));
+        await WaitForAsync(() => _faults.IsHeld(run.ApiKey, "trading"));
+
+        Assert.True(run.TryStop(_time.GetUtcNow()));
+        await playback.WaitAsync(Patience);
+
+        Assert.False(_faults.IsHeld(run.ApiKey, "trading"));
+        Assert.Null(Hold(run)["releasedAt"]);
+    }
+
+    private static System.Text.Json.Nodes.JsonNode Hold(Run run) =>
+        run.ToManifest()["summary"]!["connectionHolds"]!.AsArray().Single()!;
+
+    private static string Fault(string directive, long at, string channels = "\"trading\"") =>
+        $$"""{ "at": {{at}}, "directive": "{{directive}}", "channels": [{{channels}}] }""";
+
     private static async Task WaitForAsync(Func<bool> met)
     {
         var watch = Stopwatch.StartNew();
@@ -237,6 +407,18 @@ public sealed class RunPlayerTests : IDisposable
 
     private static DateTimeOffset Instant(Run run, string field) =>
         DateTimeOffset.Parse(run.ToManifest()[field]!.GetValue<string>(), System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Advances the clock once the player waits on a timer made since the last such advance.
+    /// An advance that came before the player made its timer would leave that timer, which
+    /// is counted from the moment it is made, beyond the time the test goes on to.
+    /// </summary>
+    private async Task AdvanceAsync(TimeSpan by)
+    {
+        await WaitForAsync(() => _time.Timers > _timersSeen);
+        _timersSeen = _time.Timers;
+        _time.Advance(by);
+    }
 
     private void Bind(string connectionId, Guid apiKey, string channel)
     {
@@ -276,6 +458,21 @@ public sealed class RunPlayerTests : IDisposable
         }
 
         Assert.Equal(count, _sender.Sent.Length);
+    }
+
+    /// <summary>A fake clock that counts the timers made on it.</summary>
+    private sealed class CountingTime(DateTimeOffset start) : FakeTimeProvider(start)
+    {
+        private int _timers;
+
+        public int Timers => Volatile.Read(ref _timers);
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            var timer = base.CreateTimer(callback, state, dueTime, period);
+            Interlocked.Increment(ref _timers);
+            return timer;
+        }
     }
 
     private sealed class RecordingSender : IPlaybackSender
