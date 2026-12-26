@@ -1,0 +1,33 @@
+{
+  "caseId": 100001,
+  "version": "1.0.0",
+  "description": "Sample of the case format: a connection hold and its release around a stretch of the script. Not a playable case.",
+  "class": "connect-state",
+  "sport": 6,
+  "tags": ["resilience", "connect-state"],
+  "source": {
+    "kind": "authored",
+    "authoredSteps": [
+      "connectionHold on time_table and trading",
+      "connectionRelease on time_table and trading"
+    ]
+  },
+  "terminal": "Finished",
+  "start": "onConnect",
+  "maxAcceleration": 20,
+  "script": [
+    { "at": 0, "channel": "trading", "messageType": "trading", "value": [] },
+    { "at": 5000, "directive": "connectionHold", "channels": ["time_table", "trading"] },
+    { "at": 6000, "channel": "trading", "messageType": "trading", "value": [] },
+    { "at": 20000, "directive": "connectionRelease", "channels": ["time_table", "trading"] },
+    { "at": 21000, "channel": "trading", "messageType": "trading", "value": [] }
+  ],
+  "exposes": {
+    "terminal": "Finished",
+    "directives": [
+      { "scriptIndex": 1, "directive": "connectionHold", "channels": ["time_table", "trading"] },
+      { "scriptIndex": 3, "directive": "connectionRelease", "channels": ["time_table", "trading"] }
+    ],
+    "observed": ["connections", "snapshots"]
+  }
+}

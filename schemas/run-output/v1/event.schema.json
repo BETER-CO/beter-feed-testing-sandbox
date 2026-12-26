@@ -29,6 +29,8 @@
         "snapshotServed",
         "heartbeatStopped",
         "heartbeatResumed",
+        "connectionHeld",
+        "connectionReleased",
         "directiveFired"
       ]
     },
@@ -67,7 +69,7 @@
     },
     "batches": { "type": "integer", "minimum": 0 },
     "messages": { "type": "integer", "minimum": 0 },
-    "directive": { "type": "string", "enum": ["connectionDrop", "heartbeatStop", "heartbeatResume"] },
+    "directive": { "type": "string", "enum": ["connectionDrop", "heartbeatStop", "heartbeatResume", "connectionHold", "connectionRelease"] },
     "scriptIndex": { "type": "integer", "minimum": 0 }
   },
   "allOf": [
@@ -95,7 +97,7 @@
       "then": { "required": ["directive", "scriptIndex", "channels"] }
     },
     {
-      "if": { "properties": { "kind": { "enum": ["heartbeatStopped", "heartbeatResumed"] } } },
+      "if": { "properties": { "kind": { "enum": ["heartbeatStopped", "heartbeatResumed", "connectionHeld", "connectionReleased"] } } },
       "then": { "required": ["channels", "scriptIndex"] }
     }
   ],

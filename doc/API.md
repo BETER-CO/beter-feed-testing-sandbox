@@ -107,6 +107,10 @@ at creation when one already is, else at the first such connect. When none joins
 ends `failed` with `error` `no connection joined`. With `start: now` the clock starts at creation, and the run plays
 to its end with or without a connection.
 
+After a `connectionRelease` the run waits for the connections its hold closed. When they are not back within
+`waitTimeoutSeconds`, the run ends `failed` with `error` `no connection returned`
+([Connection hold](#connection-hold)).
+
 A script entry that cannot be played, such as a value that does not deserialize into the channel's model or an
 unsupported `messageType`, ends the run `failed` with an `error` that names the script index and the cause.
 
@@ -114,7 +118,8 @@ unsupported `messageType`, ends the run `failed` with an `error` that names the 
 
 Entry `i` is sent at `startedAt + at / acceleration`, in `at` order; entries with the same `at` keep their script
 order. A connection made after the clock started receives the state of the run at that moment as its snapshot, then
-the messages sent after it ([Connect state](#connect-state)).
+the messages sent after it ([Connect state](#connect-state)). The time the script clock stood still after a
+`connectionRelease` is added to the send time of every later entry ([Connection hold](#connection-hold)).
 
 | `messageType`                                     | Sent as                                                         |
 | ------------------------------------------------- | --------------------------------------------------------------- |
@@ -140,7 +145,9 @@ Each run rewrites the recorded content:
   the same recorded `startDate` keep one `startDate`, and the times of a channel keep their recorded order across
   matches. The base differs from channel to channel, so the times of two channels do not compare. A scoreboard
   `timer.timeStamp` takes the item's new `timestamp`. `deleted` of a time_table item takes the item's new
-  `timestamp`. No other field changes.
+  `timestamp`. No other field changes. In an item sent after the script clock stood still
+  ([Connection hold](#connection-hold)), `timestamp` and `date` are later by the time it stood. `startDate` is
+  not: it is a planned time, and a match keeps one `startDate` through the run.
 
 ### Connect state
 
@@ -165,7 +172,7 @@ State of each match, on `incident` every incident of each match. A connection re
 - Unbooking. `subscriptions_removed` takes the named matches out of the state of its channel.
 - Retention. A match whose `startDate`, as rewritten, lies more than 5 hours back on the script clock is listed in
   the `time_table` snapshot and left out of the snapshots of the other three channels. The script clock runs
-  `acceleration` times faster than real time. A match without a `time_table` State is never left out. Script
+  `acceleration` times faster than real time, and not at all while it stands still after a `connectionRelease`. A match without a `time_table` State is never left out. Script
   entries are sent as recorded, whatever their age.
 
 Where the public feed documentation leaves the behaviour open, the sandbox does this:
@@ -182,14 +189,17 @@ Where the public feed documentation leaves the behaviour open, the sandbox does 
 
 A script entry with `directive` in place of a message produces a fault the feed itself can produce, on the
 connections of the run's `ApiKey` on the hubs its `channels` name. Connections of another key are never touched, and
-no directive holds data back, but for the 250 ms a `connectionDrop` waits before its abort: the run sends nothing
-to the key in that time.
+no directive holds data back, but for two waits: the 250 ms a `connectionDrop` or a `connectionHold` waits before
+its abort, in which the run sends nothing to the key, and the time the script clock stands still after a
+`connectionRelease`.
 
 | `directive`       | Effect                                                                                           |
 | ----------------- | ------------------------------------------------------------------------------------------------ |
 | `heartbeatStop`   | The named hubs send no `OnHeartbeat` to the connections of the key, from the hub's next 5 second tick. A connection of the key that opens during the silence receives none either, from the tick after it opened. |
 | `heartbeatResume` | Ends the silence the same run began on the named hubs. The next heartbeat arrives with the hub's next 5 second tick. |
 | `connectionDrop`  | The server closes the connections of the key on the named hubs that have their snapshot. The sandbox reconnects nothing. |
+| `connectionHold`  | The server closes the connections of the key on the named hubs and refuses every connect of the key on them ([Connection hold](#connection-hold)). |
+| `connectionRelease` | Ends the refusal the same run began on the named hubs. The script clock then stands still until the consumer is back. |
 
 - When it fires. A directive with `at` fires at `startedAt + at / acceleration`, in script order with the message
   entries. A directive with `after: { "event": "snapshotServed", "batch": n }` waits for a snapshot instead: it fires
@@ -215,10 +225,63 @@ to the key in that time.
   has resumed it or ended.
 - The heartbeat interval is real time; `acceleration` moves only the moment a directive fires.
 - A directive that names no known directive or channel, or carries neither or both of `at` and `after`, ends the
-  run `failed` with the script index in `error`.
+  run `failed` with the script index in `error`. So does a `connectionHold` or a `connectionRelease` with `after`:
+  the two take `at` only.
 
 Every directive that fires is listed in `summary.directives` of the manifest, in the order they fired:
 `scriptIndex`, `directive`, `channels` and `at`, the instant it fired. A directive that did not fire is not listed.
+
+### Connection hold
+
+A `connectionDrop` lets the client reconnect at once, so whether the reconnect comes before or after the entries
+that follow the drop depends on the wait of the client and on `acceleration`. A `connectionHold` and its
+`connectionRelease` take that out: the entries between the two are played before any reconnect is served.
+
+- The hold. `connectionHold` closes every connection of the key on the named hubs, as a `connectionDrop` at `at`
+  does, one that is still taking its snapshot included. From then the sandbox refuses every connect of the key on
+  those hubs. Connections of the key on the other hubs, and of other keys, are not touched. A long-polling
+  connection may end without the close message a `connectionDrop` leaves it: the poll that would fetch the
+  message is a request of the key on a held hub, and is refused.
+- One hold per hub. Until a hold is released on every hub it names, no other `connectionHold` of the script names
+  one of those hubs: the sandbox does not load a case in which one does.
+- The refusal. A refused connect gets no HTTP answer: the sandbox aborts the connection of the request before
+  SignalR takes it, the negotiate request and the WebSocket request alike. The client sees a failed connection, as
+  from a feed host that is draining, and its retry loop goes on. A refused connect leaves no line in the timeline.
+  The sandbox answers with no HTTP status: neither the `503` of a proxy with no server up nor the `429` of a
+  connection rate limit.
+- The stretch. The run plays on while the hold lasts. Its entries reach no connection of the key on the held hubs
+  and leave no transcript line there; the state of the run takes them ([Connect state](#connect-state)).
+- The release. `connectionRelease` ends the refusal on the hubs it names. A release that names some of the hubs of
+  a hold ends the refusal on those alone, and the run plays on; the hold is released when the last of its hubs is.
+  The script clock then stands still until every hub on which the hold closed a connection has a connection of the
+  key with its snapshot, all at the same moment. A connection the hold closed does not count, also while its
+  close is still under way. That snapshot is a connect snapshot and holds the state of the entries played during
+  the hold: a State changed in the stretch arrives as changed, a match unbooked in it is absent.
+- After the return. The entries after the release go out later by the time the clock stood, and `timestamp` and
+  `date`, as the sandbox rewrites them, move by the same time, so an entry after the release, a RecoverySnapshot
+  included, reaches the consumer that came back. A hold that closed no connection waits for none.
+- No return. `waitTimeoutSeconds` bounds the wait, in real time, from the instant the release fired. When it
+  passes, the run ends `failed` with `error` `no connection returned`.
+- An open hold. A hold ends with its run: a run that completes, fails or is stopped with a `connectionHold` not yet
+  released ends the refusal and leaves no `connectionReleased` line. Where two runs of one key hold a hub, the
+  refusal ends once each of them has released it or ended. The run that releases first waits from its own
+  release, so it fails with `no connection returned` when the other holds the hub longer than its
+  `waitTimeoutSeconds`.
+
+A test waits on `summary.connectionHolds` of the manifest, which `GET /api/runs/{runId}` gives as it stands and
+`run.json` holds from each change on: one entry per hold, in the order they fired. The summary of a run that has
+fired no hold has no `connectionHolds`.
+
+| Key           | Holds                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------- |
+| `scriptIndex` | The script index of the `connectionHold`                                                  |
+| `channels`    | The hubs it names                                                                         |
+| `heldAt`      | The instant it fired                                                                      |
+| `releasedAt`  | The instant the last of its hubs was released; `null` while one is held                   |
+| `returnedAt`  | The instant the script clock ran again after the release; `null` until then               |
+
+A consumer without automatic reconnect connects again once `releasedAt` is set. A connect made earlier is refused,
+and so is one made while another run of the key still holds the hub.
 
 ## Run output
 
@@ -281,13 +344,14 @@ sent to three connections of its hub is six lines.
 | `snapshotServed`   | A connection was sent a snapshot                                          | `connectionId`, `snapshot`, `batches`, `messages` |
 | `directiveFired`   | A fault directive fires                                                   | `directive`, `scriptIndex`, `channels`           |
 | `heartbeatStopped`, `heartbeatResumed` | A `heartbeatStop` or `heartbeatResume` fires; the line after its `directiveFired` | `channels`, `scriptIndex` |
+| `connectionHeld`, `connectionReleased` | A `connectionHold` or `connectionRelease` fires; the line after its `directiveFired` | `channels`, `scriptIndex` |
 
 - `connected`. `protocol` is `json` or `messagepack`. `snapshotBatchSize` is the size the connection named, `null`
   when it named none. `offset` is `null`: the sandbox reads no offset from a connection. A connection opened while
   the run plays is written when its snapshot begins. A connection already open when the run starts is written when
   the run first plays to it, with the instant of the line as `at`. A reconnect is a connection of its own.
-- `disconnected`. `by` is `server` for a connection the sandbox closed: by a `connectionDrop`, or because it did
-  not take its connect snapshot in time. It is `shutdown` for one closed while the container stops, else `client`.
+- `disconnected`. `by` is `server` for a connection the sandbox closed: by a `connectionDrop` or a
+  `connectionHold`, or because it did not take its connect snapshot in time. It is `shutdown` for one closed while the container stops, else `client`.
   A connection that closes after the run ended leaves no line.
 - `snapshotServed` with `ConnectionSnapshot` is written once per connection, after the empty array that ends its
   connect snapshot: `batches` and `messages` count the non-empty events and the items of this run in it, both `0`
@@ -309,6 +373,7 @@ sent to three connections of its hub is six lines.
 | `offsets.<channel>`        | `first` and `last`, the lowest and the highest offset of the channel's lines; `resent`, the sends that repeated an offset the run had already sent on the channel |
 | `snapshots`                | The `snapshotServed` lines by kind: `connection`, `recovery`, `booking`               |
 | `directives`               | The directives fired ([Fault directives](#fault-directives))                          |
+| `connectionHolds`          | The holds fired, each with its release and return ([Connection hold](#connection-hold)); absent when none fired |
 | `matches`                  | One entry per match the run played, whether or not a connection received it           |
 
 - A channel without a transcript line has no entry in `messages` and `offsets`. A send to several connections

@@ -102,6 +102,7 @@ internal sealed class CaseScript : IDisposable
             var entries = script.EnumerateArray().Select(EntryOf).ToArray();
             var timeline = entries.Where(entry => entry.AfterBatch is null).OrderBy(entry => entry.At).ToArray();
             var waiting = entries.Where(entry => entry.AfterBatch is not null).ToArray();
+            ThrowIfHoldsOverlap(timeline);
             var initialState = InitialStateOf(document.RootElement);
             var bases = BasesOf(entries);
             foreach (var state in initialState)
@@ -151,14 +152,15 @@ internal sealed class CaseScript : IDisposable
     }
 
     /// <summary>
-    /// Reads a directive entry: one of the three directives, the channels it applies to, and
-    /// either <c>at</c> or <c>after</c>, the snapshot batch it waits for.
+    /// Reads a directive entry: one of the five directives, the channels it applies to, and
+    /// either <c>at</c> or <c>after</c>, the snapshot batch it waits for. A
+    /// <c>connectionHold</c> and a <c>connectionRelease</c> carry <c>at</c> only.
     /// </summary>
     private static ScriptEntry DirectiveOf(JsonElement entry, int index, JsonElement directive, long? at)
     {
         if (directive.ValueKind != JsonValueKind.String || !Directives.IsKnown(directive.GetString()))
         {
-            throw Defect(index, "directive is not connectionDrop, heartbeatStop or heartbeatResume");
+            throw Defect(index, "directive is not connectionDrop, connectionHold, connectionRelease, heartbeatStop or heartbeatResume");
         }
 
         if (!entry.TryGetProperty("channels", out var named) || named.ValueKind != JsonValueKind.Array
@@ -172,6 +174,11 @@ internal sealed class CaseScript : IDisposable
         if (hasAfter == at.HasValue)
         {
             throw Defect(index, "a directive carries either at or after");
+        }
+
+        if (hasAfter && Directives.TakesAtOnly(directive.GetString()))
+        {
+            throw Defect(index, "a connectionHold and a connectionRelease carry at, not after");
         }
 
         int? batch = null;
@@ -296,6 +303,40 @@ internal sealed class CaseScript : IDisposable
             && timestamp.TryGetInt64(out var milliseconds)
             ? milliseconds
             : null;
+    }
+
+    /// <summary>
+    /// A hold keeps the channels it names to itself until it is released on every one of
+    /// them: the clock waits for the consumer on all of them at that release, so another hold
+    /// that then still refused one of them would leave the run nothing to wait for.
+    /// </summary>
+    private static void ThrowIfHoldsOverlap(IEnumerable<ScriptEntry> timeline)
+    {
+        var open = new List<(HashSet<string> named, HashSet<string> held)>();
+        foreach (var entry in timeline)
+        {
+            switch (entry.Directive)
+            {
+                case Directives.ConnectionHold:
+                    if (open.Exists(hold => hold.named.Overlaps(entry.Channels)))
+                    {
+                        throw Defect(entry.Index, "a connectionHold names a channel of an earlier connectionHold that is not yet released on every channel it names");
+                    }
+
+                    open.Add((new HashSet<string>(entry.Channels, StringComparer.Ordinal), new HashSet<string>(entry.Channels, StringComparer.Ordinal)));
+                    break;
+                case Directives.ConnectionRelease:
+                    foreach (var (_, held) in open)
+                    {
+                        held.ExceptWith(entry.Channels);
+                    }
+
+                    open.RemoveAll(hold => hold.held.Count == 0);
+                    break;
+                default:
+                    break;
+            }
+        }
     }
 
     private static InvalidDataException Defect(int index, string cause) =>

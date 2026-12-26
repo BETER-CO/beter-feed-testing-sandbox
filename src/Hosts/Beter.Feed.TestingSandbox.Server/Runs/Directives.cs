@@ -14,11 +14,26 @@ internal static class Directives
     /// <summary>Ends the silence a <see cref="HeartbeatStop"/> of the run began on the named channels.</summary>
     public const string HeartbeatResume = "heartbeatResume";
 
+    /// <summary>
+    /// Closes the connections of the run's key on the named channels and refuses every connect
+    /// of that key on them until the run's <see cref="ConnectionRelease"/> or the end of the run.
+    /// </summary>
+    public const string ConnectionHold = "connectionHold";
+
+    /// <summary>Ends the refusal a <see cref="ConnectionHold"/> of the run began on the named channels.</summary>
+    public const string ConnectionRelease = "connectionRelease";
+
     /// <summary>The event a directive may wait for in place of an offset.</summary>
     public const string SnapshotServed = "snapshotServed";
 
     /// <summary>Tells whether a word names a directive.</summary>
     /// <param name="directive">The word.</param>
-    /// <returns>True for one of the three directives.</returns>
-    public static bool IsKnown(string? directive) => directive is ConnectionDrop or HeartbeatStop or HeartbeatResume;
+    /// <returns>True for one of the five directives.</returns>
+    public static bool IsKnown(string? directive) =>
+        directive is ConnectionDrop or HeartbeatStop or HeartbeatResume or ConnectionHold or ConnectionRelease;
+
+    /// <summary>Tells whether a directive fires at an offset only and never waits for an event.</summary>
+    /// <param name="directive">The directive.</param>
+    /// <returns>True for <see cref="ConnectionHold"/> and <see cref="ConnectionRelease"/>.</returns>
+    public static bool TakesAtOnly(string? directive) => directive is ConnectionHold or ConnectionRelease;
 }

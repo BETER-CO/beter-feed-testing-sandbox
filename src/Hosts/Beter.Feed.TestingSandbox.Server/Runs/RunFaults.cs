@@ -9,14 +9,18 @@ namespace Beter.Feed.TestingSandbox.Server.Runs;
 /// The faults the directives of the runs produce on the hub connections of their keys: a
 /// <c>connectionDrop</c> closes connections from the server side, a <c>heartbeatStop</c>
 /// silences <c>OnHeartbeat</c> for a key on the named channels until the run's
-/// <c>heartbeatResume</c> or the end of the run. Data is never held back. Every directive
-/// that fires is written to the timeline of its run.
+/// <c>heartbeatResume</c> or the end of the run, a <c>connectionHold</c> closes the
+/// connections of a key on the named channels and has every connect of that key on them
+/// refused until the run's <c>connectionRelease</c> or the end of the run. Data is never held
+/// back. Every directive that fires is written to the timeline of its run.
 /// </summary>
 internal sealed class RunFaults : IHeartbeatSilence
 {
     private readonly object _gate = new();
     private readonly Dictionary<string, RunConnection> _connections = new(StringComparer.Ordinal);
     private readonly Dictionary<(Guid apiKey, string channel), HashSet<string>> _silences = [];
+    private readonly Dictionary<(Guid apiKey, string channel), HashSet<string>> _holds = [];
+    private readonly List<(Guid apiKey, IReadOnlyCollection<string> channels, TaskCompletionSource back)> _returns = [];
     private readonly TimeProvider _time;
     private readonly Func<string, Task> _drop;
 
@@ -35,11 +39,22 @@ internal sealed class RunFaults : IHeartbeatSilence
     /// <param name="channel">The connection's channel.</param>
     /// <param name="protocol">The hub protocol of the connection.</param>
     /// <param name="snapshotBatchSize">The snapshot batch size the connection named; 0 for none.</param>
-    public void Opened(string connectionId, Guid apiKey, string channel, string protocol = "json", int snapshotBatchSize = 0)
+    /// <returns>
+    /// False when a run holds the key away from the channel: the connect was let through
+    /// before the hold fired and opens after it. The connection is not kept, and the caller
+    /// closes it.
+    /// </returns>
+    public bool Opened(string connectionId, Guid apiKey, string channel, string protocol = "json", int snapshotBatchSize = 0)
     {
         lock (_gate)
         {
+            if (_holds.ContainsKey((apiKey, channel)))
+            {
+                return false;
+            }
+
             _connections[connectionId] = new RunConnection(connectionId, apiKey, channel, protocol, snapshotBatchSize > 0 ? snapshotBatchSize : null);
+            return true;
         }
     }
 
@@ -54,14 +69,17 @@ internal sealed class RunFaults : IHeartbeatSilence
         }
     }
 
-    /// <summary>The connections of a key that have their snapshot and receive its messages.</summary>
+    /// <summary>
+    /// The connections of a key that have their snapshot and receive its messages. One a
+    /// directive has closed is not among them, also while its close is still under way.
+    /// </summary>
     /// <param name="apiKey">The key.</param>
     /// <returns>The connections, on every channel.</returns>
     public IReadOnlyList<RunConnection> BoundOf(Guid apiKey)
     {
         lock (_gate)
         {
-            return _connections.Values.Where(connection => connection.Bound && connection.ApiKey == apiKey).ToArray();
+            return _connections.Values.Where(connection => connection.Bound && !connection.Dropped && connection.ApiKey == apiKey).ToArray();
         }
     }
 
@@ -74,9 +92,65 @@ internal sealed class RunFaults : IHeartbeatSilence
     {
         lock (_gate)
         {
-            if (_connections.TryGetValue(connectionId, out var connection))
+            if (!_connections.TryGetValue(connectionId, out var connection))
             {
-                connection.Bound = true;
+                return;
+            }
+
+            connection.Bound = true;
+            foreach (var (apiKey, channels, back) in _returns)
+            {
+                if (apiKey == connection.ApiKey && IsBack(apiKey, channels))
+                {
+                    back.TrySetResult();
+                }
+            }
+        }
+    }
+
+    /// <summary>Tells whether a run holds the connections of a key away from a channel.</summary>
+    /// <param name="apiKey">The key.</param>
+    /// <param name="channel">The channel.</param>
+    /// <returns>True while a <c>connectionHold</c> of a playing run is not released on the channel.</returns>
+    public bool IsHeld(Guid apiKey, string channel)
+    {
+        lock (_gate)
+        {
+            return _holds.ContainsKey((apiKey, channel));
+        }
+    }
+
+    /// <summary>
+    /// Waits until every named channel has a connection of a key that has its snapshot, all
+    /// at the same moment.
+    /// </summary>
+    /// <param name="apiKey">The key.</param>
+    /// <param name="channels">The channels.</param>
+    /// <param name="cancellationToken">Ends the wait.</param>
+    /// <returns>The wait.</returns>
+    public async Task ReturnedAsync(Guid apiKey, IReadOnlyCollection<string> channels, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(channels);
+        var waiting = (apiKey, channels, back: new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+        lock (_gate)
+        {
+            if (IsBack(apiKey, channels))
+            {
+                return;
+            }
+
+            _returns.Add(waiting);
+        }
+
+        try
+        {
+            await waiting.back.Task.WaitAsync(cancellationToken);
+        }
+        finally
+        {
+            lock (_gate)
+            {
+                _returns.Remove(waiting);
             }
         }
     }
@@ -108,7 +182,8 @@ internal sealed class RunFaults : IHeartbeatSilence
     /// The connection whose snapshot batch the directive waited for; null for a directive due
     /// at an offset. A <c>connectionDrop</c> that waited closes this connection only; one due
     /// at an offset closes every connection of the run's key on the named channels that has
-    /// its snapshot.
+    /// its snapshot. A <c>connectionHold</c> closes every connection of the run's key on the
+    /// named channels, one still taking its snapshot included.
     /// </param>
     /// <returns>True when the directive fired; false for a run that no longer plays.</returns>
     public async Task<bool> FireAsync(Run run, ScriptEntry directive, string? connectionId = null)
@@ -120,7 +195,8 @@ internal sealed class RunFaults : IHeartbeatSilence
         {
             // Under the lock Ended takes: a run that ends while its directive fires either has
             // the silence the directive began ended there, or is found over here.
-            if (!run.TryRecordDirective(directive, _time.GetUtcNow()))
+            var at = _time.GetUtcNow();
+            if (!run.TryRecordDirective(directive, at))
             {
                 return false;
             }
@@ -146,19 +222,41 @@ internal sealed class RunFaults : IHeartbeatSilence
                 case Directives.HeartbeatStop:
                     foreach (var channel in directive.Channels)
                     {
-                        if (!_silences.TryGetValue((run.ApiKey, channel), out var runs))
-                        {
-                            _silences[(run.ApiKey, channel)] = runs = new HashSet<string>(StringComparer.Ordinal);
-                        }
-
-                        runs.Add(run.RunId);
+                        Begin(_silences, (run.ApiKey, channel), run.RunId);
                     }
 
                     break;
                 case Directives.HeartbeatResume:
                     foreach (var channel in directive.Channels)
                     {
-                        Resume((run.ApiKey, channel), run.RunId);
+                        End(_silences, (run.ApiKey, channel), run.RunId);
+                    }
+
+                    break;
+                case Directives.ConnectionHold:
+                    foreach (var channel in directive.Channels)
+                    {
+                        Begin(_holds, (run.ApiKey, channel), run.RunId);
+                    }
+
+                    // A connection still taking its snapshot is closed too: the hold leaves no connection of the key on the channel.
+                    var away = _connections.Values
+                        .Where(connection => connection.ApiKey == run.ApiKey && directive.Channels.Contains(connection.Channel))
+                        .ToArray();
+                    foreach (var connection in away)
+                    {
+                        connection.Dropped = true;
+                    }
+
+                    dropped = away.Select(connection => connection.ConnectionId).ToArray();
+                    run.Held(directive, at, away.Select(connection => connection.Channel));
+                    break;
+                case Directives.ConnectionRelease:
+                    // The manifest names the release before a connect is served again.
+                    run.Released(directive, at);
+                    foreach (var channel in directive.Channels)
+                    {
+                        End(_holds, (run.ApiKey, channel), run.RunId);
                     }
 
                     break;
@@ -172,8 +270,8 @@ internal sealed class RunFaults : IHeartbeatSilence
     }
 
     /// <summary>
-    /// A run is over: every silence it began and did not end is ended. The run is terminal
-    /// before this call, so no directive of it fires after it.
+    /// A run is over: every silence and every hold it began and did not end is ended. The run
+    /// is terminal before this call, so no directive of it fires after it.
     /// </summary>
     /// <param name="run">The run.</param>
     public void Ended(Run run)
@@ -183,7 +281,12 @@ internal sealed class RunFaults : IHeartbeatSilence
         {
             foreach (var silence in _silences.Keys.Where(silence => silence.apiKey == run.ApiKey).ToArray())
             {
-                Resume(silence, run.RunId);
+                End(_silences, silence, run.RunId);
+            }
+
+            foreach (var hold in _holds.Keys.Where(hold => hold.apiKey == run.ApiKey).ToArray())
+            {
+                End(_holds, hold, run.RunId);
             }
         }
     }
@@ -207,11 +310,31 @@ internal sealed class RunFaults : IHeartbeatSilence
         }
     }
 
-    private void Resume((Guid apiKey, string channel) silence, string runId)
+    /// <summary>A run begins a silence or a hold of a key on a channel.</summary>
+    private static void Begin(Dictionary<(Guid apiKey, string channel), HashSet<string>> faults, (Guid apiKey, string channel) fault, string runId)
     {
-        if (_silences.TryGetValue(silence, out var runs) && runs.Remove(runId) && runs.Count == 0)
+        if (!faults.TryGetValue(fault, out var runs))
         {
-            _silences.Remove(silence);
+            faults[fault] = runs = new HashSet<string>(StringComparer.Ordinal);
+        }
+
+        runs.Add(runId);
+    }
+
+    /// <summary>A run ends its silence or its hold of a key on a channel; the fault lasts while another run keeps it.</summary>
+    private static void End(Dictionary<(Guid apiKey, string channel), HashSet<string>> faults, (Guid apiKey, string channel) fault, string runId)
+    {
+        if (faults.TryGetValue(fault, out var runs) && runs.Remove(runId) && runs.Count == 0)
+        {
+            faults.Remove(fault);
         }
     }
+
+    /// <summary>
+    /// Tells whether every named channel has a connection of the key with its snapshot. One
+    /// a directive has closed does not count, also while its close is still under way. The
+    /// caller holds the gate.
+    /// </summary>
+    private bool IsBack(Guid apiKey, IReadOnlyCollection<string> channels) =>
+        channels.All(channel => _connections.Values.Any(connection => connection.Bound && !connection.Dropped && connection.ApiKey == apiKey && connection.Channel == channel));
 }

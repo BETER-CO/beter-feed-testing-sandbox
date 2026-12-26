@@ -123,6 +123,22 @@ public class SnapshotServerTests
     }
 
     [Fact]
+    public async Task Serve_OfAConnectionADirectiveClosedWhileItWaitedForTheGate_SendsItNothing_AndDoesNotBindIt()
+    {
+        var apiKey = Guid.NewGuid();
+        var steps = new List<string>();
+        _sender.Sent = message => steps.Add($"{message.Channel} {((Array)message.Payload).Length}");
+        _faults.Opened("c1", apiKey, ChannelNames.Trading);
+        _faults.Find("c1")!.Dropped = true;
+
+        Assert.False(await _server.ServeAsync(apiKey, ChannelNames.Trading, "c1", 0, _ => Join(steps), CancellationToken.None));
+
+        Assert.Empty(steps);
+        Assert.Empty(_faults.BoundOf(apiKey));
+        Assert.Equal(1, _gates.Of(apiKey).CurrentCount);
+    }
+
+    [Fact]
     public async Task Serve_FiresADirectiveThatWaitsForABatch_Once_OnTheFirstConnectionOfItsChannelThatIsSentIt()
     {
         var apiKey = Guid.NewGuid();

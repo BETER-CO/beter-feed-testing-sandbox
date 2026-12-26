@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "description": "Test fixture: a connectionHold on trading one second in that its run never releases, and one update ten minutes in that keeps the run playing.",
+  "class": "connect-state",
+  "tags": ["fixture", "connect-state"],
+  "terminal": "Finished",
+  "script": [
+    { "at": 1000, "directive": "connectionHold", "channels": ["trading"] },
+    { "at": 600000, "channel": "trading", "messageType": "trading", "value": [ { "id": "match-o", "sportId": 1, "markets": [], "timestamp": 1720799400000, "msgType": 1, "offset": 800 } ] }
+  ]
+}

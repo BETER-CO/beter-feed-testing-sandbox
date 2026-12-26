@@ -218,8 +218,9 @@ internal sealed class RunOutput : IDisposable
 
     /// <summary>
     /// A directive fired: <c>directiveFired</c>, and for a heartbeat stop or resume the
-    /// <c>heartbeatStopped</c> or <c>heartbeatResumed</c> line after it, with the channels and
-    /// the script index of the directive.
+    /// <c>heartbeatStopped</c> or <c>heartbeatResumed</c> line after it, for a connection hold
+    /// or release the <c>connectionHeld</c> or <c>connectionReleased</c> line, with the
+    /// channels and the script index of the directive.
     /// </summary>
     /// <param name="directive">The directive entry.</param>
     /// <param name="at">The instant it fired.</param>
@@ -234,15 +235,17 @@ internal sealed class RunOutput : IDisposable
                 writer.WriteNumber("scriptIndex", directive.Index);
                 WriteChannels(writer, directive.Channels);
             });
-            var heartbeat = directive.Directive switch
+            var effect = directive.Directive switch
             {
                 Directives.HeartbeatStop => "heartbeatStopped",
                 Directives.HeartbeatResume => "heartbeatResumed",
+                Directives.ConnectionHold => "connectionHeld",
+                Directives.ConnectionRelease => "connectionReleased",
                 _ => null,
             };
-            if (heartbeat is not null)
+            if (effect is not null)
             {
-                Event(at, heartbeat, writer =>
+                Event(at, effect, writer =>
                 {
                     WriteChannels(writer, directive.Channels);
                     writer.WriteNumber("scriptIndex", directive.Index);

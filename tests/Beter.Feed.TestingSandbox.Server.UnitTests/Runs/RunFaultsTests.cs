@@ -103,6 +103,156 @@ public sealed class RunFaultsTests : IDisposable
     }
 
     [Fact]
+    public async Task ConnectionHold_ClosesEveryConnectionOfTheKeyOnTheNamedChannels_AndHoldsTheKeyAwayFromThem_UntilTheReleaseOfTheSameRun()
+    {
+        var run = NewRun(Guid.NewGuid());
+        var other = Guid.NewGuid();
+        Open("trading-1", run.ApiKey, "trading");
+        Open("incident-1", run.ApiKey, "incident");
+        Open("trading-other", other, "trading");
+        _faults.Opened("trading-unserved", run.ApiKey, "trading");
+
+        Assert.True(await _faults.FireAsync(run, Directive(0, Directives.ConnectionHold, "trading", "scoreboard")));
+
+        // A connection still taking its snapshot is closed too.
+        Assert.Equal(new[] { "trading-1", "trading-unserved" }, _dropped.Order());
+        Assert.True(_faults.IsHeld(run.ApiKey, "trading"));
+        Assert.True(_faults.IsHeld(run.ApiKey, "scoreboard"));
+        Assert.False(_faults.IsHeld(run.ApiKey, "incident"));
+        Assert.False(_faults.IsHeld(other, "trading"));
+        var held = Assert.Single(run.ToManifest()["summary"]!["connectionHolds"]!.AsArray())!;
+        Assert.Equal(0, held["scriptIndex"]!.GetValue<int>());
+        Assert.Equal(new[] { "trading", "scoreboard" }, held["channels"]!.AsArray().Select(channel => channel!.GetValue<string>()));
+        Assert.Equal(RunOutput.Timestamp(_time.GetUtcNow()), held["heldAt"]!.GetValue<string>());
+        Assert.Null(held["releasedAt"]);
+        Assert.Null(held["returnedAt"]);
+
+        // A release of one channel leaves the hold open on the other.
+        _time.Advance(TimeSpan.FromSeconds(1));
+        Assert.True(await _faults.FireAsync(run, Directive(1, Directives.ConnectionRelease, "scoreboard")));
+        Assert.True(_faults.IsHeld(run.ApiKey, "trading"));
+        Assert.False(_faults.IsHeld(run.ApiKey, "scoreboard"));
+        Assert.Null(run.ToManifest()["summary"]!["connectionHolds"]![0]!["releasedAt"]);
+        Assert.Empty(run.AwaitedChannels());
+
+        _time.Advance(TimeSpan.FromSeconds(1));
+        Assert.True(await _faults.FireAsync(run, Directive(2, Directives.ConnectionRelease, "trading")));
+        Assert.False(_faults.IsHeld(run.ApiKey, "trading"));
+        held = run.ToManifest()["summary"]!["connectionHolds"]![0]!;
+        Assert.Equal(RunOutput.Timestamp(_time.GetUtcNow()), held["releasedAt"]!.GetValue<string>());
+        Assert.Null(held["returnedAt"]);
+
+        // The clock waits on the channel the hold closed a connection on, not on the one it found empty.
+        Assert.Equal(new[] { "trading" }, run.AwaitedChannels());
+        _time.Advance(TimeSpan.FromSeconds(1));
+        run.Returned(_time.GetUtcNow());
+        Assert.Empty(run.AwaitedChannels());
+        Assert.Equal(RunOutput.Timestamp(_time.GetUtcNow()), run.ToManifest()["summary"]!["connectionHolds"]![0]!["returnedAt"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Hold_OfAKeyWithTwoRuns_LastsUntilEachRunHasReleasedOrEnded()
+    {
+        var apiKey = Guid.NewGuid();
+        var (first, second) = (NewRun(apiKey, "r-1"), NewRun(apiKey, "r-2"));
+        await _faults.FireAsync(first, Directive(0, Directives.ConnectionHold, "trading"));
+        await _faults.FireAsync(second, Directive(0, Directives.ConnectionHold, "trading"));
+
+        await _faults.FireAsync(first, Directive(1, Directives.ConnectionRelease, "trading"));
+        Assert.True(_faults.IsHeld(apiKey, "trading"));
+
+        // A hold its run leaves open ends with the run.
+        _faults.Ended(second);
+        Assert.False(_faults.IsHeld(apiKey, "trading"));
+    }
+
+    [Fact]
+    public async Task ReturnedAsync_CompletesOnceEveryNamedChannelHasAConnectionOfTheKeyWithItsSnapshot()
+    {
+        var apiKey = Guid.NewGuid();
+        Open("incident-1", apiKey, "incident");
+        using var stop = new CancellationTokenSource();
+
+        var back = _faults.ReturnedAsync(apiKey, ["trading", "scoreboard"], stop.Token);
+        Open("trading-other", Guid.NewGuid(), "trading");
+        Open("scoreboard-other", Guid.NewGuid(), "scoreboard");
+        Open("trading-1", apiKey, "trading");
+        _faults.Opened("scoreboard-1", apiKey, "scoreboard");
+        Assert.False(back.IsCompleted);
+
+        _faults.Bound("scoreboard-1");
+        await back.WaitAsync(TimeSpan.FromSeconds(10));
+
+        // Nothing to wait for where the connections are there already.
+        Assert.True(_faults.ReturnedAsync(apiKey, ["trading"], stop.Token).IsCompletedSuccessfully);
+    }
+
+    [Fact]
+    public async Task ConnectionTheHoldClosed_IsNoReceiver_AndNoReturn_WhileItsCloseIsUnderWay()
+    {
+        var run = NewRun(Guid.NewGuid());
+        Open("trading-1", run.ApiKey, "trading");
+        using var stop = new CancellationTokenSource();
+
+        // The close of this test only notes the connection: it stays open, as one whose abort has not reached the hub yet.
+        Assert.True(await _faults.FireAsync(run, Directive(0, Directives.ConnectionHold, "trading")));
+        Assert.True(await _faults.FireAsync(run, Directive(1, Directives.ConnectionRelease, "trading")));
+
+        Assert.Empty(_faults.BoundOf(run.ApiKey));
+        var back = _faults.ReturnedAsync(run.ApiKey, ["trading"], stop.Token);
+        Assert.False(back.IsCompleted);
+
+        _faults.Closed("trading-1");
+        Open("trading-2", run.ApiKey, "trading");
+        await back.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal("trading-2", Assert.Single(_faults.BoundOf(run.ApiKey)).ConnectionId);
+    }
+
+    [Fact]
+    public async Task ConnectThatOpensOnAHeldChannel_IsNotKept_AndOneOfAnotherKeyOrChannelIs()
+    {
+        var run = NewRun(Guid.NewGuid());
+        Assert.True(await _faults.FireAsync(run, Directive(0, Directives.ConnectionHold, "trading")));
+
+        // Let through before the hold fired, it opens after it.
+        Assert.False(_faults.Opened("trading-late", run.ApiKey, "trading"));
+        Assert.Null(_faults.Find("trading-late"));
+        Assert.True(_faults.Opened("incident-1", run.ApiKey, "incident"));
+        Assert.True(_faults.Opened("trading-other", Guid.NewGuid(), "trading"));
+
+        Assert.True(await _faults.FireAsync(run, Directive(1, Directives.ConnectionRelease, "trading")));
+        Assert.True(_faults.Opened("trading-2", run.ApiKey, "trading"));
+    }
+
+    [Fact]
+    public async Task HoldAndRelease_OfARunStoppedMeanwhile_LeaveItsManifestAsItEnded()
+    {
+        var run = NewRun(Guid.NewGuid());
+        Assert.True(await _faults.FireAsync(run, Directive(0, Directives.ConnectionHold, "trading")));
+        run.TryStop(_time.GetUtcNow());
+
+        run.Held(Directive(1, Directives.ConnectionHold, "incident"), _time.GetUtcNow(), []);
+        run.Released(Directive(2, Directives.ConnectionRelease, "trading"), _time.GetUtcNow());
+
+        var held = Assert.Single(run.ToManifest()["summary"]!["connectionHolds"]!.AsArray())!;
+        Assert.Null(held["releasedAt"]);
+    }
+
+    [Fact]
+    public void ScriptClock_StandsStillFromTheInstantAReleaseWasDue_AndRunsOnBehindByTheWait()
+    {
+        var run = NewRun(Guid.NewGuid());
+        var due = _time.GetUtcNow();
+        Assert.Equal(due.AddSeconds(1), run.OnScriptClock(due.AddSeconds(1)));
+
+        run.Stands(due);
+        Assert.Equal(due, run.OnScriptClock(due.AddSeconds(5)));
+
+        run.Returned(due.AddSeconds(5));
+        Assert.Equal(due.AddSeconds(2), run.OnScriptClock(due.AddSeconds(7)));
+    }
+
+    [Fact]
     public async Task Directive_OfARunThatNoLongerPlays_DoesNotFire()
     {
         var run = NewRun(Guid.NewGuid());
@@ -111,6 +261,8 @@ public sealed class RunFaultsTests : IDisposable
 
         Assert.False(await _faults.FireAsync(run, Directive(0, Directives.ConnectionDrop, "trading")));
         Assert.False(await _faults.FireAsync(run, Directive(1, Directives.HeartbeatStop, "trading")));
+        Assert.False(await _faults.FireAsync(run, Directive(2, Directives.ConnectionHold, "trading")));
+        Assert.False(_faults.IsHeld(run.ApiKey, "trading"));
 
         Assert.Empty(_dropped);
         Assert.Empty(_faults.SilentConnections(HubKind.Trading));

@@ -1,0 +1,15 @@
+{
+  "version": "1.0.0",
+  "description": "Test fixture: a connectionHold on trading two seconds in and its release at four seconds. Inside the hold one match changes and the other is unbooked; one update follows the release. The sportId of a script item is the script index of its entry, but for the second item of entry 0, which is 100.",
+  "class": "connect-state",
+  "tags": ["fixture", "connect-state"],
+  "terminal": "Finished",
+  "script": [
+    { "at": 0, "channel": "trading", "messageType": "trading", "value": [ { "id": "match-h", "sportId": 0, "markets": [], "timestamp": 1720799400000, "msgType": 1, "offset": 700 }, { "id": "match-u", "sportId": 100, "markets": [], "timestamp": 1720799400000, "msgType": 1, "offset": 701 } ] },
+    { "at": 2000, "directive": "connectionHold", "channels": ["trading"] },
+    { "at": 3000, "channel": "trading", "messageType": "trading", "value": [ { "id": "match-h", "sportId": 2, "markets": [], "timestamp": 1720799403000, "msgType": 1, "offset": 702 } ] },
+    { "at": 3200, "channel": "trading", "messageType": "subscriptions_removed", "value": { "ids": ["match-u"] } },
+    { "at": 4000, "directive": "connectionRelease", "channels": ["trading"] },
+    { "at": 5000, "channel": "trading", "messageType": "trading", "value": [ { "id": "match-h", "sportId": 5, "markets": [], "timestamp": 1720799405000, "msgType": 1, "offset": 703 } ] }
+  ]
+}

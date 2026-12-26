@@ -31,7 +31,7 @@ public class RunOutputSchemaTests
     {
         var lines = Lines("events.jsonl");
 
-        Assert.Equal(9, lines.Length);
+        Assert.Equal(12, lines.Length);
         Assert.All(lines, line => Assert.Null(EventSchema.Failure(line)));
     }
 
@@ -107,6 +107,32 @@ public class RunOutputSchemaTests
         heartbeat.AsObject().Remove("channels");
 
         Assert.NotNull(EventSchema.Failure(heartbeat));
+    }
+
+    [Theory]
+    [InlineData("connectionHeld")]
+    [InlineData("connectionReleased")]
+    public void Connection_hold_event_without_its_script_index_is_rejected(string kind)
+    {
+        var held = Lines("events.jsonl").First(line => line["kind"]!.GetValue<string>() == kind);
+        Assert.Null(EventSchema.Failure(held));
+        held.AsObject().Remove("scriptIndex");
+
+        Assert.NotNull(EventSchema.Failure(held));
+    }
+
+    [Fact]
+    public void Manifest_with_a_hold_not_yet_released_validates_and_one_without_its_release_instant_is_rejected()
+    {
+        var manifest = ContractFiles.Load(Examples + "run.json");
+        var hold = manifest["summary"]!["connectionHolds"]![0]!.AsObject();
+        hold["releasedAt"] = null;
+        hold["returnedAt"] = null;
+        Assert.Null(RunSchema.Failure(manifest));
+
+        hold.Remove("releasedAt");
+
+        Assert.NotNull(RunSchema.Failure(manifest));
     }
 
     private static JsonNode[] Lines(string name) =>

@@ -47,6 +47,14 @@ internal sealed class PlaybackRewriter
         _bases = bases ?? throw new ArgumentNullException(nameof(bases));
     }
 
+    /// <summary>
+    /// Gets or sets the time the script clock of the run has stood still so far, in
+    /// milliseconds: every <c>timestamp</c> and incident <c>date</c> rewritten from here is
+    /// later by it. A <c>startDate</c> is a planned time and is not: a match keeps one
+    /// <c>startDate</c> across the wait.
+    /// </summary>
+    public long Paused { get; set; }
+
     /// <summary>Gets the new id of every recorded match id met so far.</summary>
     public IReadOnlyDictionary<string, string> MatchIds => _matchIds;
 
@@ -195,7 +203,7 @@ internal sealed class PlaybackRewriter
         item.Timestamp = Shift(item.Timestamp, start);
         if (item.StartDate is { } startDate)
         {
-            item.StartDate = DateTimeOffset.FromUnixTimeMilliseconds(Shift(AsUtc(startDate).ToUnixTimeMilliseconds(), start)).UtcDateTime;
+            item.StartDate = DateTimeOffset.FromUnixTimeMilliseconds(Planned(AsUtc(startDate).ToUnixTimeMilliseconds(), start)).UtcDateTime;
         }
 
         // The item that carries deleted is the one that reports the deletion.
@@ -293,5 +301,7 @@ internal sealed class PlaybackRewriter
 
     private long Base(string channel, long recorded) => _bases.TryGetValue(channel, out var start) ? start : recorded;
 
-    private long Shift(long recorded, long start) => _startedAt + (long)Math.Round((recorded - start) / _acceleration);
+    private long Shift(long recorded, long start) => Planned(recorded, start) + Paused;
+
+    private long Planned(long recorded, long start) => _startedAt + (long)Math.Round((recorded - start) / _acceleration);
 }
