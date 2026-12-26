@@ -53,13 +53,15 @@ public class SandboxHost : IAsyncLifetime
             settings["Cases:Directory"] = CaseDirectory;
         }
 
+        Configure(settings);
+
         var configuration = ConfigurationBuilderFactory.Create(Array.Empty<string>(), "appsettings")
             .ConfigurationBuilder
             .AddInMemoryCollection(settings)
             .Build();
 
         _host = WebAppBuilder.CreateWebHostBuilder<Startup>(configuration)
-            .ConfigureWebHost(web => web.UseTestServer())
+            .ConfigureWebHost(UseServer)
             .ConfigureServices(services =>
             {
                 if (!LoadsCaseSet)
@@ -70,12 +72,26 @@ public class SandboxHost : IAsyncLifetime
             })
             .Build();
         await _host.StartAsync();
-        Client = _host.GetTestClient();
+        Client = CreateClient(_host);
         if (LoadsCaseSet && WaitsForCaseSet)
         {
             await Catalogue.Loaded.WaitAsync(TimeSpan.FromMinutes(2));
         }
     }
+
+    /// <summary>Adds to the settings of the host, before it is built.</summary>
+    /// <param name="settings">The settings laid over the configuration file.</param>
+    protected virtual void Configure(IDictionary<string, string> settings)
+    {
+    }
+
+    /// <summary>Chooses the server of the host: the in-memory one.</summary>
+    /// <param name="web">The builder of the web host.</param>
+    protected virtual void UseServer(IWebHostBuilder web) => web.UseTestServer();
+
+    /// <summary>Makes the client of the started host.</summary>
+    /// <param name="host">The started host.</param>
+    protected virtual HttpClient CreateClient(IHost host) => host.GetTestClient();
 
     public async Task DisposeAsync()
     {
