@@ -43,12 +43,14 @@ The REST API is described in [`openapi/sandbox.yaml`](../openapi/sandbox.yaml).
 | `GET /api/runs/{runId}/events` | The timeline of a run, `events.jsonl`, as `application/x-ndjson`; `404` for an unknown id |
 | `POST /api/runs/{runId}/stop` | Stops a run: `200` with the manifest; `409` for a run in a terminal status   |
 | `DELETE /api/runs/{runId}` | Removes a run in a terminal status and its output directory: `204`; `409` while it is `waiting` or `playing` |
+| `POST /feed/Recovery/v1/recovery-request` | The recovery operation of the feed: `200` once the State of the match is sent; `400`, `401` ([Recovery request](#recovery-request)) |
 | `GET /openapi.json` | The description of `openapi/sandbox.yaml` as one self-contained JSON document        |
 | `GET /swagger`      | Swagger UI for that description                                                      |
 
 In `GET /openapi.json` the JSON Schemas are inlined and `info.version` is the version of the build.
 
-Every error answers its status code with `{"error":"...","detail":"..."}`.
+Every error answers its status code with `{"error":"...","detail":"..."}`, but for the recovery operation, whose
+errors have the form the feed gives them.
 
 ## Cases
 
@@ -109,7 +111,9 @@ to its end with or without a connection.
 
 After a `connectionRelease` the run waits for the connections its hold closed. When they are not back within
 `waitTimeoutSeconds`, the run ends `failed` with `error` `no connection returned`
-([Connection hold](#connection-hold)).
+([Connection hold](#connection-hold)). In a `recoveryWait` it waits for a recovery request. When none is served
+within `waitTimeoutSeconds`, the run ends `failed` with `error` `no recovery request`
+([Recovery wait](#recovery-wait)).
 
 A script entry that cannot be played, such as a value that does not deserialize into the channel's model or an
 unsupported `messageType`, ends the run `failed` with an `error` that names the script index and the cause.
@@ -119,7 +123,8 @@ unsupported `messageType`, ends the run `failed` with an `error` that names the 
 Entry `i` is sent at `startedAt + at / acceleration`, in `at` order; entries with the same `at` keep their script
 order. A connection made after the clock started receives the state of the run at that moment as its snapshot, then
 the messages sent after it ([Connect state](#connect-state)). The time the script clock stood still after a
-`connectionRelease` is added to the send time of every later entry ([Connection hold](#connection-hold)).
+`connectionRelease` ([Connection hold](#connection-hold)) or in a `recoveryWait` ([Recovery wait](#recovery-wait))
+is added to the send time of every later entry.
 
 | `messageType`                                     | Sent as                                                         |
 | ------------------------------------------------- | --------------------------------------------------------------- |
@@ -146,7 +151,7 @@ Each run rewrites the recorded content:
   matches. The base differs from channel to channel, so the times of two channels do not compare. A scoreboard
   `timer.timeStamp` takes the item's new `timestamp`. `deleted` of a time_table item takes the item's new
   `timestamp`. No other field changes. In an item sent after the script clock stood still
-  ([Connection hold](#connection-hold)), `timestamp` and `date` are later by the time it stood. `startDate` is
+  ([Connection hold](#connection-hold), [Recovery wait](#recovery-wait)), `timestamp` and `date` are later by the time it stood. `startDate` is
   not: it is a planned time, and a match keeps one `startDate` through the run.
 
 ### Connect state
@@ -172,8 +177,14 @@ State of each match, on `incident` every incident of each match. A connection re
 - Unbooking. `subscriptions_removed` takes the named matches out of the state of its channel.
 - Retention. A match whose `startDate`, as rewritten, lies more than 5 hours back on the script clock is listed in
   the `time_table` snapshot and left out of the snapshots of the other three channels. The script clock runs
-  `acceleration` times faster than real time, and not at all while it stands still after a `connectionRelease`. A match without a `time_table` State is never left out. Script
+  `acceleration` times faster than real time, and not at all while it stands still after a `connectionRelease` or
+  in a `recoveryWait`. A match without a `time_table` State is never left out by its age. Script
   entries are sent as recorded, whatever their age.
+- End of the retention. When a `retentionEnd` fires, every match the state holds is from then on treated as one past
+  the retention, whatever its `startDate`: listed in the `time_table` snapshot, left out of the other three. Its
+  state is kept: script entries of the match are still sent and still change it, and a
+  [recovery request](#recovery-request) reads it. A match that enters the state later is not affected, and neither
+  is one that every channel unbooked and the script sends again.
 
 Where the public feed documentation leaves the behaviour open, the sandbox does this:
 
@@ -185,13 +196,43 @@ Where the public feed documentation leaves the behaviour open, the sandbox does 
 - A reconnect is a connect: the connection receives a snapshot. Nothing sent while it was away is sent again, an
   `OnSubscriptionsRemove` included.
 
+### Recovery request
+
+`POST /feed/Recovery/v1/recovery-request` is the feed's own operation, at the path, with the header and with the body
+of the public feed documentation. The header `ApiKey` carries the key of the run, a GUID as on the hubs. The body
+`{"matchId":"..."}` names a match by the id the run sent it with.
+
+| Case                                                                     | Status | Body                                            |
+| ------------------------------------------------------------------------ | ------ | ----------------------------------------------- |
+| Served                                                                   | `200`  | `{"code":"SUCCESS"}`                            |
+| The `ApiKey` header is missing or is not a GUID                          | `401`  | `{"code":"AUTH_INVALID_TOKEN","error":"..."}`   |
+| No `matchId`, or a body that is not a JSON object                        | `400`  | `{"code":"MISSING_MATCH_ID","error":"..."}`     |
+| `matchId` is empty                                                       | `400`  | `{"code":"EMPTY_MATCH_ID","error":"..."}`       |
+| `matchId` is not a UUID in the 8-4-4-4-12 form                           | `400`  | `{"code":"INVALID_UUID","error":"..."}`         |
+| No `playing` run of the key holds a State of the match on any channel    | `400`  | `{"code":"UNAVAILABLE_MATCH_ID","error":"..."}` |
+
+- What it sends. To every connection of the key that has its snapshot, the state the run keeps of the match, with
+  `msgType` `5` (RecoverySnapshot): the latest State on `time_table`, `trading` and `scoreboard`, and on `incident`
+  every incident in one `OnUpdate`, in the order the run keeps them. Each item has the offset and the times it was
+  last sent with. A channel whose state holds nothing of the match receives nothing, and so does a hub with no open
+  connection. The answer comes after the messages are sent.
+- Whatever the retention. A match past the 5 hours, or under a `retentionEnd`, is recovered like any other.
+- The state does not change: a match that connect snapshots left out before the request is left out after it.
+- The messages never fall inside a connect snapshot being sent to a connection of the key, and they go out while the
+  script clock stands still too.
+- A body sent with a content type other than JSON is not read: the request is answered as one without `matchId`.
+- Not built: the feed's limit of one request per match every 10 seconds, which the feed answers with `429`, and the
+  answer `FAILURE`, "Match is not booked". The sandbox serves every request, and answers `UNAVAILABLE_MATCH_ID` for
+  a match it holds no State of.
+
 ### Fault directives
 
 A script entry with `directive` in place of a message produces a fault the feed itself can produce, on the
 connections of the run's `ApiKey` on the hubs its `channels` name. Connections of another key are never touched, and
-no directive holds data back, but for two waits: the 250 ms a `connectionDrop` or a `connectionHold` waits before
+no directive holds data back, but for these waits: the 250 ms a `connectionDrop` or a `connectionHold` waits before
 its abort, in which the run sends nothing to the key, and the time the script clock stands still after a
-`connectionRelease`.
+`connectionRelease` or in a `recoveryWait`. A `retentionEnd` and a `recoveryWait` name no `channels`: they act on
+the run as a whole and close no connection.
 
 | `directive`       | Effect                                                                                           |
 | ----------------- | ------------------------------------------------------------------------------------------------ |
@@ -200,6 +241,8 @@ its abort, in which the run sends nothing to the key, and the time the script cl
 | `connectionDrop`  | The server closes the connections of the key on the named hubs that have their snapshot. The sandbox reconnects nothing. |
 | `connectionHold`  | The server closes the connections of the key on the named hubs and refuses every connect of the key on them ([Connection hold](#connection-hold)). |
 | `connectionRelease` | Ends the refusal the same run began on the named hubs. The script clock then stands still until the consumer is back. |
+| `retentionEnd`    | The connect snapshot treats every match the run holds at that moment as past the 5-hour retention ([Connect state](#connect-state)). It sends nothing. |
+| `recoveryWait`    | The script clock stands still until a recovery request for a match of the run is served ([Recovery wait](#recovery-wait)). |
 
 - When it fires. A directive with `at` fires at `startedAt + at / acceleration`, in script order with the message
   entries. A directive with `after: { "event": "snapshotServed", "batch": n }` waits for a snapshot instead: it fires
@@ -226,10 +269,11 @@ its abort, in which the run sends nothing to the key, and the time the script cl
 - The heartbeat interval is real time; `acceleration` moves only the moment a directive fires.
 - A directive that names no known directive or channel, or carries neither or both of `at` and `after`, ends the
   run `failed` with the script index in `error`. So does a `connectionHold` or a `connectionRelease` with `after`:
-  the two take `at` only.
+  the two take `at` only. A `retentionEnd` and a `recoveryWait` take `at` only too, and one with `channels` ends the
+  run the same way.
 
 Every directive that fires is listed in `summary.directives` of the manifest, in the order they fired:
-`scriptIndex`, `directive`, `channels` and `at`, the instant it fired. A directive that did not fire is not listed.
+`scriptIndex`, `directive`, `channels`, empty for a directive that names none, and `at`, the instant it fired. A directive that did not fire is not listed.
 
 ### Connection hold
 
@@ -283,6 +327,31 @@ fired no hold has no `connectionHolds`.
 A consumer without automatic reconnect connects again once `releasedAt` is set. A connect made earlier is refused,
 and so is one made while another run of the key still holds the hub.
 
+### Recovery wait
+
+A `recoveryWait` makes the run wait for the consumer to ask for a match, so that a case can show that the recovery
+request brings back what the connect snapshot no longer carries.
+
+- The wait. When the directive fires, the script clock stands still until a [recovery request](#recovery-request)
+  for a match of the run has been served. The messages of the request are sent and on the run output before the wait
+  is over, so a `recoveryWait` may be the last entry of a script.
+- One request each. Every `recoveryWait` takes one served request. A request served before the directive fired, and
+  taken by no earlier `recoveryWait`, counts: the clock then does not stand still.
+- After the wait. The later entries go out later by the time the clock stood, and `timestamp` and `date` move with
+  them, as after a connection hold.
+- No request. `waitTimeoutSeconds` bounds the wait, in real time, from the instant the directive fired. When it
+  passes, the run ends `failed` with `error` `no recovery request`.
+
+`summary.recoveryWaits` of the manifest lists the waits in the order they fired. The summary of a run that has fired
+none has no `recoveryWaits`. A test asks for a match of an entry whose `requestedAt` is `null`.
+
+| Key           | Holds                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------- |
+| `scriptIndex` | The script index of the `recoveryWait`                                                    |
+| `matchIds`    | The ids, as sent, of the matches the state of the run held when it fired, in the order they entered the state |
+| `waitingAt`   | The instant it fired                                                                      |
+| `requestedAt` | The instant of the request it took, before `waitingAt` for an earlier one; `null` until its messages are sent |
+
 ## Run output
 
 A run leaves three files in `/output/runs/<runId>/` of the container, in the formats of
@@ -326,7 +395,7 @@ sent to three connections of its hub is six lines.
 - `payload` is the item in its JSON form, as rewritten for the run ([Playback](#playback)), whatever hub protocol
   the connection speaks. `matchId`, `msgType` and `offset` repeat what the payload carries.
 - `scriptIndex` is the zero-based position of the script entry the item came from. An item of a connect snapshot
-  carries the index of the entry whose state it reflects. An item of the case's `initialState` carries `null`.
+  or of a recovery request carries the index of the entry whose state it reflects. An item of the case's `initialState` carries `null`.
 - A system event, an `OnSubscriptionsRemove`, a heartbeat and the empty array that ends a snapshot are no feed
   message and leave no line.
 - A message sent while no connection of the key is open on its hub leaves no line.
@@ -345,6 +414,8 @@ sent to three connections of its hub is six lines.
 | `directiveFired`   | A fault directive fires                                                   | `directive`, `scriptIndex`, `channels`           |
 | `heartbeatStopped`, `heartbeatResumed` | A `heartbeatStop` or `heartbeatResume` fires; the line after its `directiveFired` | `channels`, `scriptIndex` |
 | `connectionHeld`, `connectionReleased` | A `connectionHold` or `connectionRelease` fires; the line after its `directiveFired` | `channels`, `scriptIndex` |
+| `retentionEnded`, `recoveryWaiting` | A `retentionEnd` or `recoveryWait` fires; the line after its `directiveFired` | `scriptIndex` |
+| `recoveryRequested` | A recovery request for a match of the run is served; the lines of its snapshots follow | `matchId` |
 
 - `connected`. `protocol` is `json` or `messagepack`. `snapshotBatchSize` is the size the connection named, `null`
   when it named none. `offset` is `null`: the sandbox reads no offset from a connection. A connection opened while
@@ -357,7 +428,8 @@ sent to three connections of its hub is six lines.
   connect snapshot: `batches` and `messages` count the non-empty events and the items of this run in it, both `0`
   for a run that holds no state on that hub. A snapshot a `connectionDrop` cut leaves no line. A script entry
   whose items carry `msgType` `2`, `3` or `5` is a snapshot the script sends: one line per connection it was sent
-  to, with `ConnectionSnapshot`, `BookingSnapshot` or `RecoverySnapshot`, `batches` `1` and its item count.
+  to, with `ConnectionSnapshot`, `BookingSnapshot` or `RecoverySnapshot`, `batches` `1` and its item count. A
+  message of a [recovery request](#recovery-request) leaves the same line, with `RecoverySnapshot`.
 - A silence still open when its run ends is ended with the run ([Fault directives](#fault-directives)) and leaves
   no `heartbeatResumed`.
 - `rateLimited` is part of the schema and is never written: the sandbox limits no connection attempts.
@@ -374,6 +446,7 @@ sent to three connections of its hub is six lines.
 | `snapshots`                | The `snapshotServed` lines by kind: `connection`, `recovery`, `booking`               |
 | `directives`               | The directives fired ([Fault directives](#fault-directives))                          |
 | `connectionHolds`          | The holds fired, each with its release and return ([Connection hold](#connection-hold)); absent when none fired |
+| `recoveryWaits`            | The recovery waits fired ([Recovery wait](#recovery-wait)); absent when none fired    |
 | `matches`                  | One entry per match the run played, whether or not a connection received it           |
 
 - A channel without a transcript line has no entry in `messages` and `offsets`. A send to several connections

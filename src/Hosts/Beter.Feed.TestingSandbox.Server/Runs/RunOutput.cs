@@ -220,7 +220,9 @@ internal sealed class RunOutput : IDisposable
     /// A directive fired: <c>directiveFired</c>, and for a heartbeat stop or resume the
     /// <c>heartbeatStopped</c> or <c>heartbeatResumed</c> line after it, for a connection hold
     /// or release the <c>connectionHeld</c> or <c>connectionReleased</c> line, with the
-    /// channels and the script index of the directive.
+    /// channels and the script index of the directive. A retention end and a recovery wait
+    /// name no channels: their <c>retentionEnded</c> or <c>recoveryWaiting</c> line has the
+    /// script index alone.
     /// </summary>
     /// <param name="directive">The directive entry.</param>
     /// <param name="at">The instant it fired.</param>
@@ -241,16 +243,33 @@ internal sealed class RunOutput : IDisposable
                 Directives.HeartbeatResume => "heartbeatResumed",
                 Directives.ConnectionHold => "connectionHeld",
                 Directives.ConnectionRelease => "connectionReleased",
+                Directives.RetentionEnd => "retentionEnded",
+                Directives.RecoveryWait => "recoveryWaiting",
                 _ => null,
             };
             if (effect is not null)
             {
                 Event(at, effect, writer =>
                 {
-                    WriteChannels(writer, directive.Channels);
+                    if (!Directives.NamesNoChannels(directive.Directive))
+                    {
+                        WriteChannels(writer, directive.Channels);
+                    }
+
                     writer.WriteNumber("scriptIndex", directive.Index);
                 });
             }
+        }
+    }
+
+    /// <summary>A recovery request for a match of the run is being served: <c>recoveryRequested</c>.</summary>
+    /// <param name="matchId">The match, by its id as sent.</param>
+    /// <param name="at">The instant.</param>
+    public void RecoveryRequested(string matchId, DateTimeOffset at)
+    {
+        lock (_sync)
+        {
+            Event(at, "recoveryRequested", writer => writer.WriteString("matchId", matchId));
         }
     }
 
@@ -332,51 +351,20 @@ internal sealed class RunOutput : IDisposable
     /// <param name="bound">The connections of the key that receive its messages, on every channel.</param>
     /// <param name="scriptIndex">The script entry the message came from; null for the case's initial state.</param>
     /// <param name="message">The message as sent.</param>
-    public void Sent(DateTimeOffset at, IReadOnlyCollection<RunConnection> bound, int? scriptIndex, PlaybackMessage message)
+    public void Sent(DateTimeOffset at, IReadOnlyCollection<RunConnection> bound, int? scriptIndex, PlaybackMessage message) =>
+        WriteSent(at, bound, _ => scriptIndex, message);
+
+    /// <summary>
+    /// The run sent the state of a match a consumer asked for: the lines <see cref="Sent"/>
+    /// writes, each item with the script entry whose State it carries.
+    /// </summary>
+    /// <param name="at">The instant of the send.</param>
+    /// <param name="bound">The connections of the key that receive its messages, on every channel.</param>
+    /// <param name="recovery">The message as sent, with the script entries of its items.</param>
+    public void SentInRecovery(DateTimeOffset at, IReadOnlyCollection<RunConnection> bound, RecoveryMessage recovery)
     {
-        ArgumentNullException.ThrowIfNull(bound);
-        ArgumentNullException.ThrowIfNull(message);
-        lock (_sync)
-        {
-            if (_sealed)
-            {
-                return;
-            }
-
-            foreach (var connection in bound)
-            {
-                Connect(connection, at);
-            }
-
-            // A connection the timeline has closed, or never took up, receives no line after that.
-            var receivers = bound
-                .Where(connection => connection.Channel == message.Channel && _connections.GetValueOrDefault(connection.ConnectionId))
-                .Select(connection => connection.ConnectionId)
-                .ToArray();
-            if (receivers.Length == 0 || message.Method != HubMethods.OnUpdate || message.Payload is not IFeedMessage[] items || items.Length == 0)
-            {
-                return;
-            }
-
-            var payloads = items.Select(Payload).ToArray();
-            foreach (var item in items)
-            {
-                Offset(message.Channel, item);
-            }
-
-            foreach (var receiver in receivers)
-            {
-                for (var index = 0; index < items.Length; index++)
-                {
-                    Line(at, receiver, message.Channel, scriptIndex, items[index], payloads[index]);
-                }
-
-                foreach (var kind in items.Select(item => SnapshotKind(item.MsgType)).OfType<string>().Distinct().ToArray())
-                {
-                    Snapshot(at, receiver, kind, 1, items.Count(item => SnapshotKind(item.MsgType) == kind));
-                }
-            }
-        }
+        ArgumentNullException.ThrowIfNull(recovery);
+        WriteSent(at, bound, item => recovery.ScriptIndexes[item], recovery.Message);
     }
 
     /// <summary>The run sent one item of a connection's snapshot: one transcript line.</summary>
@@ -601,6 +589,54 @@ internal sealed class RunOutput : IDisposable
         }
 
         return false;
+    }
+
+    /// <summary>Writes a sent message, the script entry of each item given by its position.</summary>
+    private void WriteSent(DateTimeOffset at, IReadOnlyCollection<RunConnection> bound, Func<int, int?> scriptIndexOf, PlaybackMessage message)
+    {
+        ArgumentNullException.ThrowIfNull(bound);
+        ArgumentNullException.ThrowIfNull(message);
+        lock (_sync)
+        {
+            if (_sealed)
+            {
+                return;
+            }
+
+            foreach (var connection in bound)
+            {
+                Connect(connection, at);
+            }
+
+            // A connection the timeline has closed, or never took up, receives no line after that.
+            var receivers = bound
+                .Where(connection => connection.Channel == message.Channel && _connections.GetValueOrDefault(connection.ConnectionId))
+                .Select(connection => connection.ConnectionId)
+                .ToArray();
+            if (receivers.Length == 0 || message.Method != HubMethods.OnUpdate || message.Payload is not IFeedMessage[] items || items.Length == 0)
+            {
+                return;
+            }
+
+            var payloads = items.Select(Payload).ToArray();
+            foreach (var item in items)
+            {
+                Offset(message.Channel, item);
+            }
+
+            foreach (var receiver in receivers)
+            {
+                for (var index = 0; index < items.Length; index++)
+                {
+                    Line(at, receiver, message.Channel, scriptIndexOf(index), items[index], payloads[index]);
+                }
+
+                foreach (var kind in items.Select(item => SnapshotKind(item.MsgType)).OfType<string>().Distinct().ToArray())
+                {
+                    Snapshot(at, receiver, kind, 1, items.Count(item => SnapshotKind(item.MsgType) == kind));
+                }
+            }
+        }
     }
 
     private byte[] Payload(IFeedMessage item) => JsonSerializer.SerializeToUtf8Bytes(item, item.GetType(), _payload);

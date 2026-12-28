@@ -31,6 +31,9 @@ public static class SandboxApi
     /// <summary>The version of the run output schemas the sandbox writes.</summary>
     public const int OutputVersion = 1;
 
+    /// <summary>The path of the feed's own recovery operation.</summary>
+    public const string RecoveryPath = "/feed/Recovery/v1/recovery-request";
+
     private const string Json = "application/json";
     private const string JsonLines = "application/x-ndjson";
 
@@ -92,6 +95,12 @@ public static class SandboxApi
             provider.GetRequiredService<IPlaybackSender>(),
             provider.GetRequiredService<OffsetSequence>(),
             provider.GetRequiredService<RunFaults>()));
+        services.AddSingleton(provider => new RecoveryServer(
+            provider.GetRequiredService<TimeProvider>(),
+            provider.GetRequiredService<RunRegistry>(),
+            provider.GetRequiredService<RunGates>(),
+            provider.GetRequiredService<IPlaybackSender>(),
+            provider.GetRequiredService<RunFaults>()));
         services.AddOptions<HubOptions>()
             .Configure<RunRegistry, SnapshotServer, RunFaults, HubConnections>((options, runs, snapshots, faults, connections) =>
                 options.AddFilter(new RunBindingFilter(runs, snapshots, faults, connections.ProtocolOf)));
@@ -120,6 +129,17 @@ public static class SandboxApi
 
         MapCases(api);
         MapRuns(api);
+
+        endpoints.MapPost(RecoveryPath, RequestRecovery)
+            .WithName("requestRecovery")
+            .Accepts<JsonElement>(Json)
+            .Produces<RecoveryResponse>(StatusCodes.Status200OK, Json)
+            .Produces<RecoveryResponse>(StatusCodes.Status400BadRequest, Json)
+            .Produces<RecoveryResponse>(StatusCodes.Status401Unauthorized, Json);
+
+        // Routing answers 415 for another content type than the one an endpoint accepts, an answer
+        // the operation does not have: this endpoint, which names none, takes those requests to the handler.
+        endpoints.MapPost(RecoveryPath, RequestRecovery).ExcludeFromDescription();
 
         endpoints.MapGet(OpenApiDocumentPath, (OpenApiDocumentProvider document) => Results.Bytes(document.Json, Json))
             .WithName("getOpenApiDocument")
@@ -343,6 +363,41 @@ public static class SandboxApi
             .Produces<JsonElement>(StatusCodes.Status200OK, Json)
             .Produces<JsonElement>(StatusCodes.Status404NotFound, Json)
             .Produces<JsonElement>(StatusCodes.Status409Conflict, Json);
+    }
+
+    /// <summary>The feed's recovery operation: the key first, then the body, then the state of the runs.</summary>
+    private static async Task<IResult> RequestRecovery([FromHeader(Name = "ApiKey")] string? apiKey, HttpRequest request, RecoveryServer recovery)
+    {
+        if (RecoveryRequest.KeyOf(apiKey) is not { } key)
+        {
+            return Results.Json(
+                new RecoveryResponse("AUTH_INVALID_TOKEN", "The ApiKey header is missing or is not a GUID."),
+                statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        var aborted = request.HttpContext.RequestAborted;
+        Guid matchId;
+        RecoveryResponse? refused;
+        try
+        {
+            // A body sent as another content type is not read: it names no match.
+            var isJson = string.IsNullOrEmpty(request.ContentType) || request.HasJsonContentType();
+            using var body = isJson ? await JsonDocument.ParseAsync(request.Body, cancellationToken: aborted) : null;
+            matchId = RecoveryRequest.MatchOf(body?.RootElement ?? default, out refused);
+        }
+        catch (JsonException)
+        {
+            matchId = RecoveryRequest.MatchOf(default, out refused);
+        }
+
+        if (refused is null && !await recovery.ServeAsync(key, matchId, aborted))
+        {
+            refused = new RecoveryResponse("UNAVAILABLE_MATCH_ID", $"No playing run of the key holds a State of match {matchId}.");
+        }
+
+        return refused is null
+            ? Results.Json(new RecoveryResponse("SUCCESS"))
+            : Results.Json(refused, statusCode: StatusCodes.Status400BadRequest);
     }
 
     private static async Task<IResult> StartRun(HttpRequest request, CaseCatalogue catalogue, RunRegistry runs)

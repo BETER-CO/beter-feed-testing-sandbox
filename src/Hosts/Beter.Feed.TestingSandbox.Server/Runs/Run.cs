@@ -22,6 +22,10 @@ internal sealed class Run : IDisposable
     private readonly CaseSummary _summary;
     private readonly List<(ScriptEntry directive, DateTimeOffset at)> _directives = [];
     private readonly List<ConnectionHold> _holds = [];
+    private readonly List<RecoveryWait> _recoveryWaits = [];
+
+    /// <summary>The instants of the recovery requests served and taken by no <c>recoveryWait</c> yet.</summary>
+    private readonly Queue<DateTimeOffset> _recoveries = [];
     private TimeSpan _stood = TimeSpan.Zero;
     private DateTimeOffset? _standsSince;
     private string _status = RunStatus.Waiting;
@@ -62,6 +66,7 @@ internal sealed class Run : IDisposable
         SandboxVersion = sandboxVersion;
         CreatedAt = createdAt;
         Output = output ?? new RunOutput(null);
+        Stopping = _stopping.Token;
     }
 
     /// <summary>Gets the run id.</summary>
@@ -109,8 +114,8 @@ internal sealed class Run : IDisposable
     /// </summary>
     public RunFeed? Feed { get; set; }
 
-    /// <summary>Gets the token that is cancelled when the run is stopped.</summary>
-    public CancellationToken Stopping => _stopping.Token;
+    /// <summary>Gets the token that is cancelled when the run is stopped; it can be read after the run is disposed.</summary>
+    public CancellationToken Stopping { get; }
 
     /// <summary>Gets the status word.</summary>
     public string Status
@@ -278,9 +283,10 @@ internal sealed class Run : IDisposable
     }
 
     /// <summary>
-    /// The script clock stands still from an instant on, until <see cref="Returned"/>.
+    /// The script clock stands still from an instant on, until <see cref="Returned"/> or
+    /// <see cref="Runs"/>.
     /// </summary>
-    /// <param name="since">The instant: the one the release was due at.</param>
+    /// <param name="since">The instant: the one the directive that stopped the clock was due at.</param>
     public void Stands(DateTimeOffset since)
     {
         lock (_gate)
@@ -290,8 +296,8 @@ internal sealed class Run : IDisposable
     }
 
     /// <summary>
-    /// An instant on the script clock: the time the clock stood still after the releases of
-    /// the run is taken off it, and while the clock stands still it reads the instant it
+    /// An instant on the script clock: the time the clock stood still after the releases and
+    /// in the recovery waits of the run is taken off it, and while the clock stands still it reads the instant it
     /// stopped at.
     /// </summary>
     /// <param name="now">The instant on the clock of the sandbox.</param>
@@ -306,11 +312,76 @@ internal sealed class Run : IDisposable
     }
 
     /// <summary>
-    /// The connections a release waited on are back and the script clock runs again: every
-    /// released hold has its return instant, and the manifest is rewritten.
+    /// A <c>recoveryWait</c> of the run fired: the wait is listed in the manifest, which is
+    /// rewritten, and takes the earliest recovery request no wait has taken, if there is one.
     /// </summary>
+    /// <param name="directive">The directive entry.</param>
+    /// <param name="at">The instant it fired.</param>
+    /// <param name="matchIds">The matches the state of the run holds.</param>
+    public void WaitsForRecovery(ScriptEntry directive, DateTimeOffset at, IReadOnlyList<string> matchIds)
+    {
+        ArgumentNullException.ThrowIfNull(directive);
+        lock (_gate)
+        {
+            if (RunStatus.IsTerminal(_status))
+            {
+                return;
+            }
+
+            var wait = new RecoveryWait(directive.Index, matchIds, at);
+            _recoveryWaits.Add(wait);
+            if (_recoveries.TryDequeue(out var requestedAt))
+            {
+                wait.Take(requestedAt);
+            }
+
+            Output.WriteManifest(ToManifest());
+        }
+    }
+
+    /// <summary>
+    /// A recovery request for a match of the run is served, its messages sent and on the
+    /// output: the <c>recoveryWait</c> the run stands in takes it and the manifest is
+    /// rewritten, or the next one to fire will.
+    /// </summary>
+    /// <param name="requestedAt">The instant of the request.</param>
+    /// <returns>True when the request counts; false for a run that ended meanwhile.</returns>
+    public bool RecoveryServed(DateTimeOffset requestedAt)
+    {
+        lock (_gate)
+        {
+            if (RunStatus.IsTerminal(_status))
+            {
+                return false;
+            }
+
+            if (_recoveryWaits.Find(wait => wait.RequestedAt is null) is { } open)
+            {
+                open.Take(requestedAt);
+                Output.WriteManifest(ToManifest());
+            }
+            else
+            {
+                _recoveries.Enqueue(requestedAt);
+            }
+
+            return true;
+        }
+    }
+
+    /// <summary>The <c>recoveryWait</c> the run stands in.</summary>
+    /// <returns>The wait that has no recovery request yet; null when there is none.</returns>
+    public RecoveryWait? OpenRecoveryWait()
+    {
+        lock (_gate)
+        {
+            return _recoveryWaits.Find(wait => wait.RequestedAt is null);
+        }
+    }
+
+    /// <summary>The script clock runs again after <see cref="Stands"/>.</summary>
     /// <param name="at">The instant.</param>
-    public void Returned(DateTimeOffset at)
+    public void Runs(DateTimeOffset at)
     {
         lock (_gate)
         {
@@ -319,7 +390,19 @@ internal sealed class Run : IDisposable
                 _stood += at > since ? at - since : TimeSpan.Zero;
                 _standsSince = null;
             }
+        }
+    }
 
+    /// <summary>
+    /// The connections a release waited on are back and the script clock runs again: every
+    /// released hold has its return instant, and the manifest is rewritten.
+    /// </summary>
+    /// <param name="at">The instant.</param>
+    public void Returned(DateTimeOffset at)
+    {
+        lock (_gate)
+        {
+            Runs(at);
             if (RunStatus.IsTerminal(_status))
             {
                 return;
@@ -407,8 +490,8 @@ internal sealed class Run : IDisposable
 
     /// <summary>
     /// The <c>summary</c> block: the figures the output keeps, the directives fired, in the
-    /// order they fired, and the holds, in the same order, when the run fired one. The caller
-    /// holds the gate of the run.
+    /// order they fired, and the holds and the recovery waits, each in the same order, when the
+    /// run fired one. The caller holds the gate of the run.
     /// </summary>
     private JsonObject Summary()
     {
@@ -419,19 +502,29 @@ internal sealed class Run : IDisposable
             ["channels"] = new JsonArray(fired.directive.Channels.Select(channel => (JsonNode?)channel).ToArray()),
             ["at"] = Timestamp(fired.at),
         }).ToArray()));
-        if (_holds.Count == 0)
+        if (_holds.Count > 0)
         {
-            return summary;
+            summary["connectionHolds"] = new JsonArray(_holds.Select(hold => (JsonNode?)new JsonObject
+            {
+                ["scriptIndex"] = hold.ScriptIndex,
+                ["channels"] = new JsonArray(hold.Channels.Select(channel => (JsonNode?)channel).ToArray()),
+                ["heldAt"] = Timestamp(hold.HeldAt),
+                ["releasedAt"] = hold.ReleasedAt is { } releasedAt ? Timestamp(releasedAt) : null,
+                ["returnedAt"] = hold.ReturnedAt is { } returnedAt ? Timestamp(returnedAt) : null,
+            }).ToArray());
         }
 
-        summary["connectionHolds"] = new JsonArray(_holds.Select(hold => (JsonNode?)new JsonObject
+        if (_recoveryWaits.Count > 0)
         {
-            ["scriptIndex"] = hold.ScriptIndex,
-            ["channels"] = new JsonArray(hold.Channels.Select(channel => (JsonNode?)channel).ToArray()),
-            ["heldAt"] = Timestamp(hold.HeldAt),
-            ["releasedAt"] = hold.ReleasedAt is { } releasedAt ? Timestamp(releasedAt) : null,
-            ["returnedAt"] = hold.ReturnedAt is { } returnedAt ? Timestamp(returnedAt) : null,
-        }).ToArray());
+            summary["recoveryWaits"] = new JsonArray(_recoveryWaits.Select(wait => (JsonNode?)new JsonObject
+            {
+                ["scriptIndex"] = wait.ScriptIndex,
+                ["matchIds"] = new JsonArray(wait.MatchIds.Select(id => (JsonNode?)id).ToArray()),
+                ["waitingAt"] = Timestamp(wait.WaitingAt),
+                ["requestedAt"] = wait.RequestedAt is { } requestedAt ? Timestamp(requestedAt) : null,
+            }).ToArray());
+        }
+
         return summary;
     }
 

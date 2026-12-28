@@ -1,0 +1,20 @@
+{
+  "version": "1.0.0",
+  "description": "Test fixture: one match on the four channels with two incidents, the end of its retention, then a second match on time_table and trading, a recoveryWait at one second, one update of the second match and a second recoveryWait as the last entry. The sportId of a script item is the script index of its entry.",
+  "class": "connect-state",
+  "tags": ["fixture", "connect-state"],
+  "terminal": "Finished",
+  "script": [
+    { "at": 0, "channel": "time_table", "messageType": "time_table", "value": [ { "id": "match-a", "sportId": 0, "status": 2, "startDate": "2024-07-12T15:50:00Z", "timestamp": 1720799400000, "msgType": 1, "offset": 800 } ] },
+    { "at": 0, "channel": "trading", "messageType": "trading", "value": [ { "id": "match-a", "sportId": 1, "markets": [], "timestamp": 1720799400000, "msgType": 1, "offset": 801 } ] },
+    { "at": 0, "channel": "scoreboard", "messageType": "scoreboard", "value": [ { "id": "match-a", "sportId": 2, "stage": 2, "timestamp": 1720799400000, "msgType": 1, "offset": 802 } ] },
+    { "at": 0, "channel": "incident", "messageType": "incident", "value": [ { "id": "match-a", "sportId": 3, "index": 1, "type": "1029", "date": "2024-07-12T15:50:00Z", "msgType": 1, "offset": 803 } ] },
+    { "at": 100, "channel": "incident", "messageType": "incident", "value": [ { "id": "match-a", "sportId": 4, "index": 2, "type": "1", "date": "2024-07-12T15:50:00.100Z", "msgType": 1, "offset": 804 } ] },
+    { "at": 200, "directive": "retentionEnd" },
+    { "at": 300, "channel": "time_table", "messageType": "time_table", "value": [ { "id": "match-b", "sportId": 6, "status": 2, "startDate": "2024-07-12T15:50:00Z", "timestamp": 1720799400300, "msgType": 1, "offset": 805 } ] },
+    { "at": 300, "channel": "trading", "messageType": "trading", "value": [ { "id": "match-b", "sportId": 7, "markets": [], "timestamp": 1720799400300, "msgType": 1, "offset": 806 } ] },
+    { "at": 1000, "directive": "recoveryWait" },
+    { "at": 1100, "channel": "trading", "messageType": "trading", "value": [ { "id": "match-b", "sportId": 9, "markets": [], "timestamp": 1720799401100, "msgType": 1, "offset": 807 } ] },
+    { "at": 1200, "directive": "recoveryWait" }
+  ]
+}

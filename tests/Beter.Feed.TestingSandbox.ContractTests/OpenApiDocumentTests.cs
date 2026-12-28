@@ -5,13 +5,16 @@ namespace Beter.Feed.TestingSandbox.ContractTests;
 
 public class OpenApiDocumentTests
 {
+    /// <summary>The one operation of the feed itself: its errors have the body the feed gives them.</summary>
+    private const string RecoveryRequest = "POST /feed/Recovery/v1/recovery-request";
+
     private static readonly string[] Methods = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
 
     /// <summary>
-    /// The thirteen operations of the client contract, one row each; the
+    /// The fourteen operations of the client contract, one row each; the
     /// description endpoint is one operation served as JSON and rendered.
     /// </summary>
-    private static readonly string[][] ThirteenOperations =
+    private static readonly string[][] FourteenOperations =
     [
         ["GET /api/version"],
         ["GET /api/health"],
@@ -25,6 +28,7 @@ public class OpenApiDocumentTests
         ["GET /api/runs/{runId}/events"],
         ["POST /api/runs/{runId}/stop"],
         ["DELETE /api/runs/{runId}"],
+        ["POST /feed/Recovery/v1/recovery-request"],
         ["GET /openapi.json", "GET /swagger"],
     ];
 
@@ -44,6 +48,7 @@ public class OpenApiDocumentTests
         ["GET /api/runs/{runId}/events"] = ["404"],
         ["POST /api/runs/{runId}/stop"] = ["404", "409"],
         ["DELETE /api/runs/{runId}"] = ["404", "409"],
+        [RecoveryRequest] = ["400", "401"],
     };
 
     private static readonly JsonNode Document = ContractFiles.Load(ContractFiles.OpenApiDocument);
@@ -58,15 +63,15 @@ public class OpenApiDocumentTests
     }
 
     [Fact]
-    public void OpenApi_document_names_the_thirteen_operations()
+    public void OpenApi_document_names_the_fourteen_operations()
     {
-        var expected = ThirteenOperations.SelectMany(row => row).Order().ToArray();
+        var expected = FourteenOperations.SelectMany(row => row).Order().ToArray();
 
         var actual = Operations().Select(operation => operation.Name).Order().ToArray();
 
         Assert.Equal(expected, actual);
         Assert.Equal(12, actual.Count(name => name.Contains(" /api/")));
-        Assert.Equal(new[] { "GET /openapi.json", "GET /swagger" }, actual.Where(name => !name.Contains(" /api/")));
+        Assert.Equal(new[] { "GET /openapi.json", "GET /swagger", RecoveryRequest }, actual.Where(name => !name.Contains(" /api/")));
     }
 
     [Fact]
@@ -87,7 +92,8 @@ public class OpenApiDocumentTests
             {
                 var body = Resolve(response)["content"]!["application/json"]!["schema"]!;
                 var required = RequiredKeys(body);
-                Assert.True(required.Contains("error") && required.Contains("detail"), $"{name} {status}: body without error and detail");
+                string[] keys = name == RecoveryRequest ? ["code", "error"] : ["error", "detail"];
+                Assert.True(Array.TrueForAll(keys, required.Contains), $"{name} {status}: body without {string.Join(" and ", keys)}");
             }
         }
     }

@@ -16,7 +16,7 @@ internal sealed record ScriptEntry(int Index, long At, string? Channel, string? 
     /// <summary>Gets a value indicating whether the entry is a fault directive.</summary>
     public bool IsDirective => Directive is not null;
 
-    /// <summary>Gets the channels a directive applies to; empty for a message.</summary>
+    /// <summary>Gets the channels a directive applies to; empty for a message and for a directive that names none.</summary>
     public IReadOnlyList<string> Channels { get; init; } = [];
 
     /// <summary>

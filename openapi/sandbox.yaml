@@ -7,7 +7,9 @@ info:
     What a client's tests call to start a case and read its output. The feed
     half of the contract, the four hubs `/time_table`, `/trading`,
     `/scoreboard` and `/incident`, is the public feed contract itself, played
-    unchanged, and is described at https://docs.beter.co, not here.
+    unchanged, and is described at https://docs.beter.co, not here. One
+    operation of the feed itself is served beside the hubs and described here:
+    `POST /feed/Recovery/v1/recovery-request`.
 
     A run plays one case to every hub connection that presents the run's
     `apiKey` value as the feed `ApiKey`. A test starts a run, keeps its own
@@ -30,6 +32,8 @@ tags:
     description: The catalogue and the case files.
   - name: Runs
     description: Runs and their output.
+  - name: Recovery
+    description: The recovery operation of the feed.
   - name: Description
     description: This document, as the container serves it.
 paths:
@@ -317,6 +321,61 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /feed/Recovery/v1/recovery-request:
+    post:
+      operationId: requestRecovery
+      tags: [Recovery]
+      summary: Ask the feed for the current state of one match.
+      description: |
+        The feed's own operation, at the path, with the header and with the
+        body the feed documentation gives. A served request sends the state
+        the run keeps of the match, with `msgType` 5 (RecoverySnapshot), to
+        every open connection of the key: the latest State on `/time_table`,
+        `/trading` and `/scoreboard` and every incident on `/incident`, each
+        with the offset it was last sent with. The messages arrive on the
+        hubs, not in the answer.
+
+        The sandbox does not build the feed's limit of one request per match
+        every 10 seconds (`429`), nor its answer `FAILURE`, "Match is not
+        booked".
+      parameters:
+        - name: ApiKey
+          in: header
+          description: >-
+            The `apiKey` value of the run, a GUID. A request without it is
+            answered with `401`.
+          required: false
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecoveryRequest'
+      responses:
+        '200':
+          description: The request is served; the messages are sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryServed'
+        '400':
+          description: >-
+            `MISSING_MATCH_ID` for a body without `matchId`, `EMPTY_MATCH_ID`
+            for an empty one, `INVALID_UUID` for one that is not a UUID, and
+            `UNAVAILABLE_MATCH_ID` when no `playing` run of the key holds a
+            State of the match on any hub.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryError'
+        '401':
+          description: '`AUTH_INVALID_TOKEN`: the `ApiKey` header is missing or is no GUID.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryError'
   /openapi.json:
     get:
       operationId: getOpenApiDocument
@@ -508,11 +567,44 @@ components:
         waitTimeoutSeconds:
           description: >-
             How long a run started `onConnect` waits for a first connection
-            before it ends `failed`.
+            before it ends `failed`. It bounds, in the same way, the wait for
+            the connections a `connectionHold` closed and the wait of a
+            `recoveryWait`.
           type: integer
           minimum: 1
           default: 60
       additionalProperties: false
+    RecoveryRequest:
+      type: object
+      required: [matchId]
+      properties:
+        matchId:
+          description: The id of the match, as the run sent it.
+          type: string
+          format: uuid
+          minLength: 1
+    RecoveryServed:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          const: SUCCESS
+    RecoveryError:
+      type: object
+      required: [code, error]
+      properties:
+        code:
+          type: string
+          enum:
+            - AUTH_INVALID_TOKEN
+            - MISSING_MATCH_ID
+            - EMPTY_MATCH_ID
+            - INVALID_UUID
+            - UNAVAILABLE_MATCH_ID
+        error:
+          description: What is wrong with the request.
+          type: string
     Version:
       type: object
       required: [sandboxVersion, outputVersion, contract]

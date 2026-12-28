@@ -380,6 +380,94 @@ public sealed class RunPlayerTests : IDisposable
         Assert.Null(Hold(run)["releasedAt"]);
     }
 
+    [Fact]
+    public async Task Player_InARecoveryWait_HoldsTheClockUntilARequestIsServed_AndEveryLaterEntryIsLaterByTheWait()
+    {
+        var run = NewRun(acceleration: 2, start: RunStart.Now);
+        var playback = _player.PlayAsync(run, Script(Trading(0, 0), Plain(Directives.RecoveryWait, 1000), Trading(1, 2000)));
+        await _sender.WaitForCountAsync(1);
+        await AdvanceAsync(TimeSpan.FromMilliseconds(500));
+        await WaitForAsync(() => Waits(run).Length == 1);
+
+        // The clock stands still: the entry due 500 ms after the wait is not sent 7 s after it.
+        await AdvanceAsync(TimeSpan.FromSeconds(7));
+        await AssertStaysAsync(1);
+        Assert.Equal(run.CreatedAt + TimeSpan.FromMilliseconds(500), run.OnScriptClock(_time.GetUtcNow()));
+        Assert.Null(Waits(run)[0]!["requestedAt"]);
+        Assert.Equal(MatchId(_sender.Sent[0].message), Assert.Single(Waits(run)[0]!["matchIds"]!.AsArray())!.GetValue<string>());
+
+        _timersSeen = _time.Timers;
+        run.RecoveryServed(_time.GetUtcNow());
+        await AdvanceAsync(TimeSpan.FromMilliseconds(499));
+        await AssertStaysAsync(1);
+        _time.Advance(TimeSpan.FromMilliseconds(1));
+        await playback.WaitAsync(Patience);
+
+        Assert.Equal(RunStatus.Completed, run.Status);
+        Assert.Equal(new long[] { 0, 8000 }, _sender.Sent.Select(sent => (long)(sent.at - run.CreatedAt).TotalMilliseconds));
+        Assert.Equal(
+            new long[] { 0, 7000 },
+            _sender.Sent.Select(sent => ((Models.TradingInfos.TradingInfoModel[])sent.message.Payload)[0].Timestamp - run.CreatedAt.ToUnixTimeMilliseconds()));
+        var wait = Waits(run)[0]!;
+        Assert.Equal(1, wait["scriptIndex"]!.GetValue<int>());
+        Assert.Equal(RunOutput.Timestamp(run.CreatedAt + TimeSpan.FromMilliseconds(500)), wait["waitingAt"]!.GetValue<string>());
+        Assert.Equal(RunOutput.Timestamp(run.CreatedAt + TimeSpan.FromMilliseconds(7500)), wait["requestedAt"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Player_InARecoveryWait_TakesARequestServedEarlier_Once_AndFailsWithoutOneAfterTheWaitTimeout()
+    {
+        var run = NewRun(acceleration: 1, start: RunStart.Now, waitTimeout: TimeSpan.FromSeconds(5));
+        var playback = _player.PlayAsync(run, Script(
+            Trading(0, 0),
+            Plain(Directives.RecoveryWait, 1000),
+            Trading(1, 2000),
+            Plain(Directives.RecoveryWait, 3000),
+            Trading(2, 4000)));
+        await _sender.WaitForCountAsync(1);
+        run.RecoveryServed(run.CreatedAt);
+
+        // The first wait takes the request made before it: the clock does not stand still.
+        await AdvanceAsync(TimeSpan.FromSeconds(1));
+        await AdvanceAsync(TimeSpan.FromSeconds(1));
+        await _sender.WaitForCountAsync(2);
+        Assert.Equal(RunOutput.Timestamp(run.CreatedAt), Waits(run)[0]!["requestedAt"]!.GetValue<string>());
+
+        await AdvanceAsync(TimeSpan.FromSeconds(1));
+        await WaitForAsync(() => Waits(run).Length == 2);
+        await AdvanceAsync(TimeSpan.FromMilliseconds(4999));
+        await AssertStaysAsync(2);
+        Assert.Equal(RunStatus.Playing, run.Status);
+        _time.Advance(TimeSpan.FromMilliseconds(1));
+        await playback.WaitAsync(Patience);
+
+        Assert.Equal(RunStatus.Failed, run.Status);
+        Assert.Equal("no recovery request", run.ToManifest()["error"]!.GetValue<string>());
+        Assert.Null(Waits(run)[1]!["requestedAt"]);
+        Assert.Equal(2, _sender.Sent.Length);
+    }
+
+    [Fact]
+    public async Task Player_StoppedInARecoveryWait_Ends()
+    {
+        var run = NewRun(acceleration: 1, start: RunStart.Now);
+        var playback = _player.PlayAsync(run, Script(Trading(0, 0), Plain(Directives.RecoveryWait, 0)));
+        await WaitForAsync(() => run.ToManifest()["summary"]!["recoveryWaits"] is not null);
+
+        Assert.True(run.TryStop(_time.GetUtcNow()));
+        await playback.WaitAsync(Patience);
+
+        Assert.Equal(RunStatus.Stopped, run.Status);
+    }
+
+    private static System.Text.Json.Nodes.JsonNode[] Waits(Run run) =>
+        run.ToManifest()["summary"]!["recoveryWaits"]?.AsArray().ToArray() ?? [];
+
+    private static string MatchId(PlaybackMessage message) =>
+        ((Models.TradingInfos.TradingInfoModel[])message.Payload)[0].Id;
+
+    private static string Plain(string directive, long at) => $$"""{ "at": {{at}}, "directive": "{{directive}}" }""";
+
     private static System.Text.Json.Nodes.JsonNode Hold(Run run) =>
         run.ToManifest()["summary"]!["connectionHolds"]!.AsArray().Single()!;
 

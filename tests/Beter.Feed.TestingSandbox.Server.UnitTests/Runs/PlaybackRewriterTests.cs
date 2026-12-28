@@ -136,7 +136,12 @@ public class PlaybackRewriterTests
     }
 
     [Theory]
-    [InlineData("""{ "at": 0, "directive": "reconnect", "channels": ["trading"] }""", "directive is not connectionDrop, connectionHold, connectionRelease, heartbeatStop or heartbeatResume")]
+    [InlineData("""{ "at": 0, "directive": "reconnect", "channels": ["trading"] }""", "directive is not connectionDrop, connectionHold, connectionRelease, heartbeatStop, heartbeatResume, retentionEnd or recoveryWait")]
+    [InlineData("""{ "after": { "event": "snapshotServed", "batch": 1 }, "directive": "retentionEnd" }""", "a retentionEnd and a recoveryWait carry at, not after")]
+    [InlineData("""{ "after": { "event": "snapshotServed", "batch": 1 }, "directive": "recoveryWait" }""", "a retentionEnd and a recoveryWait carry at, not after")]
+    [InlineData("""{ "at": 0, "directive": "retentionEnd", "channels": ["trading"] }""", "a retentionEnd and a recoveryWait name no channels")]
+    [InlineData("""{ "at": 0, "directive": "recoveryWait", "channels": [] }""", "a retentionEnd and a recoveryWait name no channels")]
+    [InlineData("""{ "directive": "recoveryWait" }""", "a directive carries either at or after")]
     [InlineData("""{ "after": { "event": "snapshotServed", "batch": 1 }, "directive": "connectionHold", "channels": ["trading"] }""", "a connectionHold and a connectionRelease carry at, not after")]
     [InlineData("""{ "after": { "event": "snapshotServed", "batch": 1 }, "directive": "connectionRelease", "channels": ["trading"] }""", "a connectionHold and a connectionRelease carry at, not after")]
     [InlineData("""{ "at": 0, "directive": "heartbeatStop" }""", "a directive names at least one of the channels")]

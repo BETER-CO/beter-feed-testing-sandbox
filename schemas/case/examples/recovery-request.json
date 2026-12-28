@@ -1,0 +1,38 @@
+{
+  "caseId": 100002,
+  "version": "1.0.0",
+  "description": "Sample of the case format: the end of the retention of the matches played so far, inside a connection hold, and a wait for a recovery request. Not a playable case.",
+  "class": "connect-state",
+  "sport": 6,
+  "tags": ["resilience", "connect-state"],
+  "source": {
+    "kind": "authored",
+    "authoredSteps": [
+      "connectionHold on the four channels",
+      "retentionEnd",
+      "connectionRelease on the four channels",
+      "recoveryWait"
+    ]
+  },
+  "terminal": "Finished",
+  "start": "onConnect",
+  "maxAcceleration": 20,
+  "script": [
+    { "at": 0, "channel": "trading", "messageType": "trading", "value": [] },
+    { "at": 5000, "directive": "connectionHold", "channels": ["time_table", "trading", "scoreboard", "incident"] },
+    { "at": 6000, "channel": "trading", "messageType": "trading", "value": [] },
+    { "at": 7000, "directive": "retentionEnd" },
+    { "at": 8000, "directive": "connectionRelease", "channels": ["time_table", "trading", "scoreboard", "incident"] },
+    { "at": 10000, "directive": "recoveryWait" }
+  ],
+  "exposes": {
+    "terminal": "Finished",
+    "directives": [
+      { "scriptIndex": 1, "directive": "connectionHold", "channels": ["time_table", "trading", "scoreboard", "incident"] },
+      { "scriptIndex": 3, "directive": "retentionEnd", "channels": [] },
+      { "scriptIndex": 4, "directive": "connectionRelease", "channels": ["time_table", "trading", "scoreboard", "incident"] },
+      { "scriptIndex": 5, "directive": "recoveryWait", "channels": [] }
+    ],
+    "observed": ["connections", "snapshots"]
+  }
+}
