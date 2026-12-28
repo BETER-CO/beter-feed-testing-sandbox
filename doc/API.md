@@ -220,6 +220,7 @@ of the public feed documentation. The header `ApiKey` carries the key of the run
 - The state does not change: a match that connect snapshots left out before the request is left out after it.
 - The messages never fall inside a connect snapshot being sent to a connection of the key, and they go out while the
   script clock stands still too.
+- A body sent with a content type other than JSON is not read: the request is answered as one without `matchId`.
 - Not built: the feed's limit of one request per match every 10 seconds, which the feed answers with `429`, and the
   answer `FAILURE`, "Match is not booked". The sandbox serves every request, and answers `UNAVAILABLE_MATCH_ID` for
   a match it holds no State of.
