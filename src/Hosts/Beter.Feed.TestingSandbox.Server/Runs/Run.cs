@@ -66,6 +66,7 @@ internal sealed class Run : IDisposable
         SandboxVersion = sandboxVersion;
         CreatedAt = createdAt;
         Output = output ?? new RunOutput(null);
+        Stopping = _stopping.Token;
     }
 
     /// <summary>Gets the run id.</summary>
@@ -113,8 +114,8 @@ internal sealed class Run : IDisposable
     /// </summary>
     public RunFeed? Feed { get; set; }
 
-    /// <summary>Gets the token that is cancelled when the run is stopped.</summary>
-    public CancellationToken Stopping => _stopping.Token;
+    /// <summary>Gets the token that is cancelled when the run is stopped; it can be read after the run is disposed.</summary>
+    public CancellationToken Stopping { get; }
 
     /// <summary>Gets the status word.</summary>
     public string Status
@@ -344,13 +345,14 @@ internal sealed class Run : IDisposable
     /// rewritten, or the next one to fire will.
     /// </summary>
     /// <param name="requestedAt">The instant of the request.</param>
-    public void RecoveryServed(DateTimeOffset requestedAt)
+    /// <returns>True when the request counts; false for a run that ended meanwhile.</returns>
+    public bool RecoveryServed(DateTimeOffset requestedAt)
     {
         lock (_gate)
         {
             if (RunStatus.IsTerminal(_status))
             {
-                return;
+                return false;
             }
 
             if (_recoveryWaits.Find(wait => wait.RequestedAt is null) is { } open)
@@ -362,6 +364,8 @@ internal sealed class Run : IDisposable
             {
                 _recoveries.Enqueue(requestedAt);
             }
+
+            return true;
         }
     }
 

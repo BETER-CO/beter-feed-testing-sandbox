@@ -40,7 +40,7 @@ internal sealed class RecoveryServer
     /// </param>
     /// <returns>
     /// True when the messages are sent and on the run output; false when no playing run of the
-    /// key holds a State of the match.
+    /// key holds a State of the match, a run that ended while its messages went out included.
     /// </returns>
     public async Task<bool> ServeAsync(Guid apiKey, Guid matchId, CancellationToken aborted)
     {
@@ -68,6 +68,8 @@ internal sealed class RecoveryServer
 
     private async Task<bool> SendAsync(Run run, string matchId, IReadOnlyList<RecoveryMessage> messages)
     {
+        // The run can be stopped and deleted while its messages go out: neither takes the gate.
+        var stopping = run.Stopping;
         var requestedAt = _time.GetUtcNow();
         run.Output.RecoveryRequested(matchId, requestedAt);
         foreach (var recovery in messages)
@@ -76,9 +78,9 @@ internal sealed class RecoveryServer
             run.Output.Connected(bound, _time.GetUtcNow());
             try
             {
-                await _sender.SendAsync(run.ApiKey, recovery.Message, run.Stopping);
+                await _sender.SendAsync(run.ApiKey, recovery.Message, stopping);
             }
-            catch (OperationCanceledException) when (run.Stopping.IsCancellationRequested)
+            catch (OperationCanceledException) when (stopping.IsCancellationRequested)
             {
                 // The run was stopped while its messages went out: it holds the match no longer.
                 return false;
@@ -87,7 +89,6 @@ internal sealed class RecoveryServer
             run.Output.SentInRecovery(_time.GetUtcNow(), bound, recovery);
         }
 
-        run.RecoveryServed(requestedAt);
-        return true;
+        return run.RecoveryServed(requestedAt);
     }
 }

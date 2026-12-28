@@ -137,6 +137,10 @@ public static class SandboxApi
             .Produces<RecoveryResponse>(StatusCodes.Status400BadRequest, Json)
             .Produces<RecoveryResponse>(StatusCodes.Status401Unauthorized, Json);
 
+        // Routing answers 415 for another content type than the one an endpoint accepts, an answer
+        // the operation does not have: this endpoint, which names none, takes those requests to the handler.
+        endpoints.MapPost(RecoveryPath, RequestRecovery).ExcludeFromDescription();
+
         endpoints.MapGet(OpenApiDocumentPath, (OpenApiDocumentProvider document) => Results.Bytes(document.Json, Json))
             .WithName("getOpenApiDocument")
             .Produces<JsonElement>(StatusCodes.Status200OK, Json);
@@ -376,8 +380,10 @@ public static class SandboxApi
         RecoveryResponse? refused;
         try
         {
-            using var body = await JsonDocument.ParseAsync(request.Body, cancellationToken: aborted);
-            matchId = RecoveryRequest.MatchOf(body.RootElement, out refused);
+            // A body sent as another content type is not read: it names no match.
+            var isJson = string.IsNullOrEmpty(request.ContentType) || request.HasJsonContentType();
+            using var body = isJson ? await JsonDocument.ParseAsync(request.Body, cancellationToken: aborted) : null;
+            matchId = RecoveryRequest.MatchOf(body?.RootElement ?? default, out refused);
         }
         catch (JsonException)
         {

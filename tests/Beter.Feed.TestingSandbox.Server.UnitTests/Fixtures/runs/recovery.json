@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "description": "Test fixture: one match on the four channels with two incidents, the end of its retention, then a second match on time_table and trading, a recoveryWait at one second and one update of the second match three seconds after it. The sportId of a script item is the script index of its entry.",
+  "description": "Test fixture: one match on the four channels with two incidents, the end of its retention, then a second match on time_table and trading, a recoveryWait at one second, one update of the second match and a second recoveryWait as the last entry. The sportId of a script item is the script index of its entry.",
   "class": "connect-state",
   "tags": ["fixture", "connect-state"],
   "terminal": "Finished",
@@ -14,6 +14,7 @@
     { "at": 300, "channel": "time_table", "messageType": "time_table", "value": [ { "id": "match-b", "sportId": 6, "status": 2, "startDate": "2024-07-12T15:50:00Z", "timestamp": 1720799400300, "msgType": 1, "offset": 805 } ] },
     { "at": 300, "channel": "trading", "messageType": "trading", "value": [ { "id": "match-b", "sportId": 7, "markets": [], "timestamp": 1720799400300, "msgType": 1, "offset": 806 } ] },
     { "at": 1000, "directive": "recoveryWait" },
-    { "at": 4000, "channel": "trading", "messageType": "trading", "value": [ { "id": "match-b", "sportId": 9, "markets": [], "timestamp": 1720799404000, "msgType": 1, "offset": 807 } ] }
+    { "at": 1100, "channel": "trading", "messageType": "trading", "value": [ { "id": "match-b", "sportId": 9, "markets": [], "timestamp": 1720799401100, "msgType": 1, "offset": 807 } ] },
+    { "at": 1200, "directive": "recoveryWait" }
   ]
 }

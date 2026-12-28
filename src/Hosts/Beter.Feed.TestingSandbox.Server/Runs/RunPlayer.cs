@@ -342,19 +342,32 @@ internal sealed partial class RunPlayer
 
         run.Stands(due);
         using var waiting = CancellationTokenSource.CreateLinkedTokenSource(token);
-        var timeout = DelayUntilAsync(Later(wait.WaitingAt, run.WaitTimeout.TotalMilliseconds), waiting.Token);
-        await Task.WhenAny(wait.Served, timeout);
+        var timeUp = DelayUntilAsync(Later(wait.WaitingAt, run.WaitTimeout.TotalMilliseconds), waiting.Token);
+        await Task.WhenAny(wait.Served, timeUp);
         await waiting.CancelAsync();
         token.ThrowIfCancellationRequested();
         if (!wait.Served.IsCompleted)
         {
-            // A request being served when the time is up still counts: it holds the gate until its messages are sent.
+            // A request being served when the time is up still counts: it holds the gate until its
+            // messages are sent. The run fails under the gate, so a later request finds it over.
             var gate = _gates.Of(run.ApiKey);
             await gate.WaitAsync(token);
-            gate.Release();
-            if (!wait.Served.IsCompleted)
+            try
             {
-                throw new TimeoutException(NoRecoveryRequest);
+                if (!wait.Served.IsCompleted)
+                {
+                    var timeout = new TimeoutException(NoRecoveryRequest);
+                    if (run.TryFail(_time.GetUtcNow(), timeout.Message))
+                    {
+                        LogFailed(_logger, run.RunId, timeout);
+                    }
+
+                    throw timeout;
+                }
+            }
+            finally
+            {
+                gate.Release();
             }
         }
 

@@ -235,9 +235,15 @@ public class RunFeedStateTests
         Assert.Equal(FeedConsumer.Channels, recovery.Select(message => message.Message.Channel));
         var items = recovery.SelectMany(message => (IFeedMessage[])message.Message.Payload).ToArray();
         Assert.Equal("3,0,1,103,5,2", string.Join(',', items.Select(item => item.SportId!.Value)));
-        Assert.All(items, item => Assert.Equal((int)MessageType.RecoverySnapshot, item.MsgType));
-        Assert.All(items, item => Assert.Equal(sent[item.SportId!.Value].Offset, item.Offset));
         Assert.Equal(before, Snapshots());
+
+        // Each item equals the item last sent in every field but its msgType: offset, times and incident dates included.
+        Assert.All(items, item =>
+        {
+            var last = sent[item.SportId!.Value];
+            last.MsgType = (int)MessageType.RecoverySnapshot;
+            Assert.Equal(JsonSerializer.Serialize<object>(last), JsonSerializer.Serialize<object>(item));
+        });
         Assert.Empty(state.Recovery("no-such-match"));
 
         string Snapshots() => string.Join('|', FeedConsumer.Channels
