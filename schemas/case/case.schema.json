@@ -104,9 +104,9 @@
       "enum": ["time_table", "trading", "scoreboard", "incident"]
     },
     "directive": {
-      "description": "A transport fault the feed itself can produce.",
+      "description": "A transport fault the feed itself can produce, the end of the retention of the matches played so far, or a wait for a recovery request of the consumer.",
       "type": "string",
-      "enum": ["connectionDrop", "heartbeatStop", "heartbeatResume", "connectionHold", "connectionRelease"]
+      "enum": ["connectionDrop", "heartbeatStop", "heartbeatResume", "connectionHold", "connectionRelease", "retentionEnd", "recoveryWait"]
     },
     "channels": {
       "type": "array",
@@ -195,9 +195,9 @@
       "additionalProperties": false
     },
     "directiveEntry": {
-      "description": "A fault directive. It fires at its at offset, or at after in place of at. A connectionHold and a connectionRelease fire at at only. Until a connectionHold is released on every channel it names, no other connectionHold names one of those channels.",
+      "description": "A fault directive. It fires at its at offset, or at after in place of at. A connectionHold and a connectionRelease fire at at only. Until a connectionHold is released on every channel it names, no other connectionHold names one of those channels. A retentionEnd and a recoveryWait carry at alone: neither after nor channels.",
       "type": "object",
-      "required": ["directive", "channels"],
+      "required": ["directive"],
       "properties": {
         "at": { "$ref": "#/$defs/at" },
         "after": { "$ref": "#/$defs/after" },
@@ -209,11 +209,23 @@
         { "required": ["at"] },
         { "required": ["after"] }
       ],
-      "if": {
-        "properties": { "directive": { "enum": ["connectionHold", "connectionRelease"] } },
-        "required": ["directive"]
-      },
-      "then": { "required": ["at"] }
+      "allOf": [
+        {
+          "if": {
+            "properties": { "directive": { "enum": ["connectionHold", "connectionRelease"] } },
+            "required": ["directive"]
+          },
+          "then": { "required": ["at"] }
+        },
+        {
+          "if": {
+            "properties": { "directive": { "enum": ["retentionEnd", "recoveryWait"] } },
+            "required": ["directive"]
+          },
+          "then": { "required": ["at"], "properties": { "after": false, "channels": false } },
+          "else": { "required": ["channels"] }
+        }
+      ]
     },
     "at": {
       "description": "The offset from the case start, in milliseconds of feed time.",
@@ -327,9 +339,20 @@
             "properties": {
               "scriptIndex": { "type": "integer", "minimum": 0 },
               "directive": { "$ref": "#/$defs/directive" },
-              "channels": { "$ref": "#/$defs/channels" }
+              "channels": {
+                "description": "The channels the directive names; empty for a retentionEnd and a recoveryWait.",
+                "type": "array",
+                "items": { "$ref": "#/$defs/channel" },
+                "uniqueItems": true
+              }
             },
-            "additionalProperties": false
+            "additionalProperties": false,
+            "if": {
+              "properties": { "directive": { "enum": ["retentionEnd", "recoveryWait"] } },
+              "required": ["directive"]
+            },
+            "then": { "properties": { "channels": { "maxItems": 0 } } },
+            "else": { "properties": { "channels": { "minItems": 1 } } }
           }
         },
         "observed": {

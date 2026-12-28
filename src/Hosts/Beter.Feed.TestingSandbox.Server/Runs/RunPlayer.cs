@@ -13,7 +13,8 @@ namespace Beter.Feed.TestingSandbox.Server.Runs;
 /// connection that receives it. A directive entry due at an offset fires then, under the
 /// same gate; a silence or a hold a run leaves open ends with the run. After a
 /// <c>connectionRelease</c> the clock stands still until the connections the hold closed are
-/// back, and every later entry is due later by that time. A case that cannot be played,
+/// back, and in a <c>recoveryWait</c> until a recovery request has been served, and every
+/// later entry is due later by that time. A case that cannot be played,
 /// or an output that cannot be written, ends the run <c>failed</c>; the playback itself
 /// never throws.
 /// </summary>
@@ -24,6 +25,9 @@ internal sealed partial class RunPlayer
 
     /// <summary>The error of a run whose consumer did not come back in time after a <c>connectionRelease</c>.</summary>
     public const string NoConnectionReturned = "no connection returned";
+
+    /// <summary>The error of a run no recovery request was served for in time in a <c>recoveryWait</c>.</summary>
+    public const string NoRecoveryRequest = "no recovery request";
 
     /// <summary>The start of the error of a run whose output cannot be written.</summary>
     public const string OutputNotWrittenPrefix = "the run output cannot be written: ";
@@ -84,10 +88,7 @@ internal sealed partial class RunPlayer
 
             var script = await loading;
             await PlayEntriesAsync(run, script, token);
-            var now = _time.GetUtcNow();
-            run.Output.Connected(_faults.BoundOf(run.ApiKey), now);
-            ThrowIfNotWritten(run);
-            run.TryComplete(now);
+            await CompleteAsync(run, token);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -126,6 +127,27 @@ internal sealed partial class RunPlayer
         if (run.Output.Fault is { } fault)
         {
             throw new IOException(OutputNotWritten(fault));
+        }
+    }
+
+    /// <summary>
+    /// Ends a run whose last entry is sent, under the gate of its key: a recovery request
+    /// that is being served then has all its messages on the output before it is sealed.
+    /// </summary>
+    private async Task CompleteAsync(Run run, CancellationToken token)
+    {
+        var gate = _gates.Of(run.ApiKey);
+        await gate.WaitAsync(token);
+        try
+        {
+            var now = _time.GetUtcNow();
+            run.Output.Connected(_faults.BoundOf(run.ApiKey), now);
+            ThrowIfNotWritten(run);
+            run.TryComplete(now);
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 
@@ -210,7 +232,7 @@ internal sealed partial class RunPlayer
 
         ThrowIfNotWritten(run);
 
-        // The time the clock stood still after the releases so far.
+        // The time the clock stood still after the releases and in the recovery waits so far.
         var paused = TimeSpan.Zero;
         foreach (var entry in script.Timeline)
         {
@@ -218,7 +240,7 @@ internal sealed partial class RunPlayer
             await DelayUntilAsync(due, token);
 
             token.ThrowIfCancellationRequested();
-            var released = false;
+            var fired = false;
             await gate.WaitAsync(token);
             try
             {
@@ -226,7 +248,7 @@ internal sealed partial class RunPlayer
                 {
                     // A connection the directive closes is on the timeline before its close.
                     run.Output.Connected(_faults.BoundOf(run.ApiKey), _time.GetUtcNow());
-                    released = await _faults.FireAsync(run, entry) && entry.Directive == Directives.ConnectionRelease;
+                    fired = await _faults.FireAsync(run, entry);
                 }
                 else
                 {
@@ -254,10 +276,12 @@ internal sealed partial class RunPlayer
             }
 
             ThrowIfNotWritten(run);
-            if (released)
+            if (fired && entry.Directive is Directives.ConnectionRelease or Directives.RecoveryWait)
             {
-                // Outside the gate: a connection that comes back takes its snapshot under it.
-                paused += await WaitForReturnAsync(run, due, token);
+                // Outside the gate: a connection that comes back takes its snapshot, and a recovery request is served, under it.
+                paused += entry.Directive == Directives.ConnectionRelease
+                    ? await WaitForReturnAsync(run, due, token)
+                    : await WaitForRecoveryAsync(run, due, token);
                 ThrowIfNotWritten(run);
             }
         }
@@ -298,5 +322,44 @@ internal sealed partial class RunPlayer
         var now = _time.GetUtcNow();
         run.Returned(now);
         return now > released ? now - released : TimeSpan.Zero;
+    }
+
+    /// <summary>
+    /// Holds the script clock in a <c>recoveryWait</c> until a recovery request for a match of
+    /// the run has been served.
+    /// </summary>
+    /// <param name="run">The run.</param>
+    /// <param name="due">The instant the directive was due: the clock stands still from it.</param>
+    /// <param name="token">Cancelled when the run is stopped.</param>
+    /// <returns>How long the clock stood still; zero when the wait took a request served before it.</returns>
+    /// <exception cref="TimeoutException">No request within the run's wait timeout.</exception>
+    private async Task<TimeSpan> WaitForRecoveryAsync(Run run, DateTimeOffset due, CancellationToken token)
+    {
+        if (run.OpenRecoveryWait() is not { } wait)
+        {
+            return TimeSpan.Zero;
+        }
+
+        run.Stands(due);
+        using var waiting = CancellationTokenSource.CreateLinkedTokenSource(token);
+        var timeout = DelayUntilAsync(Later(wait.WaitingAt, run.WaitTimeout.TotalMilliseconds), waiting.Token);
+        await Task.WhenAny(wait.Served, timeout);
+        await waiting.CancelAsync();
+        token.ThrowIfCancellationRequested();
+        if (!wait.Served.IsCompleted)
+        {
+            // A request being served when the time is up still counts: it holds the gate until its messages are sent.
+            var gate = _gates.Of(run.ApiKey);
+            await gate.WaitAsync(token);
+            gate.Release();
+            if (!wait.Served.IsCompleted)
+            {
+                throw new TimeoutException(NoRecoveryRequest);
+            }
+        }
+
+        var now = _time.GetUtcNow();
+        run.Runs(now);
+        return now > due ? now - due : TimeSpan.Zero;
     }
 }

@@ -8,6 +8,7 @@ public class CaseSchemaTests
     private const string ReshapedCase1001 = "schemas/case/examples/1001.excerpt.json";
     private const string FaultDirectivesCase = "schemas/case/examples/fault-directives.json";
     private const string ConnectionHoldCase = "schemas/case/examples/connection-hold.json";
+    private const string RecoveryRequestCase = "schemas/case/examples/recovery-request.json";
 
     private static readonly JsonValidator CaseSchema = ContractFiles.ValidatorOf(ContractFiles.CaseSchema);
 
@@ -85,6 +86,57 @@ public class CaseSchemaTests
         var entry = Directive(sample, directive);
         entry.Remove("at");
         entry["after"] = new JsonObject { ["event"] = "snapshotServed", ["batch"] = 1 };
+
+        Assert.NotNull(CaseSchema.Failure(sample));
+    }
+
+    [Fact]
+    public void Case_with_a_retention_end_and_a_recovery_wait_validates()
+    {
+        var sample = ContractFiles.Load(RecoveryRequestCase);
+
+        Assert.Null(CaseSchema.Failure(sample));
+        Assert.Equal(7000, Directive(sample, "retentionEnd")["at"]!.GetValue<int>());
+        Assert.Equal(10000, Directive(sample, "recoveryWait")["at"]!.GetValue<int>());
+    }
+
+    [Theory]
+    [InlineData("retentionEnd")]
+    [InlineData("recoveryWait")]
+    public void Retention_end_or_recovery_wait_takes_at_alone(string directive)
+    {
+        var withChannels = ContractFiles.Load(RecoveryRequestCase);
+        Directive(withChannels, directive)["channels"] = new JsonArray("trading");
+        var withAfter = ContractFiles.Load(RecoveryRequestCase);
+        Directive(withAfter, directive).Remove("at");
+        Directive(withAfter, directive)["after"] = new JsonObject { ["event"] = "snapshotServed", ["batch"] = 1 };
+        var withoutAt = ContractFiles.Load(RecoveryRequestCase);
+        Directive(withoutAt, directive).Remove("at");
+
+        Assert.NotNull(CaseSchema.Failure(withChannels));
+        Assert.NotNull(CaseSchema.Failure(withAfter));
+        Assert.NotNull(CaseSchema.Failure(withoutAt));
+    }
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(3, true)]
+    public void Exposed_directive_has_channels_unless_it_names_none(int scriptIndex, bool namesNone)
+    {
+        var sample = ContractFiles.Load(RecoveryRequestCase);
+        var exposed = sample["exposes"]!["directives"]!.AsArray().Single(entry => entry!["scriptIndex"]!.GetValue<int>() == scriptIndex)!;
+        exposed["channels"] = namesNone ? new JsonArray("trading") : new JsonArray();
+
+        Assert.NotNull(CaseSchema.Failure(sample));
+    }
+
+    [Theory]
+    [InlineData("connectionHold")]
+    [InlineData("connectionRelease")]
+    public void Connection_hold_or_release_without_channels_is_rejected(string directive)
+    {
+        var sample = ContractFiles.Load(RecoveryRequestCase);
+        Directive(sample, directive).Remove("channels");
 
         Assert.NotNull(CaseSchema.Failure(sample));
     }

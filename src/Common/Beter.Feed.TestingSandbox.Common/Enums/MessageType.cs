@@ -5,5 +5,6 @@ public enum MessageType
     Update = 1,
     ConnectionSnapshot,
     BookingSnapshot,
-    MatchSnapshot
+    MatchSnapshot,
+    RecoverySnapshot
 }

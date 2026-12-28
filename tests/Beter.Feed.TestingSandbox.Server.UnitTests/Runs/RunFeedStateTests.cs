@@ -166,6 +166,86 @@ public class RunFeedStateTests
     }
 
     [Fact]
+    public void EndRetention_LeavesTheMatchesHeldOnTimeTableOnly_AlsoAfterALaterState_AndNoMatchThatEntersAfterIt()
+    {
+        var (state, _) = Play(Case, 0);
+        state.EndRetention();
+        var first = Assert.Single(state.MatchIds);
+
+        state.Apply(TradingOf(first, offset: 50));
+        state.Apply(TradingOf("m2", offset: 51));
+
+        Assert.Equal(first, Assert.Single(state.Snapshot(ChannelNames.Timetable, StartedAt, acceleration: 1)).Id);
+        Assert.Equal("m2", Assert.Single(state.Snapshot(ChannelNames.Trading, StartedAt, acceleration: 1)).Id);
+        Assert.Empty(state.Snapshot(ChannelNames.Scoreboard, StartedAt, acceleration: 1));
+        Assert.Empty(state.Snapshot(ChannelNames.Incident, StartedAt, acceleration: 1));
+        Assert.Equal(new[] { first, "m2" }, state.MatchIds);
+    }
+
+    [Fact]
+    public void MatchIds_AreInTheOrderTheMatchesEnteredTheState_WhateverTheirIdsAndChannels()
+    {
+        var state = new RunFeedState();
+        state.Apply(TradingOf("z", offset: 1));
+        state.Apply(new PlaybackMessage(ChannelNames.Timetable, HubMethods.OnUpdate, new[] { new TimeTableItemModel { Id = "b", MsgType = 1, Offset = 2 } }));
+        state.Apply(TradingOf("a", offset: 3));
+        state.Apply(new PlaybackMessage(ChannelNames.Timetable, HubMethods.OnUpdate, new[] { new TimeTableItemModel { Id = "z", MsgType = 1, Offset = 4 } }));
+        Assert.Equal("z,b,a", string.Join(',', state.MatchIds));
+
+        // A match that left the state on one channel only keeps its place; one that left it whole enters it again, last.
+        state.Apply(RemovalOf(ChannelNames.Trading, "z"));
+        state.Apply(RemovalOf(ChannelNames.Timetable, "b"));
+        state.Apply(TradingOf("c", offset: 5));
+        state.Apply(TradingOf("b", offset: 6));
+
+        Assert.Equal("z,a,c,b", string.Join(',', state.MatchIds));
+    }
+
+    [Fact]
+    public void EndRetention_IsOver_ForAMatchThatLeftTheStateAndEntersItAgain()
+    {
+        var state = new RunFeedState();
+        state.Apply(TradingOf("m2", offset: 1));
+        state.EndRetention();
+        state.Apply(RemovalOf(ChannelNames.Trading, "m2"));
+        Assert.Empty(state.MatchIds);
+
+        state.Apply(TradingOf("m2", offset: 2));
+
+        Assert.Single(state.Snapshot(ChannelNames.Trading, StartedAt, acceleration: 1));
+    }
+
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 0)]
+    [InlineData(false, 30)]
+    public void Recovery_IsTheKeptStateOfTheMatch_AsMsgType5_WhateverTheRetention_AndChangesNoSnapshot(bool ended, int connectAfterHours)
+    {
+        var (state, sent) = Play(Case, 6000);
+        if (ended)
+        {
+            state.EndRetention();
+        }
+
+        var now = StartedAt + TimeSpan.FromHours(connectAfterHours);
+        var before = Snapshots();
+
+        var recovery = state.Recovery(sent[100].Id);
+
+        Assert.Equal(FeedConsumer.Channels, recovery.Select(message => message.Message.Channel));
+        var items = recovery.SelectMany(message => (IFeedMessage[])message.Message.Payload).ToArray();
+        Assert.Equal("3,0,1,103,5,2", string.Join(',', items.Select(item => item.SportId!.Value)));
+        Assert.All(items, item => Assert.Equal((int)MessageType.RecoverySnapshot, item.MsgType));
+        Assert.All(items, item => Assert.Equal(sent[item.SportId!.Value].Offset, item.Offset));
+        Assert.Equal(before, Snapshots());
+        Assert.Empty(state.Recovery("no-such-match"));
+
+        string Snapshots() => string.Join('|', FeedConsumer.Channels
+            .SelectMany(channel => state.Snapshot(channel, now, acceleration: 1))
+            .Select(item => JsonSerializer.Serialize<object>(item)));
+    }
+
+    [Fact]
     public void Snapshot_OfAMatchWithoutATimeTableState_IsNeverCutByTheRetention()
     {
         const string script = """
@@ -239,6 +319,14 @@ public class RunFeedStateTests
 
         Assert.Empty(script.InitialState);
     }
+
+    private static PlaybackMessage RemovalOf(string channel, string id) =>
+        new(channel, HubMethods.OnSubscriptionsRemove, new[] { id });
+
+    private static PlaybackMessage TradingOf(string id, long offset) => new(
+        ChannelNames.Trading,
+        HubMethods.OnUpdate,
+        new[] { new Models.TradingInfos.TradingInfoModel { Id = id, MsgType = 1, Offset = offset } });
 
     /// <summary>
     /// Plays the initial state and every entry due at the connect time into a state, and

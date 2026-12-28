@@ -31,7 +31,7 @@ public class RunOutputSchemaTests
     {
         var lines = Lines("events.jsonl");
 
-        Assert.Equal(12, lines.Length);
+        Assert.Equal(16, lines.Length);
         Assert.All(lines, line => Assert.Null(EventSchema.Failure(line)));
     }
 
@@ -133,6 +133,53 @@ public class RunOutputSchemaTests
         hold.Remove("releasedAt");
 
         Assert.NotNull(RunSchema.Failure(manifest));
+    }
+
+    [Theory]
+    [InlineData("retentionEnded", "scriptIndex")]
+    [InlineData("recoveryWaiting", "scriptIndex")]
+    [InlineData("recoveryRequested", "matchId")]
+    public void Recovery_event_without_its_key_is_rejected(string kind, string key)
+    {
+        var line = Lines("events.jsonl").First(line => line["kind"]!.GetValue<string>() == kind);
+        Assert.Null(EventSchema.Failure(line));
+        line.AsObject().Remove(key);
+
+        Assert.NotNull(EventSchema.Failure(line));
+    }
+
+    [Fact]
+    public void Manifest_with_a_recovery_wait_not_yet_requested_validates_and_one_without_its_matches_is_rejected()
+    {
+        var manifest = ContractFiles.Load(Examples + "run.json");
+        var wait = manifest["summary"]!["recoveryWaits"]![0]!.AsObject();
+        wait["requestedAt"] = null;
+        Assert.Null(RunSchema.Failure(manifest));
+
+        wait.Remove("matchIds");
+
+        Assert.NotNull(RunSchema.Failure(manifest));
+    }
+
+    [Fact]
+    public void Fired_directive_that_names_no_channels_carries_an_empty_array()
+    {
+        var manifest = ContractFiles.Load(Examples + "run.json");
+        var fired = manifest["summary"]!["directives"]!.AsArray()
+            .Where(entry => entry!["directive"]!.GetValue<string>() is "retentionEnd" or "recoveryWait")
+            .ToArray();
+        var line = Lines("events.jsonl").First(line => line["directive"]?.GetValue<string>() == "retentionEnd");
+
+        Assert.Equal(2, fired.Length);
+        Assert.All(fired.Append(line), entry => Assert.Empty(entry!["channels"]!.AsArray()));
+        Assert.Null(RunSchema.Failure(manifest));
+        Assert.Null(EventSchema.Failure(line));
+
+        fired[0]!.AsObject().Remove("channels");
+        line.AsObject().Remove("channels");
+
+        Assert.NotNull(RunSchema.Failure(manifest));
+        Assert.NotNull(EventSchema.Failure(line));
     }
 
     private static JsonNode[] Lines(string name) =>

@@ -31,12 +31,16 @@
         "heartbeatResumed",
         "connectionHeld",
         "connectionReleased",
+        "retentionEnded",
+        "recoveryWaiting",
+        "recoveryRequested",
         "directiveFired"
       ]
     },
     "connectionId": { "type": "string", "minLength": 1 },
     "channel": { "$ref": "#/$defs/channel" },
     "channels": {
+      "description": "The channels a directive names; empty for a retentionEnd and a recoveryWait, which name none.",
       "type": "array",
       "items": { "$ref": "#/$defs/channel" }
     },
@@ -69,8 +73,13 @@
     },
     "batches": { "type": "integer", "minimum": 0 },
     "messages": { "type": "integer", "minimum": 0 },
-    "directive": { "type": "string", "enum": ["connectionDrop", "heartbeatStop", "heartbeatResume", "connectionHold", "connectionRelease"] },
-    "scriptIndex": { "type": "integer", "minimum": 0 }
+    "directive": { "type": "string", "enum": ["connectionDrop", "heartbeatStop", "heartbeatResume", "connectionHold", "connectionRelease", "retentionEnd", "recoveryWait"] },
+    "scriptIndex": { "type": "integer", "minimum": 0 },
+    "matchId": {
+      "description": "The match a recovery request named: its id as sent.",
+      "type": "string",
+      "minLength": 1
+    }
   },
   "allOf": [
     {
@@ -99,6 +108,14 @@
     {
       "if": { "properties": { "kind": { "enum": ["heartbeatStopped", "heartbeatResumed", "connectionHeld", "connectionReleased"] } } },
       "then": { "required": ["channels", "scriptIndex"] }
+    },
+    {
+      "if": { "properties": { "kind": { "enum": ["retentionEnded", "recoveryWaiting"] } } },
+      "then": { "required": ["scriptIndex"] }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "recoveryRequested" } } },
+      "then": { "required": ["matchId"] }
     }
   ],
   "$defs": {

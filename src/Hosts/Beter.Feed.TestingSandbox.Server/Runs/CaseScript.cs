@@ -152,20 +152,28 @@ internal sealed class CaseScript : IDisposable
     }
 
     /// <summary>
-    /// Reads a directive entry: one of the five directives, the channels it applies to, and
+    /// Reads a directive entry: one of the seven directives, the channels it applies to, and
     /// either <c>at</c> or <c>after</c>, the snapshot batch it waits for. A
-    /// <c>connectionHold</c> and a <c>connectionRelease</c> carry <c>at</c> only.
+    /// <c>connectionHold</c> and a <c>connectionRelease</c> carry <c>at</c> only; so do a
+    /// <c>retentionEnd</c> and a <c>recoveryWait</c>, which name no channels.
     /// </summary>
     private static ScriptEntry DirectiveOf(JsonElement entry, int index, JsonElement directive, long? at)
     {
         if (directive.ValueKind != JsonValueKind.String || !Directives.IsKnown(directive.GetString()))
         {
-            throw Defect(index, "directive is not connectionDrop, connectionHold, connectionRelease, heartbeatStop or heartbeatResume");
+            throw Defect(index, "directive is not connectionDrop, connectionHold, connectionRelease, heartbeatStop, heartbeatResume, retentionEnd or recoveryWait");
         }
 
-        if (!entry.TryGetProperty("channels", out var named) || named.ValueKind != JsonValueKind.Array
+        var namesNone = Directives.NamesNoChannels(directive.GetString());
+        var hasChannels = entry.TryGetProperty("channels", out var named);
+        if (namesNone && hasChannels)
+        {
+            throw Defect(index, "a retentionEnd and a recoveryWait name no channels");
+        }
+
+        if (!namesNone && (!hasChannels || named.ValueKind != JsonValueKind.Array
             || named.GetArrayLength() == 0
-            || named.EnumerateArray().Any(channel => channel.ValueKind != JsonValueKind.String || !Channels.Contains(channel.GetString())))
+            || named.EnumerateArray().Any(channel => channel.ValueKind != JsonValueKind.String || !Channels.Contains(channel.GetString()))))
         {
             throw Defect(index, "a directive names at least one of the channels time_table, trading, scoreboard and incident");
         }
@@ -178,7 +186,8 @@ internal sealed class CaseScript : IDisposable
 
         if (hasAfter && Directives.TakesAtOnly(directive.GetString()))
         {
-            throw Defect(index, "a connectionHold and a connectionRelease carry at, not after");
+            var pair = namesNone ? "a retentionEnd and a recoveryWait" : "a connectionHold and a connectionRelease";
+            throw Defect(index, $"{pair} carry at, not after");
         }
 
         int? batch = null;
@@ -198,7 +207,7 @@ internal sealed class CaseScript : IDisposable
 
         return new ScriptEntry(index, at ?? 0, null, null, directive.GetString(), default)
         {
-            Channels = named.EnumerateArray().Select(channel => channel.GetString()!).Distinct(StringComparer.Ordinal).ToArray(),
+            Channels = namesNone ? [] : named.EnumerateArray().Select(channel => channel.GetString()!).Distinct(StringComparer.Ordinal).ToArray(),
             AfterBatch = batch,
         };
     }

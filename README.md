@@ -12,8 +12,9 @@ State of this branch: the server accepts hub connections, sends each its snapsho
 version, health and API description operations. It loads the case files of [`cases/`](cases) and serves the case
 catalogue, and takes a custom case at runtime. A run plays a case to the hub connections that present the run's
 `ApiKey`, and a connection receives the state of the run at the moment it connects as its snapshot. The fault
-directives of a case script act: a heartbeat stop and resume per hub, a connection drop, and a connection hold with
-its release. Every run leaves its
+directives of a case script act: a heartbeat stop and resume per hub, a connection drop, a connection hold with
+its release, the end of the retention of the matches played so far, and a wait for a recovery request, which the
+sandbox takes at the path of the feed, `POST /feed/Recovery/v1/recovery-request`. Every run leaves its
 output in `/output/runs/<runId>/`: the manifest `run.json`, the transcript `messages.jsonl` and the timeline
 `events.jsonl`, the same bytes the run operations return. The former Generator host, Kafka, Kafka UI and the
 docker-compose files are removed.

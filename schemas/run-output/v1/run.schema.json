@@ -170,8 +170,9 @@
             "required": ["scriptIndex", "directive", "channels", "at"],
             "properties": {
               "scriptIndex": { "type": "integer", "minimum": 0 },
-              "directive": { "type": "string", "enum": ["connectionDrop", "heartbeatStop", "heartbeatResume", "connectionHold", "connectionRelease"] },
+              "directive": { "type": "string", "enum": ["connectionDrop", "heartbeatStop", "heartbeatResume", "connectionHold", "connectionRelease", "retentionEnd", "recoveryWait"] },
               "channels": {
+                "description": "The channels the directive names; empty for a retentionEnd and a recoveryWait, which name none.",
                 "type": "array",
                 "items": { "$ref": "#/$defs/channel" }
               },
@@ -198,6 +199,27 @@
               },
               "returnedAt": {
                 "description": "Null until the script clock runs again after the release.",
+                "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/timestamp" }]
+              }
+            }
+          }
+        },
+        "recoveryWaits": {
+          "description": "Every recoveryWait fired, in the order they fired: the matches a consumer can ask for, when the wait began and when a recovery request ended it. A test client asks for a match once waitingAt is set and requestedAt is null. Absent when the run fired no recoveryWait.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["scriptIndex", "matchIds", "waitingAt", "requestedAt"],
+            "properties": {
+              "scriptIndex": { "type": "integer", "minimum": 0 },
+              "matchIds": {
+                "description": "The ids, as sent, of the matches the state of the run held when the wait began, in the order they entered it.",
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "waitingAt": { "$ref": "#/$defs/timestamp" },
+              "requestedAt": {
+                "description": "The instant of the recovery request the wait took; null until its messages are sent. It lies before waitingAt for a request made before the wait began.",
                 "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/timestamp" }]
               }
             }

@@ -9,4 +9,8 @@
 {"seq": 69, "at": "2026-11-07T09:36:00.000Z", "kind": "directiveFired", "directive": "connectionHold", "scriptIndex": 160, "channels": ["time_table", "trading"]}
 {"seq": 70, "at": "2026-11-07T09:36:00.000Z", "kind": "connectionHeld", "channels": ["time_table", "trading"], "scriptIndex": 160}
 {"seq": 74, "at": "2026-11-07T09:36:30.000Z", "kind": "connectionReleased", "channels": ["time_table", "trading"], "scriptIndex": 163}
+{"seq": 78, "at": "2026-11-07T09:36:40.000Z", "kind": "directiveFired", "directive": "retentionEnd", "scriptIndex": 170, "channels": []}
+{"seq": 79, "at": "2026-11-07T09:36:40.000Z", "kind": "retentionEnded", "scriptIndex": 170}
+{"seq": 81, "at": "2026-11-07T09:36:45.000Z", "kind": "recoveryWaiting", "scriptIndex": 172}
+{"seq": 82, "at": "2026-11-07T09:36:46.500Z", "kind": "recoveryRequested", "matchId": "a1f0…"}
 {"seq": 97, "at": "2026-11-07T09:38:41.022Z", "kind": "runCompleted"}

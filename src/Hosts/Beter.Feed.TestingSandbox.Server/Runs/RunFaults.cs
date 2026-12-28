@@ -12,7 +12,8 @@ namespace Beter.Feed.TestingSandbox.Server.Runs;
 /// <c>heartbeatResume</c> or the end of the run, a <c>connectionHold</c> closes the
 /// connections of a key on the named channels and has every connect of that key on them
 /// refused until the run's <c>connectionRelease</c> or the end of the run. Data is never held
-/// back. Every directive that fires is written to the timeline of its run.
+/// back. A <c>retentionEnd</c> and a <c>recoveryWait</c> touch no connection: they act on the
+/// state and the clock of the run. Every directive that fires is written to the timeline of its run.
 /// </summary>
 internal sealed class RunFaults : IHeartbeatSilence
 {
@@ -260,6 +261,12 @@ internal sealed class RunFaults : IHeartbeatSilence
                     }
 
                     break;
+                case Directives.RetentionEnd:
+                    StateOf(run).EndRetention();
+                    break;
+                case Directives.RecoveryWait:
+                    run.WaitsForRecovery(directive, at, StateOf(run).MatchIds);
+                    break;
                 default:
                     throw new InvalidOperationException($"No directive '{directive.Directive}'.");
             }
@@ -309,6 +316,9 @@ internal sealed class RunFaults : IHeartbeatSilence
                     .ToArray();
         }
     }
+
+    private static RunFeedState StateOf(Run run) =>
+        run.Feed?.State ?? throw new InvalidOperationException("The run has no state yet.");
 
     /// <summary>A run begins a silence or a hold of a key on a channel.</summary>
     private static void Begin(Dictionary<(Guid apiKey, string channel), HashSet<string>> faults, (Guid apiKey, string channel) fault, string runId)
