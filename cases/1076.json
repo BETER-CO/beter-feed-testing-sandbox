@@ -1,0 +1,596 @@
+{
+  "caseId": 1076,
+  "version": "2.0.0",
+  "description": "A start time with a fraction of a second: an Efootball (FIFA) match booked for the next day has a `startDate` written without fractional seconds; then one time_table message reschedules the start, about 7 minutes later at normal speed, and the new `startDate` is written with fractional seconds; the case ends with the match not started.",
+  "class": "lifecycle",
+  "sport": 6,
+  "tags": [
+    "content",
+    "lifecycle",
+    "efootball"
+  ],
+  "source": {
+    "kind": "mixed",
+    "matchId": "01a27f87-5cb1-71b3-8874-6a158c3fe987",
+    "date": "2026-12-16",
+    "authoredSteps": [
+      "A copy of the time_table State with `startDate` moved to a time that carries a fraction of a second, and with `timestamp` and `offset` later than those of the State it copies: the start of the match is rescheduled. The recorded State has a `startDate` without a fraction of a second; the Valorant example of the documentation carries one."
+    ]
+  },
+  "contract": {
+    "fetchedAt": "2026-10-31",
+    "newestChange": "2026-10-01"
+  },
+  "covers": [
+    {
+      "page": "feed/time-table-feed/data-contracts-tt",
+      "section": "JSON Specification"
+    },
+    {
+      "page": "feed/time-table-feed/data-contracts-tt",
+      "section": "Valorant"
+    },
+    {
+      "page": "feed/time-table-feed/general-info-tt",
+      "section": "Rescheduling the start of a Match"
+    }
+  ],
+  "terminal": "abandoned",
+  "start": "onConnect",
+  "maxAcceleration": 20,
+  "duration": 2,
+  "initialState": {
+    "matches": [
+      {
+        "time_table": {
+          "sport": "Fifa",
+          "sportId": 6,
+          "startDate": "2026-12-17T13:46:00Z",
+          "status": 1,
+          "country": {
+            "id": "54dee6c1-fbe7-421e-b717-29f3bb0eca66",
+            "name": {
+              "en": "Ukraine (UA)",
+              "ru": "Ukraine (UA)"
+            }
+          },
+          "category": {
+            "id": "659ce81f-999b-451c-9787-8f19c9d860ca",
+            "name": {
+              "en": "Ukraine",
+              "ru": "Ukraine"
+            }
+          },
+          "league": {
+            "competitorType": 0,
+            "brand": {
+              "id": "3c119bb7-cffd-4eec-a970-0d75b2c756ec",
+              "name": {
+                "en": "ESportsBattle",
+                "ru": "ESportsBattle"
+              }
+            },
+            "id": "520051a3-2de5-4d1d-b69b-8bd5b00f8649",
+            "name": {
+              "en": "FA Cup",
+              "ru": "FA Cup"
+            }
+          },
+          "tournament": {
+            "id": "01a27f87-3ed9-7adc-867d-ba4b0c7dfaf3",
+            "name": {
+              "en": "FA Cup 2026-12-17",
+              "ru": "FA Cup 2026-12-17"
+            }
+          },
+          "venue": {
+            "console": "console-11",
+            "id": "39af678c-c6ba-4e10-b5be-1fbad04ef33c",
+            "name": {
+              "en": "Stamford Bridge",
+              "ru": "Stamford Bridge"
+            }
+          },
+          "participants": [
+            {
+              "team": {
+                "id": "fefe69ab-48ae-493b-8163-0d856aa48511",
+                "name": {
+                  "en": "Aston Villa",
+                  "ru": "Aston Villa"
+                }
+              },
+              "id": "f59485cc-fc3f-46cc-9a3f-93736061058b",
+              "name": {
+                "en": "Gaga",
+                "ru": "Gaga"
+              }
+            },
+            {
+              "team": {
+                "id": "736489ed-6d26-4820-b527-b28ec3d9340f",
+                "name": {
+                  "en": "Newcastle",
+                  "ru": "Newcastle"
+                }
+              },
+              "id": "019eea22-32c5-71fa-9991-f018652a549e",
+              "name": {
+                "en": "Jokadinho",
+                "ru": "Jokadinho"
+              }
+            }
+          ],
+          "participantStructure": [
+            {
+              "id": "f59485cc-fc3f-46cc-9a3f-93736061058b",
+              "participantType": 3,
+              "order": 1,
+              "name": "Gaga",
+              "attributes": {
+                "nickname": "Gaga"
+              },
+              "composition": [
+                {
+                  "id": "fefe69ab-48ae-493b-8163-0d856aa48511",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Aston Villa",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            },
+            {
+              "id": "019eea22-32c5-71fa-9991-f018652a549e",
+              "participantType": 3,
+              "order": 2,
+              "name": "Jokadinho",
+              "attributes": {
+                "nickname": "Jokadinho"
+              },
+              "composition": [
+                {
+                  "id": "736489ed-6d26-4820-b527-b28ec3d9340f",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Newcastle",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            }
+          ],
+          "timestamp": 1797435907934,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 3,
+          "offset": 1704777488953,
+          "extra": {
+            "realTimeDuration": "4",
+            "format": "2x4",
+            "onlineMode": "1"
+          },
+          "excludedParticipants": [],
+          "id": "01a27f87-5cb1-71b3-8874-6a158c3fe987",
+          "name": {
+            "en": "Aston Villa (Gaga) - Newcastle (Jokadinho)",
+            "ru": "Aston Villa (Gaga) - Newcastle (Jokadinho)"
+          }
+        },
+        "scoreboard": {
+          "id": "01a27f87-5cb1-71b3-8874-6a158c3fe987",
+          "sportId": 6,
+          "stage": 1,
+          "scores": [
+            {
+              "interval": 1,
+              "result": 1,
+              "score": "0-0"
+            },
+            {
+              "interval": 18,
+              "result": 1,
+              "score": "0-0"
+            },
+            {
+              "interval": 1,
+              "result": 43,
+              "score": "0-0"
+            },
+            {
+              "interval": 18,
+              "result": 43,
+              "score": "0-0"
+            }
+          ],
+          "playerProps": [],
+          "winners": [],
+          "timer": {
+            "timeStamp": 1797435907820,
+            "timerValue": 0,
+            "accelerationFactor": 11.25,
+            "enabled": false,
+            "direction": 0
+          },
+          "regulations": {
+            "realTimeDuration": 4
+          },
+          "timestamp": 1797435907853,
+          "msgType": 3,
+          "offset": 1704777488946
+        }
+      }
+    ]
+  },
+  "script": [
+    {
+      "at": 0,
+      "channel": "time_table",
+      "messageType": "time_table",
+      "value": [
+        {
+          "sport": "Fifa",
+          "sportId": 6,
+          "startDate": "2026-12-17T13:46:00Z",
+          "status": 1,
+          "country": {
+            "id": "54dee6c1-fbe7-421e-b717-29f3bb0eca66",
+            "name": {
+              "en": "Ukraine (UA)",
+              "ru": "Ukraine (UA)"
+            }
+          },
+          "category": {
+            "id": "659ce81f-999b-451c-9787-8f19c9d860ca",
+            "name": {
+              "en": "Ukraine",
+              "ru": "Ukraine"
+            }
+          },
+          "league": {
+            "competitorType": 0,
+            "brand": {
+              "id": "3c119bb7-cffd-4eec-a970-0d75b2c756ec",
+              "name": {
+                "en": "ESportsBattle",
+                "ru": "ESportsBattle"
+              }
+            },
+            "id": "520051a3-2de5-4d1d-b69b-8bd5b00f8649",
+            "name": {
+              "en": "FA Cup",
+              "ru": "FA Cup"
+            }
+          },
+          "tournament": {
+            "id": "01a27f87-3ed9-7adc-867d-ba4b0c7dfaf3",
+            "name": {
+              "en": "FA Cup 2026-12-17",
+              "ru": "FA Cup 2026-12-17"
+            }
+          },
+          "venue": {
+            "console": "console-11",
+            "id": "39af678c-c6ba-4e10-b5be-1fbad04ef33c",
+            "name": {
+              "en": "Stamford Bridge",
+              "ru": "Stamford Bridge"
+            }
+          },
+          "participants": [
+            {
+              "team": {
+                "id": "fefe69ab-48ae-493b-8163-0d856aa48511",
+                "name": {
+                  "en": "Aston Villa",
+                  "ru": "Aston Villa"
+                }
+              },
+              "id": "f59485cc-fc3f-46cc-9a3f-93736061058b",
+              "name": {
+                "en": "Gaga",
+                "ru": "Gaga"
+              }
+            },
+            {
+              "team": {
+                "id": "736489ed-6d26-4820-b527-b28ec3d9340f",
+                "name": {
+                  "en": "Newcastle",
+                  "ru": "Newcastle"
+                }
+              },
+              "id": "019eea22-32c5-71fa-9991-f018652a549e",
+              "name": {
+                "en": "Jokadinho",
+                "ru": "Jokadinho"
+              }
+            }
+          ],
+          "participantStructure": [
+            {
+              "id": "f59485cc-fc3f-46cc-9a3f-93736061058b",
+              "participantType": 3,
+              "order": 1,
+              "name": "Gaga",
+              "attributes": {
+                "nickname": "Gaga"
+              },
+              "composition": [
+                {
+                  "id": "fefe69ab-48ae-493b-8163-0d856aa48511",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Aston Villa",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            },
+            {
+              "id": "019eea22-32c5-71fa-9991-f018652a549e",
+              "participantType": 3,
+              "order": 2,
+              "name": "Jokadinho",
+              "attributes": {
+                "nickname": "Jokadinho"
+              },
+              "composition": [
+                {
+                  "id": "736489ed-6d26-4820-b527-b28ec3d9340f",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Newcastle",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            }
+          ],
+          "broadcastUrl": "https://smdvks.live/embed.php/?match_id=47998948&type=s",
+          "timestamp": 1797436205768,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704777510802,
+          "extra": {
+            "realTimeDuration": "4",
+            "format": "2x4",
+            "onlineMode": "1"
+          },
+          "excludedParticipants": [],
+          "id": "01a27f87-5cb1-71b3-8874-6a158c3fe987",
+          "name": {
+            "en": "Aston Villa (Gaga) - Newcastle (Jokadinho)",
+            "ru": "Aston Villa (Gaga) - Newcastle (Jokadinho)"
+          }
+        }
+      ]
+    },
+    {
+      "at": 2000,
+      "channel": "time_table",
+      "messageType": "time_table",
+      "value": [
+        {
+          "sport": "Fifa",
+          "sportId": 6,
+          "startDate": "2026-12-17T13:52:56.359Z",
+          "status": 1,
+          "country": {
+            "id": "54dee6c1-fbe7-421e-b717-29f3bb0eca66",
+            "name": {
+              "en": "Ukraine (UA)",
+              "ru": "Ukraine (UA)"
+            }
+          },
+          "category": {
+            "id": "659ce81f-999b-451c-9787-8f19c9d860ca",
+            "name": {
+              "en": "Ukraine",
+              "ru": "Ukraine"
+            }
+          },
+          "league": {
+            "competitorType": 0,
+            "brand": {
+              "id": "3c119bb7-cffd-4eec-a970-0d75b2c756ec",
+              "name": {
+                "en": "ESportsBattle",
+                "ru": "ESportsBattle"
+              }
+            },
+            "id": "520051a3-2de5-4d1d-b69b-8bd5b00f8649",
+            "name": {
+              "en": "FA Cup",
+              "ru": "FA Cup"
+            }
+          },
+          "tournament": {
+            "id": "01a27f87-3ed9-7adc-867d-ba4b0c7dfaf3",
+            "name": {
+              "en": "FA Cup 2026-12-17",
+              "ru": "FA Cup 2026-12-17"
+            }
+          },
+          "venue": {
+            "console": "console-11",
+            "id": "39af678c-c6ba-4e10-b5be-1fbad04ef33c",
+            "name": {
+              "en": "Stamford Bridge",
+              "ru": "Stamford Bridge"
+            }
+          },
+          "participants": [
+            {
+              "team": {
+                "id": "fefe69ab-48ae-493b-8163-0d856aa48511",
+                "name": {
+                  "en": "Aston Villa",
+                  "ru": "Aston Villa"
+                }
+              },
+              "id": "f59485cc-fc3f-46cc-9a3f-93736061058b",
+              "name": {
+                "en": "Gaga",
+                "ru": "Gaga"
+              }
+            },
+            {
+              "team": {
+                "id": "736489ed-6d26-4820-b527-b28ec3d9340f",
+                "name": {
+                  "en": "Newcastle",
+                  "ru": "Newcastle"
+                }
+              },
+              "id": "019eea22-32c5-71fa-9991-f018652a549e",
+              "name": {
+                "en": "Jokadinho",
+                "ru": "Jokadinho"
+              }
+            }
+          ],
+          "participantStructure": [
+            {
+              "id": "f59485cc-fc3f-46cc-9a3f-93736061058b",
+              "participantType": 3,
+              "order": 1,
+              "name": "Gaga",
+              "attributes": {
+                "nickname": "Gaga"
+              },
+              "composition": [
+                {
+                  "id": "fefe69ab-48ae-493b-8163-0d856aa48511",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Aston Villa",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            },
+            {
+              "id": "019eea22-32c5-71fa-9991-f018652a549e",
+              "participantType": 3,
+              "order": 2,
+              "name": "Jokadinho",
+              "attributes": {
+                "nickname": "Jokadinho"
+              },
+              "composition": [
+                {
+                  "id": "736489ed-6d26-4820-b527-b28ec3d9340f",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Newcastle",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            }
+          ],
+          "broadcastUrl": "https://smdvks.live/embed.php/?match_id=47998948&type=s",
+          "timestamp": 1797436207768,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704777510803,
+          "extra": {
+            "realTimeDuration": "4",
+            "format": "2x4",
+            "onlineMode": "1"
+          },
+          "excludedParticipants": [],
+          "id": "01a27f87-5cb1-71b3-8874-6a158c3fe987",
+          "name": {
+            "en": "Aston Villa (Gaga) - Newcastle (Jokadinho)",
+            "ru": "Aston Villa (Gaga) - Newcastle (Jokadinho)"
+          }
+        }
+      ]
+    }
+  ],
+  "expected": [
+    {
+      "id": "EX-1076-1",
+      "when": 0,
+      "behaviour": "The integration reads `startDate` of this time_table message, written without fractional seconds, as the date and time UTC in ISO 8601 of the planned start of the Match.",
+      "cites": [
+        {
+          "page": "feed/time-table-feed/data-contracts-tt",
+          "section": "JSON Specification"
+        }
+      ],
+      "basis": "documented"
+    },
+    {
+      "id": "EX-1076-2",
+      "when": 1,
+      "behaviour": "The integration reads `startDate` of this time_table message, written with fractional seconds as the `startDate` of the Valorant example is, as the date and time UTC in ISO 8601, and takes the change as the rescheduling of the start of the Match: `startDate` changes to the actual date and time, and no additional actions are required.",
+      "cites": [
+        {
+          "page": "feed/time-table-feed/data-contracts-tt",
+          "section": "JSON Specification"
+        },
+        {
+          "page": "feed/time-table-feed/data-contracts-tt",
+          "section": "Valorant"
+        },
+        {
+          "page": "feed/time-table-feed/general-info-tt",
+          "section": "Rescheduling the start of a Match"
+        }
+      ],
+      "basis": "documented"
+    }
+  ],
+  "exposes": {
+    "terminal": "abandoned",
+    "messages": {
+      "time_table": {
+        "sent": 3,
+        "byMsgType": {
+          "1": 2,
+          "3": 1
+        }
+      },
+      "scoreboard": {
+        "sent": 1,
+        "byMsgType": {
+          "3": 1
+        }
+      }
+    },
+    "offsets": {
+      "time_table": {
+        "first": 1,
+        "last": 4,
+        "resent": 0
+      },
+      "scoreboard": {
+        "first": 2,
+        "last": 2,
+        "resent": 0
+      }
+    },
+    "matches": [
+      {
+        "finalState": "Not Started",
+        "marketsByStatus": {
+          "Opened": 0,
+          "Removed": 0,
+          "Resulted": 0
+        },
+        "incidentsByType": {}
+      }
+    ],
+    "directives": [],
+    "observed": [
+      "connections",
+      "snapshots"
+    ]
+  }
+}
