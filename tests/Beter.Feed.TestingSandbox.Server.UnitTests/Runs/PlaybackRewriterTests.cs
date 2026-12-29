@@ -293,11 +293,11 @@ public class PlaybackRewriterTests
 
             var timeTable = Item<TimeTableItemModel>(messages[0]);
             Assert.Equal(started, timeTable.Timestamp);
-            Assert.Equal(Shifted(TimeTableBase + 3_600_000, TimeTableBase), new DateTimeOffset(timeTable.StartDate!.Value).ToUnixTimeMilliseconds());
+            Assert.Equal(WholeSeconds(Shifted(TimeTableBase + 3_600_000, TimeTableBase)), new DateTimeOffset(timeTable.StartDate!.Value).ToUnixTimeMilliseconds());
             Assert.Equal(DateTimeKind.Utc, timeTable.StartDate.Value.Kind);
             var laterTimeTable = Item<TimeTableItemModel>(messages[4]);
             Assert.Equal(Shifted(TimeTableBase + 2000, TimeTableBase), laterTimeTable.Timestamp);
-            Assert.Equal(Shifted(TimeTableBase + 3_602_000, TimeTableBase), new DateTimeOffset(laterTimeTable.StartDate!.Value).ToUnixTimeMilliseconds());
+            Assert.Equal(WholeSeconds(Shifted(TimeTableBase + 3_602_000, TimeTableBase)), new DateTimeOffset(laterTimeTable.StartDate!.Value).ToUnixTimeMilliseconds());
             Assert.Null(Item<TimeTableItemModel>(messages[10]).StartDate);
 
             Assert.Equal(started, Item<TradingInfoModel>(messages[1]).Timestamp);
@@ -341,6 +341,81 @@ public class PlaybackRewriterTests
         Assert.Equal(Shifted(TradingBase + 99_500, TradingBase), Item<TradingInfoModel>(messages[5]).Timestamp);
         Assert.Equal(StartedAt.UtcDateTime, Item<IncidentModel>(messages[2]).Date);
         Assert.Equal(Shifted(TimeTableBase + 100_000, TimeTableBase + 500), new DateTimeOffset(Item<IncidentModel>(messages[6]).Date).ToUnixTimeMilliseconds());
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(20)]
+    public void Rewrite_MovesAStartDateByWholeSeconds_SoItKeepsThePartOfASecondItWasRecordedWith(double acceleration)
+    {
+        // "m1" has a startDate of whole seconds, "m2" one 1.359 s later; the run starts at a part of a second.
+        using var script = CaseScript.Parse(JsonDocument.Parse("""
+            {
+              "script": [
+                { "at": 0, "channel": "time_table", "messageType": "time_table", "value": [
+                  { "id": "m1", "status": 1, "startDate": "2024-07-03T10:46:40Z", "timestamp": 1720000000000, "msgType": 1 } ] },
+                { "at": 1000, "channel": "time_table", "messageType": "time_table", "value": [
+                  { "id": "m2", "status": 1, "startDate": "2024-07-03T10:46:41.359Z", "timestamp": 1720000001000, "msgType": 1 } ] }
+              ]
+            }
+            """));
+        var startedAt = StartedAt.AddMilliseconds(457);
+        var rewriter = new PlaybackRewriter(startedAt, acceleration, new OffsetSequence(), script.Bases);
+        var started = startedAt.ToUnixTimeMilliseconds();
+        long Planned(long recorded) => started + (long)Math.Round((recorded - TimeTableBase) / acceleration);
+
+        var messages = script.Timeline.Select(rewriter.Rewrite).ToArray();
+
+        var whole = Item<TimeTableItemModel>(messages[0]).StartDate!.Value;
+        var withPart = Item<TimeTableItemModel>(messages[1]).StartDate!.Value;
+        Assert.Equal(WholeSeconds(Planned(TimeTableBase + 3_600_000)), new DateTimeOffset(whole).ToUnixTimeMilliseconds());
+        Assert.Equal(WholeSeconds(Planned(TimeTableBase + 3_601_000)) + 359, new DateTimeOffset(withPart).ToUnixTimeMilliseconds());
+        Assert.Equal(DateTimeKind.Utc, withPart.Kind);
+        Assert.DoesNotContain(".", JsonSerializer.Serialize(whole), StringComparison.Ordinal);
+        Assert.EndsWith(".359Z\"", JsonSerializer.Serialize(withPart), StringComparison.Ordinal);
+    }
+
+    // Two startDates recorded 200 ms apart, in two seconds: 10:46:40.900 and 10:46:41.100.
+    private const string CloseStartsScript = """
+        {
+          "script": [
+            { "at": 0, "channel": "time_table", "messageType": "time_table", "value": [
+              { "id": "m1", "status": 1, "startDate": "2024-07-03T10:46:40.9Z", "timestamp": 1720000000000, "msgType": 1 } ] },
+            { "at": 1000, "channel": "time_table", "messageType": "time_table", "value": [
+              { "id": "m2", "status": 1, "startDate": "2024-07-03T10:46:41.1Z", "timestamp": 1720000001000, "msgType": 1 } ] }
+          ]
+        }
+        """;
+
+    [Fact]
+    public void Rewrite_AtNormalSpeed_MovesEveryStartDateByTheSameWholeSeconds_SoTheirOrderAndDistanceStay()
+    {
+        using var script = CaseScript.Parse(JsonDocument.Parse(CloseStartsScript));
+        var startedAt = StartedAt.AddMilliseconds(250);
+        var rewriter = new PlaybackRewriter(startedAt, 1, new OffsetSequence(), script.Bases);
+
+        var messages = script.Timeline.Select(rewriter.Rewrite).ToArray();
+
+        var first = Item<TimeTableItemModel>(messages[0]).StartDate!.Value;
+        var second = Item<TimeTableItemModel>(messages[1]).StartDate!.Value;
+        Assert.Equal(TimeSpan.FromMilliseconds(200), second - first);
+        Assert.Equal(WholeSeconds(startedAt.ToUnixTimeMilliseconds() + 3_600_000) + 900, new DateTimeOffset(first).ToUnixTimeMilliseconds());
+    }
+
+    [Fact]
+    public void Rewrite_AboveNormalSpeed_KeepsThePartOfASecond_SoTwoCloseStartDatesMayChangeOrderWithinASecond()
+    {
+        // At 20 the whole seconds, recorded 1 s apart, are 50 ms apart and land on one second.
+        using var script = CaseScript.Parse(JsonDocument.Parse(CloseStartsScript));
+        var rewriter = new PlaybackRewriter(StartedAt, 20, new OffsetSequence(), script.Bases);
+
+        var messages = script.Timeline.Select(rewriter.Rewrite).ToArray();
+
+        var first = Item<TimeTableItemModel>(messages[0]).StartDate!.Value;
+        var second = Item<TimeTableItemModel>(messages[1]).StartDate!.Value;
+        Assert.Equal(900, first.Millisecond);
+        Assert.Equal(100, second.Millisecond);
+        Assert.Equal(TimeSpan.FromMilliseconds(800), first - second);
     }
 
     [Theory]
@@ -418,6 +493,8 @@ public class PlaybackRewriterTests
     }
 
     private static T Item<T>(PlaybackMessage message) => Assert.Single((T[])message.Payload);
+
+    private static long WholeSeconds(long milliseconds) => (long)Math.Round(milliseconds / 1000d, MidpointRounding.AwayFromZero) * 1000;
 
     private static IEnumerable<string> Ids(object payload) => payload switch
     {
