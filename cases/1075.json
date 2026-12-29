@@ -1,0 +1,680 @@
+{
+  "caseId": 1075,
+  "version": "2.0.0",
+  "description": "A cancelled match gone from the connect load: an Efootball (FIFA) match is booked, never opens a market and is canceled before its start; the server then closes the connections of the four channels and refuses every connect, and while the consumer is held away the match leaves the booked matches; the Feed removes a cancelled match 5 hours after its `startDate`, and the script plays that removal early, seconds after the cancellation and with `startDate` still ahead; when the server takes connects again, a consumer that returns receives no item of the match in the ConnectionSnapshot of any channel, and no message of it after.",
+  "class": "connect-state",
+  "sport": 6,
+  "tags": [
+    "resilience",
+    "connect-state",
+    "efootball"
+  ],
+  "source": {
+    "kind": "mixed",
+    "matchId": "01a27f87-5cb1-71b3-8874-6a158c3fe987",
+    "date": "2026-12-16",
+    "authoredSteps": [
+      "connectionHold on time_table, trading, scoreboard, incident at 62924800 ms",
+      "connectionRelease on time_table, trading, scoreboard, incident at 62928800 ms",
+      "The cancelled match leaves the booked matches while the consumer is held away: its Match ID goes to OnSubscriptionsRemove of the four channels, which no connection receives. The entry stands for the removal a cancelled match gets on its own 5 hours after its `startDate`; the script does not play the 5 hours, so the match leaves while its `startDate` is still ahead.",
+      "`deleted` taken out of the time_table State of the cancellation: the recorded match was deleted manually, the case shows a cancellation",
+      "silent gaps above 5 s shortened to 5 s: 2"
+    ]
+  },
+  "contract": {
+    "fetchedAt": "2026-10-31",
+    "newestChange": "2026-10-01"
+  },
+  "covers": [
+    {
+      "page": "feed/time-table-feed/general-info-tt",
+      "section": "Managing Bookings and Event Updates"
+    },
+    {
+      "page": "feed/time-table-feed/general-info-tt",
+      "section": "Cancellation of Match before start"
+    }
+  ],
+  "terminal": "Canceled",
+  "start": "onConnect",
+  "maxAcceleration": 20,
+  "duration": 16,
+  "initialState": {
+    "matches": []
+  },
+  "script": [
+    {
+      "at": 0,
+      "channel": "time_table",
+      "messageType": "time_table",
+      "value": [
+        {
+          "sport": "Fifa",
+          "sportId": 6,
+          "startDate": "2026-12-16T20:17:27.2Z",
+          "status": 1,
+          "country": {
+            "id": "54dee6c1-fbe7-421e-b717-29f3bb0eca66",
+            "name": {
+              "en": "Ukraine (UA)",
+              "ru": "Ukraine (UA)"
+            }
+          },
+          "category": {
+            "id": "659ce81f-999b-451c-9787-8f19c9d860ca",
+            "name": {
+              "en": "Ukraine",
+              "ru": "Ukraine"
+            }
+          },
+          "league": {
+            "competitorType": 0,
+            "brand": {
+              "id": "3c119bb7-cffd-4eec-a970-0d75b2c756ec",
+              "name": {
+                "en": "ESportsBattle",
+                "ru": "ESportsBattle"
+              }
+            },
+            "id": "520051a3-2de5-4d1d-b69b-8bd5b00f8649",
+            "name": {
+              "en": "FA Cup",
+              "ru": "FA Cup"
+            }
+          },
+          "tournament": {
+            "id": "01a27f87-3ed9-7adc-867d-ba4b0c7dfaf3",
+            "name": {
+              "en": "FA Cup 2026-12-17",
+              "ru": "FA Cup 2026-12-17"
+            }
+          },
+          "venue": {
+            "console": "console-11",
+            "id": "39af678c-c6ba-4e10-b5be-1fbad04ef33c",
+            "name": {
+              "en": "Stamford Bridge",
+              "ru": "Stamford Bridge"
+            }
+          },
+          "participants": [
+            {
+              "team": {
+                "id": "fefe69ab-48ae-493b-8163-0d856aa48511",
+                "name": {
+                  "en": "Aston Villa",
+                  "ru": "Aston Villa"
+                }
+              },
+              "id": "f59485cc-fc3f-46cc-9a3f-93736061058b",
+              "name": {
+                "en": "Gaga",
+                "ru": "Gaga"
+              }
+            },
+            {
+              "team": {
+                "id": "736489ed-6d26-4820-b527-b28ec3d9340f",
+                "name": {
+                  "en": "Newcastle",
+                  "ru": "Newcastle"
+                }
+              },
+              "id": "019eea22-32c5-71fa-9991-f018652a549e",
+              "name": {
+                "en": "Jokadinho",
+                "ru": "Jokadinho"
+              }
+            }
+          ],
+          "participantStructure": [
+            {
+              "id": "f59485cc-fc3f-46cc-9a3f-93736061058b",
+              "participantType": 3,
+              "order": 1,
+              "name": "Gaga",
+              "attributes": {
+                "nickname": "Gaga"
+              },
+              "composition": [
+                {
+                  "id": "fefe69ab-48ae-493b-8163-0d856aa48511",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Aston Villa",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            },
+            {
+              "id": "019eea22-32c5-71fa-9991-f018652a549e",
+              "participantType": 3,
+              "order": 2,
+              "name": "Jokadinho",
+              "attributes": {
+                "nickname": "Jokadinho"
+              },
+              "composition": [
+                {
+                  "id": "736489ed-6d26-4820-b527-b28ec3d9340f",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Newcastle",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            }
+          ],
+          "timestamp": 1797435907934,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 3,
+          "offset": 1704777488953,
+          "extra": {
+            "realTimeDuration": "4",
+            "format": "2x4",
+            "onlineMode": "1"
+          },
+          "excludedParticipants": [],
+          "id": "01a27f87-5cb1-71b3-8874-6a158c3fe987",
+          "name": {
+            "en": "Aston Villa (Gaga) - Newcastle (Jokadinho)",
+            "ru": "Aston Villa (Gaga) - Newcastle (Jokadinho)"
+          }
+        }
+      ]
+    },
+    {
+      "at": 0,
+      "channel": "scoreboard",
+      "messageType": "scoreboard",
+      "value": [
+        {
+          "id": "01a27f87-5cb1-71b3-8874-6a158c3fe987",
+          "sportId": 6,
+          "stage": 1,
+          "scores": [
+            {
+              "interval": 1,
+              "result": 1,
+              "score": "0-0"
+            },
+            {
+              "interval": 18,
+              "result": 1,
+              "score": "0-0"
+            },
+            {
+              "interval": 1,
+              "result": 43,
+              "score": "0-0"
+            },
+            {
+              "interval": 18,
+              "result": 43,
+              "score": "0-0"
+            }
+          ],
+          "playerProps": [],
+          "winners": [],
+          "timer": {
+            "timeStamp": 1797435907820,
+            "timerValue": 0,
+            "accelerationFactor": 11.25,
+            "enabled": false,
+            "direction": 0
+          },
+          "regulations": {
+            "realTimeDuration": 4
+          },
+          "timestamp": 1797435907853,
+          "msgType": 3,
+          "offset": 1704777488946
+        }
+      ]
+    },
+    {
+      "at": 5000,
+      "channel": "time_table",
+      "messageType": "time_table",
+      "value": [
+        {
+          "sport": "Fifa",
+          "sportId": 6,
+          "startDate": "2026-12-16T20:17:27.2Z",
+          "status": 1,
+          "country": {
+            "id": "54dee6c1-fbe7-421e-b717-29f3bb0eca66",
+            "name": {
+              "en": "Ukraine (UA)",
+              "ru": "Ukraine (UA)"
+            }
+          },
+          "category": {
+            "id": "659ce81f-999b-451c-9787-8f19c9d860ca",
+            "name": {
+              "en": "Ukraine",
+              "ru": "Ukraine"
+            }
+          },
+          "league": {
+            "competitorType": 0,
+            "brand": {
+              "id": "3c119bb7-cffd-4eec-a970-0d75b2c756ec",
+              "name": {
+                "en": "ESportsBattle",
+                "ru": "ESportsBattle"
+              }
+            },
+            "id": "520051a3-2de5-4d1d-b69b-8bd5b00f8649",
+            "name": {
+              "en": "FA Cup",
+              "ru": "FA Cup"
+            }
+          },
+          "tournament": {
+            "id": "01a27f87-3ed9-7adc-867d-ba4b0c7dfaf3",
+            "name": {
+              "en": "FA Cup 2026-12-17",
+              "ru": "FA Cup 2026-12-17"
+            }
+          },
+          "venue": {
+            "console": "console-11",
+            "id": "39af678c-c6ba-4e10-b5be-1fbad04ef33c",
+            "name": {
+              "en": "Stamford Bridge",
+              "ru": "Stamford Bridge"
+            }
+          },
+          "participants": [
+            {
+              "team": {
+                "id": "fefe69ab-48ae-493b-8163-0d856aa48511",
+                "name": {
+                  "en": "Aston Villa",
+                  "ru": "Aston Villa"
+                }
+              },
+              "id": "f59485cc-fc3f-46cc-9a3f-93736061058b",
+              "name": {
+                "en": "Gaga",
+                "ru": "Gaga"
+              }
+            },
+            {
+              "team": {
+                "id": "736489ed-6d26-4820-b527-b28ec3d9340f",
+                "name": {
+                  "en": "Newcastle",
+                  "ru": "Newcastle"
+                }
+              },
+              "id": "019eea22-32c5-71fa-9991-f018652a549e",
+              "name": {
+                "en": "Jokadinho",
+                "ru": "Jokadinho"
+              }
+            }
+          ],
+          "participantStructure": [
+            {
+              "id": "f59485cc-fc3f-46cc-9a3f-93736061058b",
+              "participantType": 3,
+              "order": 1,
+              "name": "Gaga",
+              "attributes": {
+                "nickname": "Gaga"
+              },
+              "composition": [
+                {
+                  "id": "fefe69ab-48ae-493b-8163-0d856aa48511",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Aston Villa",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            },
+            {
+              "id": "019eea22-32c5-71fa-9991-f018652a549e",
+              "participantType": 3,
+              "order": 2,
+              "name": "Jokadinho",
+              "attributes": {
+                "nickname": "Jokadinho"
+              },
+              "composition": [
+                {
+                  "id": "736489ed-6d26-4820-b527-b28ec3d9340f",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Newcastle",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            }
+          ],
+          "broadcastUrl": "https://smdvks.live/embed.php/?match_id=47998948&type=s",
+          "timestamp": 1797435919865,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704777510802,
+          "extra": {
+            "realTimeDuration": "4",
+            "format": "2x4",
+            "onlineMode": "1"
+          },
+          "excludedParticipants": [],
+          "id": "01a27f87-5cb1-71b3-8874-6a158c3fe987",
+          "name": {
+            "en": "Aston Villa (Gaga) - Newcastle (Jokadinho)",
+            "ru": "Aston Villa (Gaga) - Newcastle (Jokadinho)"
+          }
+        }
+      ]
+    },
+    {
+      "at": 10000,
+      "channel": "time_table",
+      "messageType": "time_table",
+      "value": [
+        {
+          "sport": "Fifa",
+          "sportId": 6,
+          "startDate": "2026-12-16T20:17:27.2Z",
+          "status": 5,
+          "country": {
+            "id": "54dee6c1-fbe7-421e-b717-29f3bb0eca66",
+            "name": {
+              "en": "Ukraine (UA)",
+              "ru": "Ukraine (UA)"
+            }
+          },
+          "category": {
+            "id": "659ce81f-999b-451c-9787-8f19c9d860ca",
+            "name": {
+              "en": "Ukraine",
+              "ru": "Ukraine"
+            }
+          },
+          "league": {
+            "competitorType": 0,
+            "brand": {
+              "id": "3c119bb7-cffd-4eec-a970-0d75b2c756ec",
+              "name": {
+                "en": "ESportsBattle",
+                "ru": "ESportsBattle"
+              }
+            },
+            "id": "520051a3-2de5-4d1d-b69b-8bd5b00f8649",
+            "name": {
+              "en": "FA Cup",
+              "ru": "FA Cup"
+            }
+          },
+          "tournament": {
+            "id": "01a27f87-3ed9-7adc-867d-ba4b0c7dfaf3",
+            "name": {
+              "en": "FA Cup 2026-12-17",
+              "ru": "FA Cup 2026-12-17"
+            }
+          },
+          "venue": {
+            "console": "console-11",
+            "id": "39af678c-c6ba-4e10-b5be-1fbad04ef33c",
+            "name": {
+              "en": "Stamford Bridge",
+              "ru": "Stamford Bridge"
+            }
+          },
+          "participants": [
+            {
+              "team": {
+                "id": "fefe69ab-48ae-493b-8163-0d856aa48511",
+                "name": {
+                  "en": "Aston Villa",
+                  "ru": "Aston Villa"
+                }
+              },
+              "id": "f59485cc-fc3f-46cc-9a3f-93736061058b",
+              "name": {
+                "en": "Gaga",
+                "ru": "Gaga"
+              }
+            },
+            {
+              "team": {
+                "id": "736489ed-6d26-4820-b527-b28ec3d9340f",
+                "name": {
+                  "en": "Newcastle",
+                  "ru": "Newcastle"
+                }
+              },
+              "id": "019eea22-32c5-71fa-9991-f018652a549e",
+              "name": {
+                "en": "Jokadinho",
+                "ru": "Jokadinho"
+              }
+            }
+          ],
+          "participantStructure": [
+            {
+              "id": "f59485cc-fc3f-46cc-9a3f-93736061058b",
+              "participantType": 3,
+              "order": 1,
+              "name": "Gaga",
+              "attributes": {
+                "nickname": "Gaga"
+              },
+              "composition": [
+                {
+                  "id": "fefe69ab-48ae-493b-8163-0d856aa48511",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Aston Villa",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            },
+            {
+              "id": "019eea22-32c5-71fa-9991-f018652a549e",
+              "participantType": 3,
+              "order": 2,
+              "name": "Jokadinho",
+              "attributes": {
+                "nickname": "Jokadinho"
+              },
+              "composition": [
+                {
+                  "id": "736489ed-6d26-4820-b527-b28ec3d9340f",
+                  "participantType": 1,
+                  "order": 1,
+                  "name": "Newcastle",
+                  "attributes": {},
+                  "composition": []
+                }
+              ]
+            }
+          ],
+          "broadcastUrl": "https://smdvks.live/embed.php/?match_id=47998948&type=s",
+          "timestamp": 1797435924837,
+          "willBeLive": true,
+          "willBePrematch": true,
+          "msgType": 1,
+          "offset": 1704778062144,
+          "extra": {
+            "realTimeDuration": "4",
+            "format": "2x4",
+            "onlineMode": "1"
+          },
+          "excludedParticipants": [],
+          "id": "01a27f87-5cb1-71b3-8874-6a158c3fe987",
+          "name": {
+            "en": "Aston Villa (Gaga) - Newcastle (Jokadinho)",
+            "ru": "Aston Villa (Gaga) - Newcastle (Jokadinho)"
+          }
+        }
+      ]
+    },
+    {
+      "at": 12000,
+      "directive": "connectionHold",
+      "channels": [
+        "time_table",
+        "trading",
+        "scoreboard",
+        "incident"
+      ]
+    },
+    {
+      "at": 14000,
+      "channel": "time_table",
+      "messageType": "subscriptions_removed",
+      "value": {
+        "ids": [
+          "01a27f87-5cb1-71b3-8874-6a158c3fe987"
+        ]
+      }
+    },
+    {
+      "at": 14000,
+      "channel": "trading",
+      "messageType": "subscriptions_removed",
+      "value": {
+        "ids": [
+          "01a27f87-5cb1-71b3-8874-6a158c3fe987"
+        ]
+      }
+    },
+    {
+      "at": 14000,
+      "channel": "scoreboard",
+      "messageType": "subscriptions_removed",
+      "value": {
+        "ids": [
+          "01a27f87-5cb1-71b3-8874-6a158c3fe987"
+        ]
+      }
+    },
+    {
+      "at": 14000,
+      "channel": "incident",
+      "messageType": "subscriptions_removed",
+      "value": {
+        "ids": [
+          "01a27f87-5cb1-71b3-8874-6a158c3fe987"
+        ]
+      }
+    },
+    {
+      "at": 16000,
+      "directive": "connectionRelease",
+      "channels": [
+        "time_table",
+        "trading",
+        "scoreboard",
+        "incident"
+      ]
+    }
+  ],
+  "expected": [
+    {
+      "id": "EX-1075-1",
+      "when": 3,
+      "behaviour": "The integration takes the change of `status` from NotStarted (1) to Canceled (5) in a time_table Update as the cancellation of the match before its start.",
+      "cites": [
+        {
+          "page": "feed/time-table-feed/general-info-tt",
+          "section": "Cancellation of Match before start"
+        }
+      ],
+      "basis": "documented"
+    },
+    {
+      "id": "EX-1075-2",
+      "when": 9,
+      "behaviour": "The integration connects after the cancelled Match was removed from its booked Matches, which the Feed does automatically 5 hours after the `startDate` and this script does early, with the `startDate` still ahead: the Match is not among the Matches it receives on connect, and no additional Messages pertaining to it are expected or provided.",
+      "cites": [
+        {
+          "page": "feed/time-table-feed/general-info-tt",
+          "section": "Managing Bookings and Event Updates"
+        }
+      ],
+      "basis": "documented"
+    }
+  ],
+  "exposes": {
+    "terminal": "Canceled",
+    "messages": {
+      "time_table": {
+        "sent": 3,
+        "byMsgType": {
+          "1": 2,
+          "3": 1
+        }
+      },
+      "scoreboard": {
+        "sent": 1,
+        "byMsgType": {
+          "3": 1
+        }
+      }
+    },
+    "offsets": {
+      "time_table": {
+        "first": 1,
+        "last": 4,
+        "resent": 0
+      },
+      "scoreboard": {
+        "first": 2,
+        "last": 2,
+        "resent": 0
+      }
+    },
+    "matches": [
+      {
+        "finalState": "Canceled",
+        "marketsByStatus": {
+          "Opened": 0,
+          "Removed": 0,
+          "Resulted": 0
+        },
+        "incidentsByType": {}
+      }
+    ],
+    "directives": [
+      {
+        "scriptIndex": 4,
+        "directive": "connectionHold",
+        "channels": [
+          "time_table",
+          "trading",
+          "scoreboard",
+          "incident"
+        ]
+      },
+      {
+        "scriptIndex": 9,
+        "directive": "connectionRelease",
+        "channels": [
+          "time_table",
+          "trading",
+          "scoreboard",
+          "incident"
+        ]
+      }
+    ],
+    "observed": [
+      "connections",
+      "snapshots"
+    ]
+  }
+}
