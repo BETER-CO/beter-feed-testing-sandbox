@@ -203,7 +203,7 @@ internal sealed class PlaybackRewriter
         item.Timestamp = Shift(item.Timestamp, start);
         if (item.StartDate is { } startDate)
         {
-            item.StartDate = DateTimeOffset.FromUnixTimeMilliseconds(Planned(AsUtc(startDate).ToUnixTimeMilliseconds(), start)).UtcDateTime;
+            item.StartDate = DateTimeOffset.FromUnixTimeMilliseconds(PlannedStart(AsUtc(startDate).ToUnixTimeMilliseconds(), start)).UtcDateTime;
         }
 
         // The item that carries deleted is the one that reports the deletion.
@@ -304,4 +304,17 @@ internal sealed class PlaybackRewriter
     private long Shift(long recorded, long start) => Planned(recorded, start) + Paused;
 
     private long Planned(long recorded, long start) => _startedAt + (long)Math.Round((recorded - start) / _acceleration);
+
+    /// <summary>
+    /// The new time of a recorded <c>startDate</c>: its whole seconds move onto the run
+    /// clock and land on a whole second, and the part of a second it was recorded with is
+    /// kept. A <c>startDate</c> of whole seconds therefore stays one, whatever the instant
+    /// the run started at, and one with a part of a second keeps that part.
+    /// </summary>
+    private long PlannedStart(long recorded, long start)
+    {
+        var part = ((recorded % 1000) + 1000) % 1000;
+        var seconds = (long)Math.Round(Planned(recorded - part, start) / 1000d, MidpointRounding.AwayFromZero);
+        return (seconds * 1000) + part;
+    }
 }

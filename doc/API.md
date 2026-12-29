@@ -146,9 +146,15 @@ Each run rewrites the recorded content:
 - Timestamps: each channel has one base for all matches of the case, the first item of the channel in script order,
   or the first `initialState` item of the channel when the script never sends on it, and
   `new = startedAt + (recorded - base) / acceleration`. This applies to `timestamp` of time_table, trading and
-  scoreboard, `date` of incident, and `startDate` of time_table, which takes the time_table base. Two matches with
+  scoreboard, `date` of incident, and `startDate` of time_table, which takes the time_table base. A `startDate`
+  keeps the form it has in the case file: its whole seconds are moved and rounded to a whole second, and the part
+  of a second it was recorded with is added, so one without a fraction of a second is sent without one, as
+  `2026-01-31T12:00:00Z`, and one with a fraction keeps it. Two matches with
   the same recorded `startDate` keep one `startDate`, and the times of a channel keep their recorded order across
-  matches. The base differs from channel to channel, so the times of two channels do not compare. A scoreboard
+  matches. For `startDate` that order holds at `acceleration` 1, where every `startDate` of a run moves by the same
+  whole number of seconds; at a higher one the whole seconds come closer and the fractions do not, so two values
+  whose whole seconds were recorded less than `acceleration` apart may be sent equal or in the other order, less
+  than a second apart. The base differs from channel to channel, so the times of two channels do not compare. A scoreboard
   `timer.timeStamp` takes the item's new `timestamp`. `deleted` of a time_table item takes the item's new
   `timestamp`. No other field changes. In an item sent after the script clock stood still
   ([Connection hold](#connection-hold), [Recovery wait](#recovery-wait)), `timestamp` and `date` are later by the time it stood. `startDate` is
