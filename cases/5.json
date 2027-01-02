@@ -1,7 +1,7 @@
 {
   "caseId": 5,
-  "version": "2.0.0",
-  "description": "Heartbeat silence during play: in the first half of an Efootball (FIFA) match the heartbeats of all four channels stop for 15 seconds, three missed heartbeats, while the messages continue, then resume; the match plays to the settled finish.",
+  "version": "2.1.0",
+  "description": "Heartbeat silence during play: in the first half of an Efootball (FIFA) match the heartbeats of all four channels stop for 60 seconds, during which one message still arrives on each of the trading, scoreboard and incident channels, then resume; the match plays to the settled finish. The case accepts an acceleration of 3 at most, so the silence lasts at least 20 seconds of real time and at least three heartbeats are missed.",
   "class": "transport-faults",
   "sport": 6,
   "tags": [
@@ -15,7 +15,7 @@
     "date": "2026-12-17",
     "authoredSteps": [
       "heartbeatStop on time_table, trading, scoreboard, incident at 60000 ms",
-      "heartbeatResume on time_table, trading, scoreboard, incident at 75000 ms",
+      "heartbeatResume on time_table, trading, scoreboard, incident at 120000 ms",
       "trading messages left out, each sent more than 1 s after the last message of another channel: 48",
       "markets left out of every trading message and of the initial state, all but the 10 open the longest and those an authored step or an expected entry names: 41"
     ]
@@ -40,7 +40,7 @@
   ],
   "terminal": "Finished",
   "start": "onConnect",
-  "maxAcceleration": 20,
+  "maxAcceleration": 3,
   "duration": 581,
   "initialState": {
     "matches": [
@@ -11882,16 +11882,6 @@
       ]
     },
     {
-      "at": 75000,
-      "directive": "heartbeatResume",
-      "channels": [
-        "time_table",
-        "trading",
-        "scoreboard",
-        "incident"
-      ]
-    },
-    {
       "at": 77368,
       "channel": "incident",
       "messageType": "incident",
@@ -12984,6 +12974,16 @@
           "msgType": 1,
           "offset": 1704778765396
         }
+      ]
+    },
+    {
+      "at": 120000,
+      "directive": "heartbeatResume",
+      "channels": [
+        "time_table",
+        "trading",
+        "scoreboard",
+        "incident"
       ]
     },
     {
@@ -57584,7 +57584,7 @@
     },
     {
       "id": "EX-5-3",
-      "when": 34,
+      "when": 37,
       "behaviour": "The integration resumes bet placement once a heartbeat with a fresh timestamp arrives again, match by match on the data received after it.",
       "cites": [
         {
@@ -57687,7 +57687,7 @@
         ]
       },
       {
-        "scriptIndex": 34,
+        "scriptIndex": 37,
         "directive": "heartbeatResume",
         "channels": [
           "time_table",

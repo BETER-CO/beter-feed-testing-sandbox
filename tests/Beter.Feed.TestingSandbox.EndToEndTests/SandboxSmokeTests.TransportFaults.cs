@@ -6,9 +6,9 @@ namespace Beter.Feed.TestingSandbox.EndToEndTests;
 
 /// <summary>
 /// The transport fault cases through the one container, each with the sample consumer:
-/// case 1035 stops the heartbeats of the trading hub alone, case 1036 closes the connections
-/// of three hubs one at a time, and case 1037 closes the first connection of the incident hub
-/// in the middle of its snapshot.
+/// case 1035 stops the heartbeats of the trading hub alone, case 5 those of all four hubs,
+/// case 1036 closes the connections of three hubs one at a time, and case 1037 closes the
+/// first connection of the incident hub in the middle of its snapshot.
 /// </summary>
 public partial class SandboxSmokeTests
 {
@@ -63,6 +63,77 @@ public partial class SandboxSmokeTests
 
             // The trading hub is silent in its heartbeats only: the messages of the match still arrive on it.
             Assert.Contains(sink.UpdateArrivals(ChannelNames.Trading), arrival => arrival > stopped && arrival < resumed);
+        }
+        finally
+        {
+            await EndAsync(clients, runId);
+        }
+    }
+
+    [Fact]
+    public async Task SampleConsumer_InCase5AtItsHighestAcceleration_ReceivesNoHeartbeatOnAnyHubForThreeMissedHeartbeats()
+    {
+        var apiKey = Guid.NewGuid();
+        var sink = new RecordingSink();
+        await using var services = ConsumerServices(sink, apiKey);
+        var clients = ClientsOf(services);
+        using var timeout = new CancellationTokenSource(Patience);
+        string? runId = null;
+
+        try
+        {
+            await Task.WhenAll(clients.Select(client => client.ConnectAsync(timeout.Token)));
+            foreach (var channel in Channels)
+            {
+                await WaitUntilAsync(() => sink.EndedSnapshots(channel) >= 1, Patience);
+                await WaitUntilAsync(() => sink.Heartbeats(channel).Count >= 1, Patience);
+            }
+
+            // The silence is 60 s to 120 s into the case. At the highest acceleration the case accepts
+            // it is the shortest the case can play: 20 s of real time at 3.
+            using var caseFile = await GetJson("/api/cases/5");
+            var acceleration = caseFile.RootElement.GetProperty("maxAcceleration").GetInt32();
+            using var created = await PostJson("/api/runs", $$"""{"caseId":5,"apiKey":"{{apiKey}}","acceleration":{{acceleration}}}""");
+            runId = created.RootElement.GetProperty("runId").GetString()!;
+            var stopped = await DirectivesFiredAsync(runId, 1, RunPatience);
+            var resumed = await DirectivesFiredAsync(runId, 2, RunPatience);
+            foreach (var channel in Channels)
+            {
+                await WaitUntilAsync(() => sink.Heartbeats(channel).Any(arrival => arrival > resumed), Patience);
+            }
+
+            using var run = await GetJson($"/api/runs/{runId}");
+            var fired = run.RootElement.GetProperty("summary").GetProperty("directives").EnumerateArray().ToArray();
+            Assert.Equal(new[] { "heartbeatStop", "heartbeatResume" }, fired.Select(directive => directive.GetProperty("directive").GetString()));
+            Assert.All(fired, directive => Assert.Equal(
+                Channels.Order(),
+                directive.GetProperty("channels").EnumerateArray().Select(channel => channel.GetString()).Order()));
+
+            // The sandbox withheld the heartbeats for three intervals of 5 s or more, by its own clock.
+            var firedAt = fired
+                .Select(directive => DateTimeOffset.Parse(directive.GetProperty("at").GetString()!, System.Globalization.CultureInfo.InvariantCulture))
+                .ToArray();
+            Assert.True(
+                firedAt[1] - firedAt[0] >= TimeSpan.FromSeconds(15),
+                $"The resume fired {firedAt[1] - firedAt[0]} after the stop at acceleration {acceleration}.");
+
+            // The silence of a hub is the time between the two heartbeats around the middle of the
+            // window seen by polling: nothing arrived between them, whatever the lag of the poll.
+            var middle = stopped + ((resumed - stopped) / 2);
+            foreach (var channel in Channels)
+            {
+                var arrivals = sink.Heartbeats(channel);
+                var silence = arrivals.First(arrival => arrival > middle) - arrivals.Last(arrival => arrival < middle);
+                Assert.True(
+                    silence >= TimeSpan.FromSeconds(15),
+                    $"The {channel} hub was silent for {silence} at acceleration {acceleration}, less than three missed heartbeats.");
+            }
+
+            // The hubs are silent in their heartbeats only: a message of the match still arrives on
+            // each of the three hubs the case names.
+            Assert.All(
+                new[] { ChannelNames.Trading, ChannelNames.Scoreboard, ChannelNames.Incident },
+                channel => Assert.Contains(sink.UpdateArrivals(channel), arrival => arrival > stopped && arrival < resumed));
         }
         finally
         {
