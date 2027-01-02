@@ -84,7 +84,8 @@ public class CaseSetTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("active", served.RootElement.GetProperty("status").GetString());
         Assert.Equal("transport-faults", served.RootElement.GetProperty("class").GetString());
-        Assert.Equal(new[] { ("heartbeatStop", 60000), ("heartbeatResume", 75000) }, directives);
+        Assert.Equal(new[] { ("heartbeatStop", 60000), ("heartbeatResume", 120000) }, directives);
+        Assert.Equal(3, served.RootElement.GetProperty("maxAcceleration").GetInt32());
     }
 
     [Fact]
